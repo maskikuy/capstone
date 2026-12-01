@@ -37,18 +37,36 @@ const setupDatabase = async () => {
             console.warn('wow_db.sql file not found.');
         }
 
-        // Seed admin user if not exists
-        const [users] = await connection.query('SELECT * FROM users WHERE username = ?', ['Super Admin']);
-        if (users.length === 0) {
+        const [adminRows] = await connection.query("SELECT id, username FROM users WHERE role = 'admin' ORDER BY id");
+        if (adminRows.length > 1) {
+            throw new Error('Ditemukan lebih dari satu akun admin. Sisakan satu akun Super Admin sebelum melanjutkan setup.');
+        }
+
+        const [guardColumns] = await connection.query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'admin_singleton_guard'");
+        if (guardColumns.length === 0) {
+            await connection.query("ALTER TABLE users ADD COLUMN admin_singleton_guard TINYINT GENERATED ALWAYS AS (CASE WHEN role = 'admin' THEN 1 ELSE NULL END) STORED");
+        }
+
+        const [guardIndexes] = await connection.query("SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND INDEX_NAME = 'uq_users_single_admin'");
+        if (guardIndexes.length === 0) {
+            await connection.query('CREATE UNIQUE INDEX uq_users_single_admin ON users (admin_singleton_guard)');
+        }
+
+        const [admins] = await connection.query("SELECT id, username FROM users WHERE role = 'admin' LIMIT 1");
+        if (admins.length > 0) {
+            console.log(`Super Admin sudah tersedia dengan ID ${admins[0].id}. Akun baru tidak dibuat.`);
+        } else {
+            const [reservedUsername] = await connection.query('SELECT id, role FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1', ['Super Admin']);
+            if (reservedUsername.length > 0) {
+                throw new Error('Username Super Admin sudah digunakan oleh akun non-admin. Periksa data pengguna terlebih dahulu.');
+            }
             const hashedPassword = await bcrypt.hash('123', 10);
-            await createUser(connection, {
+            const userId = await createUser(connection, {
                 username: 'Super Admin',
                 password: hashedPassword,
                 role: 'admin'
             });
-            console.log('Admin user ("Super Admin" / "123") created successfully.');
-        } else {
-            console.log('Admin user "Super Admin" already exists.');
+            console.log(`Super Admin berhasil dibuat dengan ID ${userId}.`);
         }
 
         await connection.end();

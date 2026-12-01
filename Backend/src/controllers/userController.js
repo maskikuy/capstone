@@ -5,173 +5,189 @@ import bcrypt from 'bcryptjs';
 
 const logger = baseLogger.child({ context: 'UserController' });
 
+const isDuplicateEntry = error => error?.code === 'ER_DUP_ENTRY' || error?.errno === 1062;
+
 export const getAllUsers = async (req, res) => {
-    const conn = await db.getConnection();
-    logger.debug('Database connection established');
+    let conn;
     try {
+        conn = await db.getConnection();
         const users = await userModel.getAllUsers(conn);
-        logger.debug('Fetching all users');
         res.status(200).json(users);
     } catch (error) {
-        logger.error(`Error fetching all users: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        logger.error(`Error fetching users: ${error.message}`);
+        res.status(500).json({ error: 'Gagal mengambil daftar pengguna.' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
 export const getUserById = async (req, res) => {
-    const userId = req.params.id;
-    const conn = await db.getConnection();
-    logger.debug(`Database connection established`);
+    let conn;
     try {
-        const user = await userModel.getUserById(conn, userId);
-        if (!user) {
-            logger.warn(`User not found with ID: ${userId}`);
-            return res.status(404).json({ error: 'User Not Found' });
-        }
-        logger.debug(`User fetched with ID: ${userId}`);
+        conn = await db.getConnection();
+        const user = await userModel.getUserById(conn, req.params.id);
+        if (!user) return res.status(404).json({ error: 'Pengguna tidak ditemukan.' });
         res.status(200).json(user);
     } catch (error) {
-        logger.error(`Error fetching user by ID ${userId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        logger.error(`Error fetching user ${req.params.id}: ${error.message}`);
+        res.status(500).json({ error: 'Gagal mengambil data pengguna.' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
 export const createUser = async (req, res) => {
-    const userData = req.body;
-    if (userData.role === 'admin') {
-        logger.warn('Attempted to create user with admin role, which is forbidden');
-        return res.status(400).json({ error: 'Role admin tidak boleh lebih dari satu. Hanya role kasir yang diperbolehkan.' });
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+    const requestedRole = String(req.body?.role || 'kitchen').trim().toLowerCase();
+
+    if (!username || !password) {
+        return res.status(400).json({ error: 'Username dan password wajib diisi.' });
     }
-    const conn = await db.getConnection();
-    logger.debug('Database connection established');
+
+    if (username.toLowerCase() === 'super admin') {
+        return res.status(400).json({ error: 'Username Super Admin sudah dikhususkan untuk akun utama sistem.' });
+    }
+
+    if (requestedRole !== 'kitchen') {
+        logger.warn(`Rejected user creation with role: ${requestedRole}`);
+        return res.status(400).json({ error: 'Halaman Kelola Pengguna hanya dapat membuat akun staf kasir.' });
+    }
+
+    let conn;
     try {
+        conn = await db.getConnection();
         await conn.beginTransaction();
-        userData.password = await bcrypt.hash(userData.password, 10);
-        logger.debug('User password hashed');
-        const userId = await userModel.createUser(conn, userData);
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const userId = await userModel.createUser(conn, { username, password: hashedPassword, role: 'kitchen' });
         await conn.commit();
-        logger.debug(`User created with ID: ${userId}`);
-        res.status(201).json({ id: userId });
+        logger.info(`Staff user created with ID: ${userId}`);
+        res.status(201).json({ id: userId, message: 'Akun staf kasir berhasil dibuat.' });
     } catch (error) {
-        await conn.rollback();
-        logger.error(`Error creating user: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        if (conn) await conn.rollback();
+        if (isDuplicateEntry(error)) {
+            return res.status(409).json({ error: 'Username sudah digunakan.' });
+        }
+        logger.error(`Error creating staff user: ${error.message}`);
+        res.status(500).json({ error: 'Gagal membuat akun staf.' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
 export const updateUser = async (req, res) => {
-    const userId = req.params.id;
-    const userData = req.body;
-    const conn = await db.getConnection();
-    logger.debug('Database connection established');
-    await conn.beginTransaction();
+    const userId = Number(req.params.id);
+    const username = String(req.body?.username || '').trim();
+    const requestedRole = String(req.body?.role || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+        return res.status(400).json({ error: 'ID pengguna tidak valid.' });
+    }
+
+    if (!username || !requestedRole) {
+        return res.status(400).json({ error: 'Username dan role wajib diisi.' });
+    }
+
+    let conn;
     try {
-        // Validasi required fields
-        if (!userData.username || !userData.role) {
-            logger.warn(`Invalid user data for update: ${JSON.stringify(userData)}`);
-            await conn.rollback();
-            return res.status(400).json({ error: 'Username dan Role wajib diisi' });
-        }
-
+        conn = await db.getConnection();
+        await conn.beginTransaction();
         const existingUser = await userModel.getUserById(conn, userId);
+
         if (!existingUser) {
-            logger.warn(`User not found to update with ID: ${userId}`);
             await conn.rollback();
-            return res.status(404).json({ error: 'User Not Found' });
+            return res.status(404).json({ error: 'Pengguna tidak ditemukan.' });
         }
 
-        // Validasi Role: admin tidak boleh lebih dari satu, dan role admin yang ada tidak boleh diubah
-        if (existingUser.role === 'admin' && userData.role !== 'admin') {
-            logger.warn(`Attempted to change admin user's role: ${existingUser.username}`);
-            await conn.rollback();
-            return res.status(400).json({ error: 'Role Super Admin tidak boleh diubah.' });
+        if (existingUser.role === 'admin') {
+            if (Number(req.user.id) !== userId) {
+                await conn.rollback();
+                return res.status(403).json({ error: 'Akun Super Admin hanya dapat dikelola oleh pemilik akun tersebut.' });
+            }
+            if (requestedRole !== 'admin' || username !== existingUser.username) {
+                await conn.rollback();
+                return res.status(400).json({ error: 'Username dan role akun Super Admin tidak dapat diubah.' });
+            }
+        } else {
+            if (requestedRole !== 'kitchen') {
+                await conn.rollback();
+                return res.status(400).json({ error: 'Akun staf hanya boleh menggunakan role kasir.' });
+            }
+            if (username.toLowerCase() === 'super admin') {
+                await conn.rollback();
+                return res.status(400).json({ error: 'Username Super Admin dikhususkan untuk akun utama sistem.' });
+            }
         }
-        if (existingUser.role !== 'admin' && userData.role === 'admin') {
-            logger.warn(`Attempted to promote user ${existingUser.username} to admin role`);
-            await conn.rollback();
-            return res.status(400).json({ error: 'Role admin tidak boleh lebih dari satu. Hanya role kasir yang diperbolehkan.' });
-        }
-        
-        // Siapkan data untuk update
+
         const updateData = {
-            username: userData.username.trim(),
-            role: userData.role.trim()
+            username: existingUser.role === 'admin' ? existingUser.username : username,
+            role: existingUser.role === 'admin' ? 'admin' : 'kitchen'
         };
-        
-        // Jika password diberikan dan tidak kosong, hash dan include di update
-        if (userData.password && userData.password.trim()) {
-            updateData.password = await bcrypt.hash(userData.password, 10);
-            logger.debug('User password hashed for update');
-        }
-        // Jika password kosong, jangan include di object (tidak akan di-update)
-        
+
+        if (password.trim()) updateData.password = await bcrypt.hash(password, 10);
+
         const success = await userModel.updateUser(conn, userId, updateData);
         if (!success) {
-            logger.warn(`User not found to update with ID: ${userId}`);
             await conn.rollback();
-            return res.status(404).json({ error: 'User Not Found' });
+            return res.status(404).json({ error: 'Pengguna tidak ditemukan.' });
         }
+
         await conn.commit();
-        logger.debug(`User updated with ID: ${userId}`);
-        res.status(200).json({ message: 'User updated successfully' });
+        res.status(200).json({ message: 'Data pengguna berhasil diperbarui.' });
     } catch (error) {
-        await conn.rollback();
-        logger.error(`Error updating user with ID ${userId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        if (conn) await conn.rollback();
+        if (isDuplicateEntry(error)) {
+            return res.status(409).json({ error: 'Username sudah digunakan.' });
+        }
+        logger.error(`Error updating user ${userId}: ${error.message}`);
+        res.status(500).json({ error: 'Gagal memperbarui data pengguna.' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
 export const deleteUser = async (req, res) => {
     const userId = Number(req.params.id);
     const currentUserId = Number(req.user.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+        return res.status(400).json({ error: 'ID pengguna tidak valid.' });
+    }
+
     if (userId === currentUserId) {
-        logger.warn(`User ${currentUserId} attempted to delete own account`);
         return res.status(403).json({ error: 'Tidak boleh menghapus akun sendiri.' });
     }
-    const conn = await db.getConnection();
-    logger.debug('Database connection established');
+
+    let conn;
     try {
+        conn = await db.getConnection();
         await conn.beginTransaction();
         const existingUser = await userModel.getUserById(conn, userId);
+
         if (!existingUser) {
-            logger.warn(`User not found to delete with ID: ${userId}`);
             await conn.rollback();
-            return res.status(404).json({ error: 'User Not Found' });
+            return res.status(404).json({ error: 'Pengguna tidak ditemukan.' });
         }
 
         if (existingUser.role === 'admin') {
-            logger.warn(`Attempted to delete admin user: ${existingUser.username}`);
             await conn.rollback();
-            return res.status(400).json({ error: 'Pengguna dengan role Admin tidak boleh dihapus.' });
+            return res.status(403).json({ error: 'Akun Super Admin tidak boleh dihapus.' });
         }
 
         const success = await userModel.deleteUser(conn, userId);
         if (!success) {
-            logger.warn(`User not found to delete with ID: ${userId}`);
             await conn.rollback();
-            return res.status(404).json({ error: 'User Not Found' });
+            return res.status(404).json({ error: 'Pengguna tidak ditemukan.' });
         }
+
         await conn.commit();
-        logger.debug(`User deleted with ID: ${userId}`);
-        res.status(200).json({ message: 'User deleted successfully' });
+        res.status(200).json({ message: 'Pengguna berhasil dihapus.' });
     } catch (error) {
-        await conn.rollback();
-        logger.error(`Error deleting user with ID ${userId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        if (conn) await conn.rollback();
+        logger.error(`Error deleting user ${userId}: ${error.message}`);
+        res.status(500).json({ error: 'Gagal menghapus pengguna.' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };

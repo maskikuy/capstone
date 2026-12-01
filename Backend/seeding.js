@@ -1,26 +1,38 @@
 import db from './src/config/database.js';
 import bcrypt from 'bcryptjs';
-import {createUser} from './src/models/userModel.js';
+import { createUser } from './src/models/userModel.js';
 
 const seedDatabase = async () => {
     let conn;
     try {
         conn = await db.getConnection();
-        console.log('Database connected successfully.');
+        const [admins] = await conn.execute("SELECT id, username FROM users WHERE role = 'admin' LIMIT 1");
+        if (admins.length > 0) {
+            console.log(`Super Admin already exists with ID ${admins[0].id}. No new admin account was created.`);
+            return;
+        }
 
-        // Contoh: Menambahkan user admin
+        const [reservedUsername] = await conn.execute('SELECT id, role FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1', ['Super Admin']);
+        if (reservedUsername.length > 0) {
+            console.error('Username Super Admin sudah digunakan oleh akun non-admin. Periksa data pengguna sebelum menjalankan seed.');
+            return;
+        }
+
         const hashedPassword = await bcrypt.hash('123', 10);
-        await createUser(conn, {
+        const userId = await createUser(conn, {
             username: 'Super Admin',
             password: hashedPassword,
             role: 'admin'
         });
-        console.log('Admin user created successfully.');
+        console.log(`Super Admin created successfully with ID ${userId}.`);
     } catch (error) {
-        console.error('Error seeding database:', error);
+        if (error?.code === 'ER_DUP_ENTRY' || error?.errno === 1062) {
+            console.error('Akun administrator utama sudah ada. Tidak ada akun admin baru yang dibuat.');
+        } else {
+            console.error('Error seeding database:', error);
+        }
     } finally {
         if (conn) conn.release();
-        console.log('Database connection closed.');
     }
 };
 

@@ -25,7 +25,6 @@ const Users = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const currentLoggedInUser = localStorage.getItem('username');
   const currentLoggedInUserId = Number(localStorage.getItem('userId'));
 
   useEffect(() => {
@@ -50,10 +49,10 @@ const Users = () => {
 
     const cleanUsername = username.trim();
 
-    if (cleanUsername === 'Super Admin' && currentLoggedInUser !== 'Super Admin') {
+    if (!isEditing && cleanUsername.toLowerCase() === 'super admin') {
       return showAlert(
-        'Akses Ditolak',
-        'Anda tidak bisa mengubah user menjadi Super Admin',
+        'Username Tidak Diizinkan',
+        'Username Super Admin hanya digunakan oleh akun utama sistem.',
         'error'
       );
     }
@@ -106,10 +105,10 @@ const Users = () => {
   };
 
   const handleEdit = (user) => {
-    if (user.username === 'Super Admin' && currentLoggedInUser !== 'Super Admin') {
+    if (user.role === 'admin' && Number(user.id) !== currentLoggedInUserId) {
       return showAlert(
         'Akses Ditolak',
-        'Hanya Super Admin yang berhak mengedit akun ini!',
+        'Akun Super Admin hanya dapat dikelola oleh pemilik akun tersebut.',
         'error'
       );
     }
@@ -250,11 +249,11 @@ const Users = () => {
                 value={username}
                 onChange={e => setUsername(e.target.value)}
                 required
-                disabled={saving || (isEditing && username === 'Super Admin')}
+                disabled={saving || (isEditing && editingRole === 'admin')}
                 autoComplete="off"
                 style={{
                   ...inputStyle,
-                  opacity: isEditing && username === 'Super Admin' ? 0.6 : 1
+                  opacity: isEditing && editingRole === 'admin' ? 0.6 : 1
                 }}
                 onFocus={(e) => {
                   e.currentTarget.style.borderColor = '#d8a744';
@@ -479,7 +478,6 @@ const Users = () => {
               ) : filteredUsers.length > 0 ? (
                 filteredUsers.map((user, index) => {
                   const isAdmin = user.role === 'admin';
-                  const isSuperAdmin = user.username === 'Super Admin';
                   const isCurrentUser = user.id === currentLoggedInUserId;
 
                   return (
@@ -534,7 +532,7 @@ const Users = () => {
 
                           <span>{user.username}</span>
 
-                          {isSuperAdmin && (
+                          {isAdmin && (
                             <span
                               style={{
                                 backgroundColor: 'rgba(201,151,59,0.15)',
