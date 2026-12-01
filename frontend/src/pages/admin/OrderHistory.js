@@ -8,8 +8,7 @@ const OrderHistory = () => {
   const [orders, setOrders] = useState([]);
   const [filteredOrders, setFilteredOrders] = useState([]);
   const [filterStatus, setFilterStatus] = useState('all');
-  
-  // State untuk Modal Detail
+
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
@@ -55,7 +54,9 @@ const OrderHistory = () => {
   const fetchOrders = async () => {
     try {
       const res = await api.get('/order');
-      const sorted = res.data.sort((a, b) => b.id - a.id);
+      const sorted = res.data
+        .filter(order => order.order_status !== 'cancelled')
+        .sort((a, b) => b.id - a.id);
       setFilteredOrders(sorted);
       setOrders(sorted);
     } catch (err) {
@@ -81,12 +82,12 @@ const OrderHistory = () => {
 
   const updatePaymentStatus = async (orderId, currentStatus) => {
     const newStatus = currentStatus === 'paid' ? 'pending' : 'paid';
-    
+
     const isConfirmed = await confirmAction(
-      'Ubah Status Pembayaran?', 
+      'Ubah Status Pembayaran?',
       `Ubah status menjadi ${newStatus.toUpperCase()}?`
     );
-    
+
     if (isConfirmed) {
       try {
         await api.put(`/order/${orderId}/updatePayment`, { payment_status: newStatus });
@@ -100,7 +101,7 @@ const OrderHistory = () => {
 
   const handleDelete = async (orderId) => {
     const isConfirmed = await confirmAction(
-      'Hapus Pesanan?', 
+      'Hapus Pesanan?',
       'Apakah Anda yakin ingin menghapus pesanan ini? Tindakan ini tidak dapat dibatalkan.'
     );
     if (isConfirmed) {
@@ -136,6 +137,10 @@ const OrderHistory = () => {
   };
 
   const handleSaveEdit = async () => {
+    if (!['pending', 'processing', 'completed'].includes(editFormData.order_status)) {
+      notifyError('Status pesanan tidak valid.');
+      return;
+    }
     try {
       await api.put(`/order/${editFormData.id}`, editFormData);
       notifySuccess("Data pesanan berhasil diperbarui!");
@@ -149,8 +154,8 @@ const OrderHistory = () => {
 
   return (
     <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 60px' }}>
-      
-      {/* Title */}
+
+
       <div className="mb-4">
         <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: '0 0 6px' }}>
           Riwayat Pesanan
@@ -160,8 +165,8 @@ const OrderHistory = () => {
         </p>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div 
+
+      <div
         style={{
           backgroundColor: '#161720',
           border: '1px solid #23253a',
@@ -172,9 +177,9 @@ const OrderHistory = () => {
         }}
       >
         <div className="row g-3 align-items-center">
-          {/* Search */}
+
           <div className="col-md-6 col-12">
-            <div 
+            <div
               style={{
                 backgroundColor: '#0d0e17',
                 border: '1px solid #2a2d45',
@@ -186,9 +191,9 @@ const OrderHistory = () => {
               }}
             >
               <Search size={16} color="#64748b" />
-              <input 
-                type="text" 
-                placeholder="Cari nama pelanggan atau ID pesanan..." 
+              <input
+                type="text"
+                placeholder="Cari nama pelanggan atau ID pesanan..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
@@ -201,8 +206,8 @@ const OrderHistory = () => {
                 }}
               />
               {searchQuery && (
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setSearchQuery('')}
                   style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: 0 }}
                 >
@@ -212,13 +217,13 @@ const OrderHistory = () => {
             </div>
           </div>
 
-          {/* Filter Status */}
+
           <div className="col-md-6 col-12 d-flex align-items-center justify-content-md-end gap-2">
             <label style={{ fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', whiteSpace: 'nowrap' }}>
               Filter Status:
             </label>
-            <select 
-              value={filterStatus} 
+            <select
+              value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               style={{
                 backgroundColor: '#0d0e17',
@@ -234,19 +239,18 @@ const OrderHistory = () => {
               <option value="completed">Selesai (Completed)</option>
               <option value="processing">Sedang Dimasak (Processing)</option>
               <option value="pending">Menunggu (Pending)</option>
-              <option value="cancelled">Dibatalkan (Cancelled)</option>
             </select>
           </div>
         </div>
-        
-        {/* Total info */}
+
+
         <div style={{ marginTop: '14px', fontSize: '12px', color: '#64748b' }}>
           Menampilkan <strong style={{ color: '#d8a744' }}>{filteredOrders.length}</strong> dari <strong>{orders.length}</strong> total transaksi
         </div>
       </div>
 
-      {/* Table Card */}
-      <div 
+
+      <div
         style={{
           backgroundColor: '#161720',
           border: '1px solid #23253a',
@@ -274,31 +278,30 @@ const OrderHistory = () => {
                 filteredOrders.map(order => {
                   const isPaid = order.payment_status === 'paid';
                   const isCompleted = order.order_status === 'completed';
-                  const isCancelled = order.order_status === 'cancelled';
                   const isProcessing = order.order_status === 'processing';
 
                   return (
-                    <tr 
+                    <tr
                       key={order.id}
                       style={{ borderBottom: '1px solid #1e2030' }}
                       onMouseEnter={(e) => { [...e.currentTarget.cells].forEach(c => c.style.backgroundColor = '#1b1d2b'); }}
                       onMouseLeave={(e) => { [...e.currentTarget.cells].forEach(c => c.style.backgroundColor = '#161720'); }}
                     >
-                      {/* ID */}
+
                       <td style={tdStyle({ textAlign: 'center', color: '#94a3b8', fontWeight: '600' })}>
                         #{order.id}
                       </td>
 
-                      {/* Waktu */}
+
                       <td style={tdStyle({ fontSize: '12px', color: '#94a3b8' })}>
                         {new Date(order.created_at).toLocaleString('id-ID', {
                           day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
                         })}
                       </td>
 
-                      {/* Meja */}
+
                       <td style={tdStyle({ textAlign: 'center' })}>
-                        <span 
+                        <span
                           style={{
                             backgroundColor: '#26293d',
                             color: '#f1f5f9',
@@ -313,13 +316,13 @@ const OrderHistory = () => {
                         </span>
                       </td>
 
-                      {/* Pelanggan */}
+
                       <td style={tdStyle({})}>
                         <div style={{ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px' }}>
                           {order.customer_name}
                         </div>
                         {order.location && (
-                          <span 
+                          <span
                             style={{
                               fontSize: '10.5px',
                               color: '#94a3b8',
@@ -336,15 +339,15 @@ const OrderHistory = () => {
                         )}
                       </td>
 
-                      {/* Total */}
+
                       <td style={tdStyle({ color: '#f1f5f9', fontWeight: '700', fontSize: '14px' })}>
                         Rp {parseInt(order.total_amount).toLocaleString('id-ID')}
                       </td>
 
-                      {/* Pembayaran */}
+
                       <td style={tdStyle({})}>
                         <div className="d-flex flex-column align-items-start gap-1">
-                          <button 
+                          <button
                             type="button"
                             onClick={() => updatePaymentStatus(order.id, order.payment_status)}
                             title="Klik untuk ubah status pembayaran"
@@ -370,29 +373,29 @@ const OrderHistory = () => {
                         </div>
                       </td>
 
-                      {/* Status */}
+
                       <td style={tdStyle({ textAlign: 'center' })}>
-                        <span 
+                        <span
                           style={{
                             display: 'inline-block',
                             padding: '3px 10px',
                             borderRadius: '9999px',
                             fontSize: '11px',
                             fontWeight: '600',
-                            backgroundColor: isCompleted ? 'rgba(34, 197, 94, 0.12)' : isCancelled ? 'rgba(239, 68, 68, 0.12)' : isProcessing ? 'rgba(216, 167, 68, 0.15)' : 'rgba(148, 163, 184, 0.12)',
-                            color: isCompleted ? '#4ade80' : isCancelled ? '#f87171' : isProcessing ? '#d8a744' : '#94a3b8',
-                            border: `1px solid ${isCompleted ? '#166534' : isCancelled ? '#7f1d1d' : isProcessing ? '#785a28' : '#334155'}`
+                            backgroundColor: isCompleted ? 'rgba(34, 197, 94, 0.12)' : isProcessing ? 'rgba(216, 167, 68, 0.15)' : 'rgba(148, 163, 184, 0.12)',
+                            color: isCompleted ? '#4ade80' : isProcessing ? '#d8a744' : '#94a3b8',
+                            border: `1px solid ${isCompleted ? '#166534' : isProcessing ? '#785a28' : '#334155'}`
                           }}
                         >
                           {order.order_status.toUpperCase()}
                         </span>
                       </td>
 
-                      {/* Aksi */}
+
                       <td style={tdStyle({ textAlign: 'center' })}>
                         <div className="d-flex align-items-center justify-content-center gap-1">
-                          {/* Detail */}
-                          <button 
+
+                          <button
                             onClick={() => handleShowDetail(order)}
                             title="Lihat Detail Pesanan"
                             style={{
@@ -410,8 +413,8 @@ const OrderHistory = () => {
                             Detail
                           </button>
 
-                          {/* Edit */}
-                          <button 
+
+                          <button
                             onClick={() => handleEditClick(order)}
                             title="Edit Data Pesanan"
                             style={{
@@ -429,8 +432,8 @@ const OrderHistory = () => {
                             Edit
                           </button>
 
-                          {/* Hapus */}
-                          <button 
+
+                          <button
                             onClick={() => handleDelete(order.id)}
                             title="Hapus Pesanan"
                             style={{
@@ -463,9 +466,9 @@ const OrderHistory = () => {
         </div>
       </div>
 
-      {/* --- Modal Detail --- */}
+
       {showModal && selectedOrder && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -477,7 +480,7 @@ const OrderHistory = () => {
             padding: '20px'
           }}
         >
-          <div 
+          <div
             style={{
               backgroundColor: '#161720',
               border: '1px solid #23253a',
@@ -488,8 +491,8 @@ const OrderHistory = () => {
               overflow: 'hidden'
             }}
           >
-            {/* Header */}
-            <div 
+
+            <div
               style={{
                 padding: '18px 24px',
                 borderBottom: '1px solid #23253a',
@@ -506,7 +509,7 @@ const OrderHistory = () => {
                   Meja {selectedOrder.table_number} · {selectedOrder.customer_name}
                 </span>
               </div>
-              <button 
+              <button
                 onClick={handleCloseModal}
                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 4 }}
               >
@@ -514,9 +517,9 @@ const OrderHistory = () => {
               </button>
             </div>
 
-            {/* Body */}
+
             <div style={{ padding: '20px 24px', maxHeight: '60vh', overflowY: 'auto' }}>
-              <div 
+              <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -532,7 +535,7 @@ const OrderHistory = () => {
                 <div>Metode: <strong style={{ color: '#d8a744' }}>{selectedOrder.payment_method?.toUpperCase()}</strong></div>
               </div>
 
-              {/* Items List */}
+
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '18px' }}>
                 {selectedOrder.items && selectedOrder.items.map((item, idx) => {
                   const basePrice = parseFloat(item.price_at_order || 0);
@@ -542,7 +545,7 @@ const OrderHistory = () => {
                   const subtotal = (basePrice + variantsTotal) * item.quantity;
 
                   return (
-                    <div 
+                    <div
                       key={idx}
                       style={{
                         padding: '12px',
@@ -560,14 +563,14 @@ const OrderHistory = () => {
                         </span>
                       </div>
 
-                      {/* Variants */}
+
                       {item.variants && item.variants.map((v, vIdx) => (
                         <div key={vIdx} style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px', marginLeft: '14px' }}>
                           + {v.variant_name} (Rp {parseInt(v.variant_price).toLocaleString('id-ID')})
                         </div>
                       ))}
 
-                      {/* Notes */}
+
                       {item.notes && (
                         <div style={{ fontSize: '11px', color: '#f87171', marginTop: '4px', marginLeft: '14px' }}>
                           📝 Note: {item.notes}
@@ -591,7 +594,7 @@ const OrderHistory = () => {
                 </div>
               )}
 
-              <div 
+              <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -607,8 +610,8 @@ const OrderHistory = () => {
               </div>
             </div>
 
-            {/* Footer */}
-            <div 
+
+            <div
               style={{
                 padding: '16px 24px',
                 borderTop: '1px solid #23253a',
@@ -618,8 +621,8 @@ const OrderHistory = () => {
                 backgroundColor: '#12131b'
               }}
             >
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => handleManualPrint('kitchen')}
                 style={{
                   backgroundColor: '#26293d',
@@ -639,8 +642,8 @@ const OrderHistory = () => {
                 Tiket Dapur
               </button>
 
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => handleManualPrint('customer')}
                 style={{
                   backgroundColor: '#c9973b',
@@ -660,8 +663,8 @@ const OrderHistory = () => {
                 Struk Kasir
               </button>
 
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={handleCloseModal}
                 style={{
                   backgroundColor: 'transparent',
@@ -680,9 +683,9 @@ const OrderHistory = () => {
         </div>
       )}
 
-      {/* --- Modal Edit --- */}
+
       {showEditModal && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -694,7 +697,7 @@ const OrderHistory = () => {
             padding: '20px'
           }}
         >
-          <div 
+          <div
             style={{
               backgroundColor: '#161720',
               border: '1px solid #23253a',
@@ -705,7 +708,7 @@ const OrderHistory = () => {
               overflow: 'hidden'
             }}
           >
-            <div 
+            <div
               style={{
                 padding: '18px 24px',
                 borderBottom: '1px solid #23253a',
@@ -717,7 +720,7 @@ const OrderHistory = () => {
               <h5 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#f1f5f9' }}>
                 Edit Pesanan #{editFormData.id}
               </h5>
-              <button 
+              <button
                 onClick={() => setShowEditModal(false)}
                 style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 4 }}
               >
@@ -730,8 +733,8 @@ const OrderHistory = () => {
                 <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
                   Nama Pelanggan
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   name="customer_name"
                   value={editFormData.customer_name}
                   onChange={handleEditChange}
@@ -743,8 +746,8 @@ const OrderHistory = () => {
                 <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
                   Nomor Meja
                 </label>
-                <input 
-                  type="number" 
+                <input
+                  type="number"
                   name="table_number"
                   value={editFormData.table_number}
                   onChange={handleEditChange}
@@ -756,7 +759,7 @@ const OrderHistory = () => {
                 <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
                   Status Pesanan
                 </label>
-                <select 
+                <select
                   name="order_status"
                   value={editFormData.order_status}
                   onChange={handleEditChange}
@@ -765,7 +768,6 @@ const OrderHistory = () => {
                   <option value="pending">Pending</option>
                   <option value="processing">Sedang Dimasak (Processing)</option>
                   <option value="completed">Selesai (Completed)</option>
-                  <option value="cancelled">Dibatalkan (Cancelled)</option>
                 </select>
               </div>
 
@@ -773,7 +775,7 @@ const OrderHistory = () => {
                 <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
                   Status Pembayaran
                 </label>
-                <select 
+                <select
                   name="payment_status"
                   value={editFormData.payment_status}
                   onChange={handleEditChange}
@@ -785,8 +787,8 @@ const OrderHistory = () => {
               </div>
 
               <div className="d-flex justify-content-end gap-2">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={() => setShowEditModal(false)}
                   style={{
                     backgroundColor: 'transparent',
@@ -800,8 +802,8 @@ const OrderHistory = () => {
                 >
                   Batal
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={handleSaveEdit}
                   style={{
                     backgroundColor: '#c9973b',

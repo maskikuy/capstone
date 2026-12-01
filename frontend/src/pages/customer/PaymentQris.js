@@ -1,30 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import api from '../../utils/api';
+import api, { API_IMAGE_URL } from '../../utils/api';
 import { showAlert } from '../../utils/notify';
 
 const PaymentQris = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  
-  // Ambil data dari halaman checkout
+
   const { orderId, totalAmount, qris_image, payment_link_url, customerName, tableNumber } = location.state || {};
 
   const [qrisImage, setQrisImage] = useState(qris_image || '');
 
-  // Timer hitung mundur (15 menit)
   const [timeLeft, setTimeLeft] = useState(900);
   const [isCompleting, setIsCompleting] = useState(false);
+  const [paymentVerified, setPaymentVerified] = useState(false);
   const pollingRef = useRef(null);
 
   useEffect(() => {
-    // Validasi: Jika akses langsung tanpa checkout, kembalikan ke menu
     if (!orderId) {
         navigate('/customer/menu');
         return;
     }
 
-    // Jika qrisImage belum ada di state (misal customer refresh halaman), ambil dari server
     if (!qrisImage) {
       api.get(`/order/${orderId}`)
         .then(res => {
@@ -35,24 +32,18 @@ const PaymentQris = () => {
         .catch(err => console.warn('Could not fetch order QRIS:', err));
     }
 
-    // Countdown timer
     const timer = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
 
-    // Auto-polling setiap 3 detik untuk cek status pembayaran otomatis
     pollingRef.current = setInterval(async () => {
       try {
         const response = await api.get(`/order/${orderId}/payment-status`);
         if (response.data && response.data.payment_status === 'paid') {
           clearInterval(pollingRef.current);
-          showAlert('Pembayaran berhasil! Pesanan Anda telah diteruskan ke kasir & dapur.');
-          navigate('/customer/status', {
-            state: { orderId, customerName, tableNumber }
-          });
+          setPaymentVerified(true);
         }
       } catch (err) {
-        // Abaikan error jaringan sementara saat polling
       }
     }, 3000);
 
@@ -62,26 +53,24 @@ const PaymentQris = () => {
     };
   }, [orderId, navigate, customerName, tableNumber]);
 
-  // Format waktu menit:detik
   const formatTime = (seconds) => {
     const min = Math.floor(seconds / 60);
     const sec = seconds % 60;
     return `${min}:${sec < 10 ? '0' : ''}${sec}`;
   };
 
-  // Fungsi saat tombol "Saya Sudah Bayar / Cek Status" diklik oleh customer
   const handleConfirmPayment = async () => {
     if (isCompleting) return;
     setIsCompleting(true);
     try {
-      // Verifikasi status pembayaran secara realtime ke backend & payment gateway
       const res = await api.get(`/order/${orderId}/payment-status`);
-      
+
       if (res.data && res.data.payment_status === 'paid') {
+        setPaymentVerified(true);
         if (pollingRef.current) clearInterval(pollingRef.current);
-        showAlert("Pembayaran berhasil! Pesanan Anda telah diteruskan ke kasir & dapur.");
-        navigate('/customer/status', { 
-            state: { orderId, customerName, tableNumber } 
+        showAlert('Pembayaran berhasil! Pesanan Anda telah diteruskan ke kasir & dapur.');
+        navigate('/customer/status', {
+          state: { orderId, customerName, tableNumber }
         });
       } else {
         showAlert("Pembayaran QRIS belum terdeteksi. Silakan scan kode QRIS dan selesaikan pembayaran di aplikasi m-banking / e-wallet Anda terlebih dahulu.");
@@ -94,26 +83,48 @@ const PaymentQris = () => {
     }
   };
 
-  // Helper Copy Nominal
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(totalAmount);
-    showAlert("Nominal berhasil disalin!");
-  };
-
-  // Helper Download QR Code
-  const downloadQR = () => {
+  const downloadQR = async () => {
     if (!qrisImage) return;
-    const link = document.createElement('a');
-    link.href = qrisImage;
-    link.download = `qris-order-${orderId}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+
+    const imageUrl = /^https?:|^data:/i.test(qrisImage)
+      ? qrisImage
+      : `${API_IMAGE_URL}/${String(qrisImage).replace(/^\//, '')}`;
+
+    try {
+      const response = await fetch(imageUrl);
+      if (!response.ok) throw new Error('QRIS tidak dapat diunduh');
+      const blob = await response.blob();
+      const file = new File([blob], `qris-order-${orderId}.png`, { type: blob.type || 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `QRIS Pesanan ${orderId}` });
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `qris-order-${orderId}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    } catch (error) {
+      const link = document.createElement('a');
+      link.href = imageUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.download = `qris-order-${orderId}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showAlert('QRIS dibuka pada tab baru. Simpan gambar melalui menu browser.');
+    }
   };
 
   return (
     <div className="billion-qris-page">
-      {/* Ornamen Garis Emas Atas */}
+
       <div className="status-top-divider">
         <span />
         <span className="status-divider-dot" />
@@ -121,7 +132,7 @@ const PaymentQris = () => {
       </div>
 
       <div className="qris-main-wrapper">
-        {/* Header Meja & Pemesan */}
+
         <div className="text-center mb-3">
           <h1 className="status-table-title" style={{ fontSize: '28px' }}>
             Meja {tableNumber || 1}
@@ -133,7 +144,7 @@ const PaymentQris = () => {
           )}
         </div>
 
-        {/* 1. TIMER BADGE */}
+
         <div className="qris-timer-card mb-3">
           <small className="qris-timer-label">
             Sisa Waktu Pembayaran
@@ -143,7 +154,7 @@ const PaymentQris = () => {
           </div>
         </div>
 
-        {/* 2. AREA QRIS LUXURY CARD */}
+
         <div className="status-luxury-card mb-3">
           <h2 className="status-card-title" style={{ color: '#e5bd65', fontSize: '24px' }}>
             Scan QRIS
@@ -152,7 +163,7 @@ const PaymentQris = () => {
             Menerima GoPay, OVO, DANA, ShopeePay, BCA & Semua Bank
           </p>
 
-          {/* Tampilan QR Code */}
+
           <div className="qris-image-container mb-3">
             {qrisImage ? (
               <img src={qrisImage} alt="QRIS Code" className="img-fluid" style={{ width: '220px', height: '220px', display: 'block' }} />
@@ -163,7 +174,7 @@ const PaymentQris = () => {
             )}
           </div>
 
-          {/* Status polling indicator */}
+
           <div className="status-realtime-wrap mb-3" style={{ marginTop: '0' }}>
             <span className="gold-realtime-spinner" />
             <small className="status-realtime-text">
@@ -171,7 +182,7 @@ const PaymentQris = () => {
             </small>
           </div>
 
-          {/* Total Pembayaran Box */}
+
           <div className="qris-amount-box mb-3">
             <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginBottom: '4px' }}>
               Total yang harus dibayar:
@@ -180,21 +191,13 @@ const PaymentQris = () => {
               <h3 className="qris-amount-number mb-0">
                 Rp {parseInt(totalAmount || 0, 10).toLocaleString('id-ID')}
               </h3>
-              <button
-                type="button"
-                className="btn-qris-copy"
-                onClick={copyToClipboard}
-                title="Salin Nominal"
-              >
-                <i className="bi bi-files"></i>
-              </button>
             </div>
             <small style={{ color: '#ef4444', fontSize: '0.72rem', fontStyle: 'italic', display: 'block', marginTop: '4px' }}>
               *Pastikan nominal transfer sesuai persis
             </small>
           </div>
 
-          {/* Petunjuk Pengguna Mobile */}
+
           <div className="qris-guide-box text-start">
             <small className="d-block fw-bold mb-1" style={{ color: '#e5bd65', fontSize: '0.8rem' }}>
               💡 Petunjuk Pembayaran:
@@ -202,12 +205,12 @@ const PaymentQris = () => {
             <small style={{ color: '#cbd5e1', fontSize: '0.75rem', lineHeight: '1.5', display: 'block' }}>
               1. Buka aplikasi e-wallet / mobile banking Anda (GoPay, DANA, OVO, BCA, dll).<br />
               2. Scan kode QRIS di atas.<br />
-              3. Setelah berhasil membayar, sistem akan mendeteksi otomatis atau Anda dapat mengklik tombol <strong>Saya Sudah Bayar</strong> di bawah.
+              3. Selesaikan pembayaran. Sistem akan memeriksa status pembayaran secara otomatis.
             </small>
           </div>
         </div>
 
-        {/* 3. TOMBOL AKSI */}
+
         <div className="status-actions-group">
           {qrisImage && (
             <button
@@ -220,16 +223,16 @@ const PaymentQris = () => {
             </button>
           )}
 
-          {/* Tombol Verifikasi Pembayaran */}
+
           <button
             type="button"
             className="btn-billion-gold"
-            disabled={isCompleting}
+            disabled={!paymentVerified || isCompleting}
             onClick={handleConfirmPayment}
-            style={{ opacity: isCompleting ? 0.7 : 1, cursor: isCompleting ? 'not-allowed' : 'pointer' }}
+            style={{ opacity: !paymentVerified || isCompleting ? 0.55 : 1, cursor: !paymentVerified || isCompleting ? 'not-allowed' : 'pointer' }}
           >
             <i className="bi bi-shield-check me-2"></i>
-            {isCompleting ? 'Memverifikasi Pembayaran...' : 'Saya Sudah Bayar (Cek Status)'}
+            {isCompleting ? 'Memverifikasi Pembayaran...' : paymentVerified ? 'Selesaikan Transaksi' : 'Menunggu Pembayaran...'}
           </button>
 
           <button
@@ -393,25 +396,6 @@ const PaymentQris = () => {
           color: #e5bd65;
           font-size: 1.75rem;
           font-weight: 700;
-        }
-
-        .btn-qris-copy {
-          width: 32px;
-          height: 32px;
-          background: #171821;
-          border: 1px solid rgba(216, 167, 68, 0.4);
-          color: #e5bd65;
-          border-radius: 8px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .btn-qris-copy:hover {
-          background: rgba(216, 167, 68, 0.15);
-          border-color: #e5bd65;
         }
 
         .qris-guide-box {

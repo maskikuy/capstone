@@ -29,18 +29,19 @@ export const ensureInventoryTable = async () => {
     const createSql = `CREATE TABLE IF NOT EXISTS inventories (
         id INT AUTO_INCREMENT PRIMARY KEY,
         name VARCHAR(150) NOT NULL,
+        image_url VARCHAR(255) DEFAULT NULL,
         category_id INT DEFAULT NULL,
-        selling_price DECIMAL(10,2) DEFAULT 0,
-        initial_cost DECIMAL(10,2) DEFAULT 0,
+        selling_price DECIMAL(18,2) DEFAULT 0,
+        initial_cost DECIMAL(18,2) DEFAULT 0,
         price_type ENUM('retail','grosir','bahan_baku') DEFAULT 'bahan_baku',
-        retail_price_per_unit DECIMAL(10,2) DEFAULT 0,
-        grosir_price_per_unit DECIMAL(10,2) DEFAULT 0,
-        grosir_min_qty INT DEFAULT 0,
-        stock_available DECIMAL(12,3) DEFAULT 0,
+        retail_price_per_unit DECIMAL(18,2) DEFAULT 0,
+        grosir_price_per_unit DECIMAL(18,2) DEFAULT 0,
+        grosir_min_qty BIGINT UNSIGNED DEFAULT 0,
+        stock_available DECIMAL(18,3) DEFAULT 0,
         stock_unit ENUM('gram','pcs') DEFAULT 'pcs',
-        low_stock_threshold DECIMAL(12,3) DEFAULT 0,
-        warehouse_stock DECIMAL(12,3) DEFAULT 0,
-        real_stock DECIMAL(12,3) DEFAULT 0,
+        low_stock_threshold DECIMAL(18,3) DEFAULT 0,
+        warehouse_stock DECIMAL(18,3) DEFAULT 0,
+        real_stock DECIMAL(18,3) DEFAULT 0,
         is_available BOOLEAN DEFAULT TRUE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -49,25 +50,31 @@ export const ensureInventoryTable = async () => {
 
     const conn = await db.getConnection();
     try {
-        // 1. Create inventories table first
         await conn.query(createSql);
+        await safeQuery(conn, "ALTER TABLE inventories ADD COLUMN image_url VARCHAR(255) NULL");
         await conn.query("ALTER TABLE inventories MODIFY COLUMN price_type ENUM('retail','grosir','bahan_baku') DEFAULT 'bahan_baku'");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN selling_price DECIMAL(18,2) DEFAULT 0.00");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN initial_cost DECIMAL(18,2) DEFAULT 0.00");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN retail_price_per_unit DECIMAL(18,2) DEFAULT 0.00");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN grosir_price_per_unit DECIMAL(18,2) DEFAULT 0.00");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN grosir_min_qty BIGINT UNSIGNED DEFAULT 0");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN stock_available DECIMAL(18,3) DEFAULT 0.000");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN low_stock_threshold DECIMAL(18,3) DEFAULT 0.000");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN warehouse_stock DECIMAL(18,3) DEFAULT 0.000");
+        await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN real_stock DECIMAL(18,3) DEFAULT 0.000");
         logger.info('Ensured inventories table exists');
 
-        // 2. Create settings table
         await conn.query(`CREATE TABLE IF NOT EXISTS settings (
             setting_key VARCHAR(100) PRIMARY KEY,
             setting_value TEXT NOT NULL
         );`);
         logger.info('Ensured settings table exists');
 
-        // Seed settings
-        await conn.query(`INSERT IGNORE INTO settings (setting_key, setting_value) VALUES 
+        await conn.query(`INSERT IGNORE INTO settings (setting_key, setting_value) VALUES
             ('google_review_url', 'https://www.google.com/search?kgmid=%2Fg%2F11ss4k_t11&hl=id-ID&q=Billioncoffee&shem=epsdc%2Crimspwouoe&shndl=30&source=sh%2Fx%2Floc%2Fosrp%2Fm5%2F1&kgs=3794780af58c5109'),
             ('review_threshold', '4');`);
         logger.info('Seeded default settings');
 
-        // Create feedbacks table
         await conn.query(`CREATE TABLE IF NOT EXISTS feedbacks (
             id INT AUTO_INCREMENT PRIMARY KEY,
             order_id INT DEFAULT NULL,
@@ -79,7 +86,6 @@ export const ensureInventoryTable = async () => {
         ) ENGINE=InnoDB;`);
         logger.info('Ensured feedbacks table exists');
 
-        // Ensure columns in products table
         await safeQuery(conn, "ALTER TABLE products MODIFY COLUMN base_price DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE products ADD COLUMN price_type ENUM('retail','grosir','bahan_baku') DEFAULT 'retail'");
         await safeQuery(conn, "ALTER TABLE products ADD COLUMN grosir_price_per_unit DECIMAL(15,2) DEFAULT 0.00");
@@ -90,7 +96,6 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE products ADD COLUMN inventory_id INT NULL");
         await safeQuery(conn, "ALTER TABLE products ADD CONSTRAINT fk_products_inventory FOREIGN KEY (inventory_id) REFERENCES inventories(id) ON DELETE CASCADE");
 
-        // Ensure columns in orders table for Payment Gateway (Midtrans & SumoPod QRIS) & Discounts
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN total_amount DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN midtrans_order_id VARCHAR(100) NULL");
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN midtrans_transaction_id VARCHAR(100) NULL");
@@ -99,6 +104,7 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN payment_link_url TEXT NULL");
         await safeQuery(conn, "ALTER TABLE products MODIFY COLUMN base_price DECIMAL(18,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE products MODIFY COLUMN grosir_price_per_unit DECIMAL(18,2) DEFAULT 0.00");
+        await safeQuery(conn, "ALTER TABLE products MODIFY COLUMN grosir_min_qty BIGINT UNSIGNED DEFAULT 0");
         await safeQuery(conn, "ALTER TABLE product_variants MODIFY COLUMN extra_price DECIMAL(18,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN selling_price DECIMAL(18,2) DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN initial_cost DECIMAL(18,2) DEFAULT 0.00");
@@ -116,7 +122,6 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE order_item_variants MODIFY COLUMN variant_price DECIMAL(18,2) DEFAULT 0.00");
         logger.info('Ensured orders columns exist');
 
-        // Create discounts table
         await safeQuery(conn, `CREATE TABLE IF NOT EXISTS discounts (
             id INT AUTO_INCREMENT PRIMARY KEY,
             name VARCHAR(100) NOT NULL,
@@ -133,18 +138,17 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE discounts MODIFY COLUMN max_discount DECIMAL(18,2) NOT NULL DEFAULT 0.00");
         logger.info('Ensured discounts table exists');
 
-        // Create product_recipes table
         await conn.query(`CREATE TABLE IF NOT EXISTS product_recipes (
             id INT AUTO_INCREMENT PRIMARY KEY,
             product_id INT NOT NULL,
             inventory_id INT NOT NULL,
-            quantity_required DECIMAL(12,3) NOT NULL DEFAULT 0.000,
+            quantity_required DECIMAL(18,3) NOT NULL DEFAULT 0.000,
             FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
             FOREIGN KEY (inventory_id) REFERENCES inventories(id) ON DELETE CASCADE
         ) ENGINE=InnoDB;`);
         logger.info('Ensured product_recipes table exists');
+        await safeQuery(conn, "ALTER TABLE product_recipes MODIFY COLUMN quantity_required DECIMAL(18,3) NOT NULL DEFAULT 0.000");
 
-        // Insert seed data only if table is empty
         const [rows] = await conn.query('SELECT COUNT(*) as c FROM inventories');
         if (rows && rows[0] && Number(rows[0].c) === 0) {
             const insertSql = `INSERT INTO inventories (name, category_id, selling_price, initial_cost, price_type, retail_price_per_unit, grosir_price_per_unit, grosir_min_qty, stock_available, stock_unit, low_stock_threshold, warehouse_stock, real_stock, is_available) VALUES ?`;
@@ -159,7 +163,6 @@ export const ensureInventoryTable = async () => {
             await conn.query(insertSql, [values]);
             logger.info('Inserted seed inventories');
         }
-        // Sinkronisasi data lama: jika ada item dengan stock_available <= 0 namun is_available masih true, ubah menjadi false
         const syncResult = await conn.query('UPDATE inventories SET is_available = 0 WHERE stock_available <= 0 AND is_available = 1');
         logger.info(`Synced existing inventory stock statuses: updated ${syncResult[0]?.affectedRows || 0} rows`);
     } catch (err) {

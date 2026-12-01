@@ -128,6 +128,26 @@ export const updateProductAvailability = async (req, res) => {
     logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
+        const wantsAvailable = is_available === true || is_available === 1 || is_available === '1' || is_available === 'true';
+        if (wantsAvailable) {
+            const [[product]] = await conn.execute(
+                `SELECT p.id, c.name AS category_name
+                 FROM products p
+                 LEFT JOIN categories c ON c.id = p.category_id
+                 WHERE p.id = ?`,
+                [productId]
+            );
+            if (product && String(product.category_name || '').trim().toLowerCase() !== 'bahan baku') {
+                const [[recipeSummary]] = await conn.execute(
+                    'SELECT COUNT(*) AS total FROM product_recipes WHERE product_id = ? AND inventory_id IS NOT NULL AND quantity_required > 0',
+                    [productId]
+                );
+                if (Number(recipeSummary?.total || 0) === 0) {
+                    await conn.rollback();
+                    return res.status(400).json({ error: 'Menu harus memiliki minimal satu komposisi bahan baku dengan jumlah lebih dari 0 sebelum dapat tersedia.' });
+                }
+            }
+        }
         const updated = await productsModel.updateProductAvailability(conn, productId, is_available);
         if (!updated) {
             logger.warn(`Product not found for availability update with ID: ${productId}`);

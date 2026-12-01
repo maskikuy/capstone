@@ -112,8 +112,14 @@ const QRCodeGenerator = () => {
   };
 
   const handlePrint = () => {
-    setPrintStartNum(String(startNum));
-    setPrintEndNum(String(endNum));
+    const parsedStart = Number(startNum);
+    const parsedEnd = Number(endNum);
+    if (!Number.isInteger(parsedStart) || !Number.isInteger(parsedEnd) || parsedStart < 1 || parsedEnd < parsedStart) {
+      notifyError('Rentang meja tidak valid. Nomor akhir harus sama dengan atau lebih besar dari nomor awal.');
+      return;
+    }
+    setPrintStartNum(String(parsedStart));
+    setPrintEndNum(String(parsedEnd));
     setShowPrintModal(true);
   };
 
@@ -210,13 +216,13 @@ const QRCodeGenerator = () => {
               className="qr-poster"
             >
 
-              {/* OUTER GOLD GRADIENT BORDER */}
+
               <div className="poster-frame">
 
-                {/* INNER WHITE BORDER */}
+
                 <div className="poster-inner">
 
-                  {/* Background Decorations */}
+
                   <svg
                     className="poster-waves"
                     viewBox="0 0 800 700"
@@ -243,7 +249,7 @@ const QRCodeGenerator = () => {
 
                   <div className="poster-content">
 
-                    {/* BRAND HEADER */}
+
                     <div className="poster-header">
 
                       <div className="poster-brand-row">
@@ -261,7 +267,7 @@ const QRCodeGenerator = () => {
                       <div className="poster-brand-divider" />
                     </div>
 
-                    {/* TAGLINE */}
+
                     <div className="poster-tagline">
                       <span>PESAN DI SINI</span>
 
@@ -270,10 +276,10 @@ const QRCodeGenerator = () => {
                       </strong>
                     </div>
 
-                    {/* MAIN POSTER */}
+
                     <div className="poster-main">
 
-                      {/* LEFT: QR CODE */}
+
                       <div className="poster-qr-section">
 
                         <div className="poster-qr-box">
@@ -293,7 +299,7 @@ const QRCodeGenerator = () => {
 
                       </div>
 
-                      {/* RIGHT: ORDER INSTRUCTIONS */}
+
                       <div className="poster-instructions">
 
                         <div className="instruction-item">
@@ -360,7 +366,7 @@ const QRCodeGenerator = () => {
 
                         </div>
 
-                        {/* DELIVERY NOTE: INSIDE MAIN, NOT FOOTER */}
+
                         <div className="instruction-note">
                           Pesanan akan diantar
                           <br />
@@ -370,7 +376,7 @@ const QRCodeGenerator = () => {
                       </div>
                     </div>
 
-                    {/* FOOTER: SEPARATE FROM DELIVERY NOTE */}
+
                     <div className="poster-footer">
 
                       <div className="poster-table-number">
@@ -394,12 +400,12 @@ const QRCodeGenerator = () => {
   return (
     <div className="qr-page">
 
-      {/* Page Heading */}
+
       <h3 className="qr-page-heading d-print-none">
         Kelola QR Code Meja
       </h3>
 
-      {/* Configuration Card */}
+
       <div className="qr-config-card d-print-none">
 
         <div className="qr-info-box">
@@ -425,7 +431,7 @@ const QRCodeGenerator = () => {
 
         <div className="qr-config-row">
 
-          {/* Base URL */}
+
           <div className="config-field base-url-field">
             <label>Base URL (Frontend)</label>
 
@@ -437,7 +443,7 @@ const QRCodeGenerator = () => {
             />
           </div>
 
-          {/* Start Table */}
+
           <div className="config-field number-field">
             <label>Mulai Meja No.</label>
 
@@ -461,7 +467,7 @@ const QRCodeGenerator = () => {
             />
           </div>
 
-          {/* End Table */}
+
           <div className="config-field number-field">
             <label>Sampai Meja No.</label>
 
@@ -485,7 +491,7 @@ const QRCodeGenerator = () => {
             />
           </div>
 
-          {/* Action Buttons */}
+
           <div className="qr-config-actions">
 
             <button
@@ -510,7 +516,7 @@ const QRCodeGenerator = () => {
         </div>
       </div>
 
-      {/* QR Poster Grid */}
+
       <div
         ref={printRef}
         id="printable-area"
@@ -519,7 +525,7 @@ const QRCodeGenerator = () => {
         {tables.map(renderPoster)}
       </div>
 
-      {/* PRINT-ONLY AREA: hanya poster yang dipilih dari popup */}
+
       <div id="qr-selected-print-area" className="qr-print-only">
         {printSheets.map((sheet, index) => (
           <div
@@ -531,7 +537,7 @@ const QRCodeGenerator = () => {
         ))}
       </div>
 
-      {/* POPUP PILIH RENTANG MEJA */}
+
       {showPrintModal && (
         <div
           className="qr-print-modal-overlay"
@@ -643,7 +649,7 @@ const QRCodeGenerator = () => {
         </div>
       )}
 
-      {/* STYLES */}
+
       <style>{`
 
         /* =========================

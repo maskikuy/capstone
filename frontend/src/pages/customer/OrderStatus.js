@@ -12,12 +12,10 @@ const OrderStatus = () => {
   const [status, setStatus] = useState('pending');
   const [loading, setLoading] = useState(true);
 
-  // State untuk Nota
   const [fullOrder, setFullOrder] = useState(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const receiptRef = useRef(null);
 
-  // Google Review States
   const [googleReviewUrl, setGoogleReviewUrl] = useState('');
   const [showReviewModal, setShowReviewModal] = useState(false);
 
@@ -45,12 +43,6 @@ const OrderStatus = () => {
         setFullOrder(orderData);
         setStatus(orderData.order_status);
 
-        if (orderData.order_status === 'completed') {
-          const hasShownReview = sessionStorage.getItem(`review_prompt_shown_${orderId}`);
-          if (!hasShownReview) {
-            setShowReviewModal(true);
-          }
-        }
       } catch (err) {
         console.error("Gagal ambil detail lengkap order", err);
       }
@@ -61,13 +53,6 @@ const OrderStatus = () => {
         const res = await api.get(`/order/${orderId}/getStatus`);
         const newStatus = res.data.order_status;
         setStatus(newStatus);
-
-        if (newStatus === 'completed') {
-          const hasShownReview = sessionStorage.getItem(`review_prompt_shown_${orderId}`);
-          if (!hasShownReview) {
-            setShowReviewModal(true);
-          }
-        }
 
         setFullOrder(prevOrder => {
           if (!prevOrder) return prevOrder;
@@ -97,15 +82,14 @@ const OrderStatus = () => {
       try {
         const element = receiptRef.current;
         const clone = element.cloneNode(true);
-
         Object.assign(clone.style, {
-          position: 'absolute',
-          top: '-10000px',
+          position: 'fixed',
+          top: '0',
           left: '-10000px',
-          width: '380px',
+          width: '350px',
           height: 'auto',
           overflow: 'visible',
-          background: 'white',
+          background: '#ffffff',
           zIndex: '-1'
         });
 
@@ -113,15 +97,28 @@ const OrderStatus = () => {
         const canvas = await html2canvas(clone, {
           scale: 2,
           useCORS: true,
-          backgroundColor: '#ffffff'
+          backgroundColor: '#ffffff',
+          windowWidth: 420
         });
-        document.body.removeChild(clone);
+        clone.remove();
 
-        const image = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.href = image;
-        link.download = `Nota-WOW-${orderId}.png`;
-        link.click();
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Gagal membuat gambar nota')), 'image/png');
+        });
+        const file = new File([blob], `Nota-Billion-Cafe-${orderId}.png`, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: `Nota Pesanan ${orderId}` });
+        } else {
+          const imageUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = imageUrl;
+          link.download = `Nota-Billion-Cafe-${orderId}.png`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(imageUrl), 1500);
+        }
       } catch (err) {
         console.error("Gagal download nota", err);
         alert("Gagal menyimpan gambar.");
@@ -179,10 +176,18 @@ const OrderStatus = () => {
   const getStatusDisplay = () => {
     switch (status) {
       case 'pending':
+        if (fullOrder?.payment_status !== 'paid') {
+          return {
+            icon: <Hourglass size={44} strokeWidth={1.5} />,
+            title: 'Menunggu Pembayaran',
+            desc: 'Pesanan belum diteruskan ke kasir dan dapur karena pembayaran belum berhasil.',
+            accentColor: '#e3bd69'
+          };
+        }
         return {
           icon: <Hourglass size={44} strokeWidth={1.5} />,
           title: 'Pesanan Diterima',
-          desc: 'Mohon tunggu, pesananmu sedang dalam antrean.',
+          desc: 'Pembayaran berhasil. Pesanan sedang menunggu untuk diproses.',
           accentColor: '#e3bd69'
         };
       case 'processing':
@@ -195,8 +200,8 @@ const OrderStatus = () => {
       case 'completed':
         return {
           icon: <Check size={46} strokeWidth={1.8} />,
-          title: 'Siap Disajikan',
-          desc: 'Pesananmu sudah siap, Selamat Menikmati!',
+          title: 'Pesanan Selesai',
+          desc: 'Pesananmu sudah selesai disiapkan. Selamat menikmati!',
           accentColor: '#e3bd69'
         };
       case 'cancelled':
@@ -220,7 +225,7 @@ const OrderStatus = () => {
 
   return (
     <div className="billion-status-page">
-      {/* Ornamen Garis Emas Atas */}
+
       <div className="status-top-divider">
         <span />
         <span className="status-divider-dot" />
@@ -228,7 +233,7 @@ const OrderStatus = () => {
       </div>
 
       <div className="status-main-wrapper">
-        {/* Header Meja & Nama Pelanggan */}
+
         <div className="text-center mb-4">
           <h1 className="status-table-title">
             Meja {tableNumber}
@@ -238,7 +243,7 @@ const OrderStatus = () => {
           </p>
         </div>
 
-        {/* Kartu Status Pesanan */}
+
         <div className="status-luxury-card">
           <div
             className="status-icon-ring"
@@ -266,7 +271,7 @@ const OrderStatus = () => {
           )}
         </div>
 
-        {/* Tombol Lihat Nota & Pesan Menu Lain */}
+
         <div className="status-actions-group">
           {fullOrder && (
             <button
@@ -275,6 +280,16 @@ const OrderStatus = () => {
               className="btn-billion-outline"
             >
               Lihat & Simpan Nota
+            </button>
+          )}
+
+          {status === 'completed' && googleReviewUrl && (
+            <button
+              type="button"
+              className="btn-billion-outline"
+              onClick={() => setShowReviewModal(true)}
+            >
+              Beri Ulasan
             </button>
           )}
 
@@ -287,7 +302,7 @@ const OrderStatus = () => {
         </div>
       </div>
 
-      {/* Modal Preview Nota */}
+
       {showReceiptModal && fullOrder && (
         <div
           className="modal show d-block"
@@ -327,7 +342,7 @@ const OrderStatus = () => {
         </div>
       )}
 
-      {/* Modal Rating Google (Desain Layar ke-3) */}
+
       {showReviewModal && (
         <div
           className="modal show d-block"
@@ -340,14 +355,14 @@ const OrderStatus = () => {
         >
           <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '410px', margin: '0 auto', padding: '20px 16px' }}>
             <div className="modal-content border-0 bg-transparent text-center w-100">
-              {/* Garis Emas Atas di Modal */}
+
               <div className="status-top-divider mb-4">
                 <span />
                 <span className="status-divider-dot" />
                 <span />
               </div>
 
-              {/* Header Billion Coffee dengan Ornamen Emas */}
+
               <div className="rating-brand-header">
                 <svg className="brand-ornament-svg" viewBox="0 0 220 22" fill="none">
                   <path d="M15 16 H85 C93 16 96 6 110 6 C124 6 127 16 135 16 H205" stroke="#c9973b" strokeWidth="1.2" />
@@ -362,20 +377,20 @@ const OrderStatus = () => {
                 </svg>
               </div>
 
-              {/* Card Isi Rating */}
+
               <div className="status-luxury-card rating-luxury-card">
-                {/* Ikon Cangkir Kopi Emas (Tanpa Emoji) */}
+
                 <div className="rating-coffee-icon">
                   <svg width="76" height="76" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    {/* Uap Kopi */}
+
                     <path d="M27 10C25 14 29 16 27 20" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
                     <path d="M35 8C33 13 37 15 35 20" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
-                    {/* Bibir & Badan Cangkir */}
+
                     <ellipse cx="30" cy="26" rx="14" ry="4" stroke="#e3bd69" strokeWidth="2" fill="rgba(216, 167, 68, 0.12)" />
                     <path d="M16 26C16 37 21 44 30 44C39 44 44 37 44 26" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
-                    {/* Gagang Cangkir */}
+
                     <path d="M44 29H47C50.3137 29 53 31.6863 53 35C53 38.3137 50.3137 41 47 41H41.5" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
-                    {/* Tatakan / Saucer */}
+
                     <path d="M12 46C12 49.5 20 52 30 52C40 52 48 49.5 48 46" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </div>

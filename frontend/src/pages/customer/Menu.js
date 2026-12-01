@@ -302,7 +302,6 @@ const Menu = () => {
   const [categories, setCategories] = useState([]);
   const [activeCategory, setActiveCategory] = useState('all');
 
-  // State Keranjang & Modal
   const [cart, setCart] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [orderQty, setOrderQty] = useState(1);
@@ -310,19 +309,14 @@ const Menu = () => {
   const [selectedVariants, setSelectedVariants] = useState([]);
   const [productVariants, setProductVariants] = useState([]);
 
-  // State Dine In / Take Away
-  // Logika: Saat scan QR meja (atau belum memilih metode pelayanan di sesi meja ini),
-  // pengguna WAJIB memilih Makan di Sini atau Bawa Pulang terlebih dahulu sebelum masuk ke menu.
   const [diningMethod, setDiningMethod] = useState(() => {
     const currentTable = searchParams.get('table') || '0';
     const savedTable = sessionStorage.getItem('wow_table');
     const savedLocation = sessionStorage.getItem('wow_location');
 
-    // Hanya jika meja sama persis dan sudah memilih di sesi ini (misal kembali dari checkout / browsing)
     if (savedLocation && savedTable === currentTable && currentTable !== '0') {
       return savedLocation;
     }
-    // Scan baru / belum memilih: default null (tampilkan layar pemilihan terlebih dahulu)
     return null;
   });
 
@@ -330,7 +324,6 @@ const Menu = () => {
 
   const [showAboutModal, setShowAboutModal] = useState(false);
 
-  // Tutup popup About dengan tombol Escape
   useEffect(() => {
     if (!showAboutModal) return undefined;
 
@@ -342,7 +335,6 @@ const Menu = () => {
     return () => window.removeEventListener('keydown', handleAboutEscape);
   }, [showAboutModal]);
 
-  // State Riwayat Pesanan
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [orderHistory, setOrderHistory] = useState([]);
 
@@ -364,7 +356,6 @@ const Menu = () => {
     if (tableNumber !== '0') {
       const savedTable = sessionStorage.getItem('wow_table');
       if (savedTable && savedTable !== tableNumber) {
-        // Meja berbeda dari sesi sebelumnya, reset pilihan
         sessionStorage.removeItem('wow_location');
         sessionStorage.removeItem('wow_table');
         setDiningMethod(null);
@@ -399,12 +390,10 @@ const Menu = () => {
     }
   };
 
-  // Filter Produk berdasarkan Kategori
   const filteredProducts = activeCategory === 'all'
     ? products
     : products.filter(p => p.category_id === parseInt(activeCategory));
 
-  // Logic Tambah ke Keranjang
   const openProductModal = (product) => {
     if (!product.is_available) return;
 
@@ -500,8 +489,6 @@ const Menu = () => {
   const cartTotal = cart.reduce((sum, item) => sum + item.totalPrice, 0);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // JIKA BELUM MEMILIH METODE PELAYANAN (DINE IN / TAKE AWAY):
-  // Wajib memilih metode pelayanan terlebih dahulu sebelum masuk ke menu
   if (!diningMethod) {
     return (
       <div
@@ -589,7 +576,7 @@ const Menu = () => {
               </button>
             </div>
 
-            {/* Tombol Tentang Kami */}
+
             <button
               type="button"
               className="dining-about-trigger"
@@ -632,7 +619,7 @@ const Menu = () => {
       }}
     >
 
-      {/* 1. Header Info Meja & Menu */}
+
       <div
         className="d-flex justify-content-between align-items-center p-3 sticky-top"
         style={{
@@ -667,25 +654,30 @@ const Menu = () => {
             </span>
 
             {diningMethod && (
-              <span
+              <button
+                type="button"
+                aria-label="Ubah pilihan layanan"
+                onClick={() => setShowDiningModal(true)}
                 style={{
                   fontSize: '0.75rem',
-                  fontWeight: '600',
-                  backgroundColor: '#171821',
-                  color: '#e5bd65',
-                  border: '1px solid rgba(216, 167, 68, 0.45)',
+                  fontWeight: '700',
+                  backgroundColor: 'rgba(216, 167, 68, 0.14)',
+                  color: '#f2d28a',
+                  border: '1px solid rgba(216, 167, 68, 0.6)',
                   borderRadius: '999px',
-                  padding: '4px 12px',
+                  padding: '6px 12px',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '5px'
+                  gap: '6px',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease'
                 }}
-                onClick={() => setShowDiningModal(true)}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(216, 167, 68, 0.24)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(216, 167, 68, 0.14)'; }}
               >
                 {diningMethod === 'dine-in' ? 'Makan di Sini' : 'Bawa Pulang'}
-                <i className="bi bi-pencil-square" style={{ fontSize: '0.7rem', color: '#e5bd65' }}></i>
-              </span>
+                <i className="bi bi-pencil-square" aria-hidden="true" style={{ fontSize: '0.7rem', color: '#e5bd65' }}></i>
+              </button>
             )}
           </div>
         </div>
@@ -696,14 +688,14 @@ const Menu = () => {
         />
       </div>
 
-      {/* Ornamen Garis Emas Atas */}
+
       <div className="status-top-divider my-2" style={{ maxWidth: '300px' }}>
         <span />
         <span className="status-divider-dot" />
         <span />
       </div>
 
-      {/* 2. Kategori Filter */}
+
       <div
         className="d-flex overflow-auto p-3 gap-2 hide-scrollbar sticky-top"
         style={{
@@ -763,7 +755,7 @@ const Menu = () => {
         })}
       </div>
 
-      {/* 3. Daftar Produk Grid */}
+
       <div className="container-fluid px-3 pt-3">
         <div className="row g-3">
           {filteredProducts.map(product => {
@@ -811,8 +803,12 @@ const Menu = () => {
                           alt={product.name}
                         />
                       ) : (
-                        <div className="d-flex align-items-center justify-content-center h-100 text-muted small">
-                          No Image
+                        <div
+                          className="d-flex flex-column align-items-center justify-content-center h-100"
+                          style={{ color: '#64748b', gap: '7px', background: 'linear-gradient(145deg, #191b25, #101116)' }}
+                        >
+                          <Coffee size={34} strokeWidth={1.4} color="#c9973b" />
+                          <span style={{ fontSize: '0.72rem', fontWeight: '600' }}>Foto belum tersedia</span>
                         </div>
                       )}
 
@@ -841,15 +837,23 @@ const Menu = () => {
 
                     <div className="pt-2 px-1">
                       <h2
-                        className="mb-1 fw-bold text-truncate"
+                        className="mb-1 fw-bold"
                         style={{
                           fontSize: '0.98rem',
                           fontFamily: "Georgia, 'Times New Roman', serif",
                           color: isAvailable ? '#ffffff' : '#94a3b8',
                           textDecoration: !isAvailable ? 'line-through' : 'none',
+                          display: '-webkit-box',
+                          WebkitBoxOrient: 'vertical',
+                          WebkitLineClamp: 2,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
+                          whiteSpace: 'normal',
+                          overflowWrap: 'anywhere',
+                          wordBreak: 'break-word',
+                          minWidth: 0,
+                          lineHeight: 1.35,
+                          minHeight: '2.7em'
                         }}
                         title={product.name}
                       >
@@ -862,7 +866,12 @@ const Menu = () => {
                           fontWeight: '700',
                           fontSize: '1.05rem',
                           fontFamily: "Georgia, 'Times New Roman', serif",
-                          marginBottom: hasGrosir ? '2px' : '4px'
+                          marginBottom: hasGrosir ? '2px' : '4px',
+                          minWidth: 0,
+                          maxWidth: '100%',
+                          overflowWrap: 'anywhere',
+                          wordBreak: 'break-word',
+                          lineHeight: 1.4
                         }}
                       >
                         Rp {parseInt(product.base_price, 10).toLocaleString('id-ID')}
@@ -874,7 +883,12 @@ const Menu = () => {
                             fontSize: '0.72rem',
                             color: '#cbd5e1',
                             fontWeight: '500',
-                            marginBottom: '6px'
+                            marginBottom: '6px',
+                            minWidth: 0,
+                            maxWidth: '100%',
+                            overflowWrap: 'anywhere',
+                            wordBreak: 'break-word',
+                            lineHeight: 1.45
                           }}
                         >
                           Grosir: Rp {parseInt(product.grosir_price_per_unit, 10).toLocaleString('id-ID')} (min {product.grosir_min_qty} pcs)
@@ -910,7 +924,7 @@ const Menu = () => {
         </div>
       </div>
 
-      {/* 4. Floating Cart Button */}
+
       {cart.length > 0 && (
         <div
           className="fixed-bottom p-3 d-flex justify-content-center"
@@ -942,7 +956,7 @@ const Menu = () => {
         </div>
       )}
 
-      {/* 5. Modal Detail Produk */}
+
       {selectedProduct && (
         <div
           className="modal show d-block"
@@ -965,7 +979,7 @@ const Menu = () => {
               }}
             >
               <div className="modal-header border-0 pb-0 pt-4 px-4 d-flex justify-content-between align-items-center">
-                <h2 className="modal-title fw-bold" style={{ color: '#ffffff', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                <h2 className="modal-title fw-bold" style={{ color: '#ffffff', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif", minWidth: 0, flex: 1, overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal', paddingRight: '12px' }}>
                   {selectedProduct.name}
                 </h2>
 
@@ -987,10 +1001,10 @@ const Menu = () => {
                 )}
 
                 {selectedProduct.description && (
-                  <p style={{ 
-                    color: '#cbd5e1', 
-                    fontSize: '0.88rem', 
-                    lineHeight: '1.6', 
+                  <p style={{
+                    color: '#cbd5e1',
+                    fontSize: '0.88rem',
+                    lineHeight: '1.6',
                     marginBottom: '16px',
                     whiteSpace: 'pre-wrap',
                     wordBreak: 'break-word',
@@ -1011,8 +1025,8 @@ const Menu = () => {
                       marginBottom: '16px'
                     }}
                   >
-                    <div className="d-flex justify-content-between align-items-center mb-1">
-                      <strong style={{ color: '#e5bd65' }}>📦 Promo Grosir</strong>
+                    <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1" style={{ minWidth: 0 }}>
+                      <strong style={{ color: '#e5bd65', minWidth: 0, overflowWrap: 'anywhere' }}>📦 Promo Grosir</strong>
 
                       {orderQty >= selectedProduct.grosir_min_qty ? (
                         <span
@@ -1034,14 +1048,14 @@ const Menu = () => {
                       )}
                     </div>
 
-                    <div style={{ color: '#cbd5e1' }}>
+                    <div style={{ color: '#cbd5e1', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.5 }}>
                       Beli min {selectedProduct.grosir_min_qty} pcs:{' '}
-                      <strong style={{ color: '#e5bd65' }}>
+                      <strong style={{ color: '#e5bd65', overflowWrap: 'anywhere' }}>
                         Rp {parseInt(selectedProduct.grosir_price_per_unit, 10).toLocaleString('id-ID')}
                       </strong>/pcs
                     </div>
 
-                    <div style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                    <div style={{ color: '#94a3b8', fontSize: '0.75rem', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.5 }}>
                       Harga Satuan Normal: Rp {parseInt(selectedProduct.base_price, 10).toLocaleString('id-ID')}/pcs
                     </div>
                   </div>
@@ -1059,29 +1073,42 @@ const Menu = () => {
                         .map(v => (
                           <div
                             key={v.id}
-                            className="form-check d-flex justify-content-between align-items-center p-2 rounded"
-                            style={{ backgroundColor: '#12131a', border: '1px solid rgba(216, 167, 68, 0.25)', borderRadius: '12px' }}
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, 38%)',
+                              alignItems: 'start',
+                              gap: '10px',
+                              width: '100%',
+                              minWidth: 0,
+                              maxWidth: '100%',
+                              padding: '10px 12px',
+                              backgroundColor: '#12131a',
+                              border: '1px solid rgba(216, 167, 68, 0.25)',
+                              borderRadius: '12px',
+                              boxSizing: 'border-box',
+                              overflow: 'hidden'
+                            }}
                           >
-                            <div className="d-flex align-items-center gap-2">
+                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0, maxWidth: '100%' }}>
                               <input
                                 className="form-check-input ms-0"
                                 type="checkbox"
                                 id={`var-${v.id}`}
                                 checked={selectedVariants.some(sv => sv.id === v.id)}
                                 onChange={() => handleVariantToggle(v)}
-                                style={{ cursor: 'pointer', backgroundColor: '#171821', borderColor: 'rgba(216, 167, 68, 0.4)' }}
+                                style={{ cursor: 'pointer', backgroundColor: '#171821', borderColor: 'rgba(216, 167, 68, 0.4)', flex: '0 0 auto', width: '1rem', height: '1rem', margin: '2px 0 0' }}
                               />
 
                               <label
                                 className="form-check-label mb-0"
                                 htmlFor={`var-${v.id}`}
-                                style={{ color: '#f1f5f9', fontSize: '0.85rem', cursor: 'pointer' }}
+                                style={{ color: '#f1f5f9', fontSize: '0.85rem', cursor: 'pointer', display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45, margin: 0 }}
                               >
                                 {v.name}
                               </label>
                             </div>
 
-                            <span style={{ color: '#e5bd65', fontSize: '0.82rem', fontWeight: '700' }}>
+                            <span style={{ color: '#e5bd65', fontSize: '0.82rem', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
                               +Rp {parseInt(v.extra_price, 10).toLocaleString('id-ID')}
                             </span>
                           </div>
@@ -1180,7 +1207,7 @@ const Menu = () => {
         </div>
       )}
 
-      {/* 6. Modal Pilihan Tipe Pesanan (Dapat diakses kembali dari header menu) */}
+
       {showDiningModal && (
         <div
           className="modal show d-block dining-modal-overlay"
@@ -1289,7 +1316,7 @@ const Menu = () => {
                   </button>
                 </div>
 
-                {/* Tombol Tentang Kami */}
+
                 <button
                   type="button"
                   className="dining-about-trigger"
@@ -1325,7 +1352,7 @@ const Menu = () => {
         </div>
       )}
 
-      {/* 7. Modal Tentang Kami */}
+
       {showAboutModal && (
         <div
           className="about-modal-overlay"
@@ -1364,7 +1391,7 @@ const Menu = () => {
 
             <div className="about-modal-body">
 
-              {/* Identitas Universitas */}
+
               <section className="about-identity-card">
                 <div className="about-logo-row">
                   <img
@@ -1395,7 +1422,7 @@ const Menu = () => {
                 </p>
               </section>
 
-              {/* Foto Bersama dan Profil Tim Pengembang */}
+
               <section className="about-team-section">
                 <div className="about-section-heading">
                   <span>OUR TEAM</span>
@@ -1451,7 +1478,7 @@ const Menu = () => {
                 </div>
               </section>
 
-              {/* Hubungi Tim Kami */}
+
               <section className="about-contact-card">
                 <div className="about-contact-icon">
                   <Mail size={21} />
@@ -1466,7 +1493,7 @@ const Menu = () => {
                 </a>
               </section>
 
-              {/* Ucapan Terima Kasih */}
+
               <section className="about-thanks-card">
                 <div className="about-thanks-icon">
                   <HeartHandshake size={34} strokeWidth={1.6} />
@@ -2024,7 +2051,7 @@ const Menu = () => {
         </div>
       )}
 
-      {/* 8. Modal Riwayat Pesanan */}
+
       {showHistoryModal && (
         <div
           className="modal show d-block"

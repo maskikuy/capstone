@@ -1,151 +1,137 @@
 import React from 'react';
 
 export const CustomerReceipt = ({ order, receiptRef }) => {
-
-  // 1. Validasi Awal: Pastikan order ada
   if (!order) return null;
 
-  // Helper: Ubah ke angka dulu, baru format Rupiah
-  const formatRp = (val) => {
-    const num = parseFloat(val); // Pastikan string "14000.00" jadi angka 14000
-    return isNaN(num) ? '0' : num.toLocaleString('id-ID');
+  const formatRp = (value) => {
+    const number = Number.parseFloat(value);
+    return (Number.isFinite(number) ? number : 0).toLocaleString('id-ID');
   };
 
-  // 2. Ambil tanggal (fallback ke waktu sekarang jika string tanggal invalid)
-  let dateDisplay;
-  try {
-    dateDisplay = new Date(order.created_at).toLocaleString('id-ID');
-  } catch (e) {
-    dateDisplay = new Date().toLocaleString('id-ID');
-  }
+  const parsedDate = order.created_at ? new Date(order.created_at) : new Date();
+  const dateDisplay = Number.isNaN(parsedDate.getTime())
+    ? new Date().toLocaleString('id-ID')
+    : parsedDate.toLocaleString('id-ID');
+
+  const receiptRowStyle = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: '10px',
+    minWidth: 0,
+    maxWidth: '100%',
+    overflowWrap: 'anywhere',
+    wordBreak: 'break-word'
+  };
+
+  const valueStyle = {
+    minWidth: 0,
+    maxWidth: '68%',
+    textAlign: 'right',
+    overflowWrap: 'anywhere',
+    wordBreak: 'break-word'
+  };
 
   return (
-    <div 
-      ref={receiptRef} 
+    <div
+      ref={receiptRef}
       className="bg-white p-4 mx-auto"
-      style={{ 
-        width: '100%', 
-        maxWidth: '350px', 
+      style={{
+        width: '100%',
+        maxWidth: '350px',
         color: '#000',
         fontFamily: '"Courier New", Courier, monospace',
         border: '1px solid #ddd',
         height: 'auto',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        overflowWrap: 'anywhere',
+        wordBreak: 'break-word'
       }}
     >
-      {/* HEADER */}
       <div className="text-center mb-3 pb-2" style={{ borderBottom: '2px dashed #000' }}>
         <h4 className="fw-bold mb-0">Billion Cafe</h4>
-        <div className="mt-2" style={{ fontSize: '12px' }}>
-          {dateDisplay}
-        </div>
+        <div className="mt-2" style={{ fontSize: '12px' }}>{dateDisplay}</div>
       </div>
 
-      {/* INFO ORDER */}
-      <div className="mb-3" style={{ fontSize: '12px' }}>
-        <div className="d-flex justify-content-between">
+      <div className="mb-3" style={{ fontSize: '12px', display: 'grid', gap: '4px', minWidth: 0 }}>
+        <div style={receiptRowStyle}>
           <span>Order ID:</span>
-          <span className="fw-bold">#{order.id}</span>
+          <span className="fw-bold" style={valueStyle}>#{order.id}</span>
         </div>
-        <div className="d-flex justify-content-between">
+        <div style={receiptRowStyle}>
           <span>Pelanggan:</span>
-          {/* JSON kamu pakai "customer_name" */}
-          <span>{order.customer_name || 'Guest'}</span>
+          <span style={valueStyle}>{order.customer_name || 'Guest'}</span>
         </div>
-        <div className="d-flex justify-content-between">
+        <div style={receiptRowStyle}>
           <span>Meja:</span>
-          <span className="fw-bold">{order.table_number}</span>
+          <span className="fw-bold" style={valueStyle}>{order.table_number || '-'}</span>
         </div>
-        <div className="d-flex justify-content-between">
+        <div style={receiptRowStyle}>
           <span>Tipe:</span>
-          {/* JSON kamu pakai "location" */}
-          <span className="text-uppercase">{order.location}</span>
+          <span className="text-uppercase" style={valueStyle}>{order.location || '-'}</span>
         </div>
       </div>
 
-      {/* ITEMS LIST */}
-      <div className="mb-3 pb-2" style={{ borderBottom: '2px dashed #000' }}>
-        {order.items && order.items.length > 0 ? (
-          order.items.map((item, idx) => {
-            
-            // --- LOGIKA HITUNG HARGA (Sesuai JSON) ---
-            
-            // 1. Ambil Harga Dasar (Convert String "14000.00" ke Float)
-            const basePrice = parseFloat(item.price_at_order || 0);
-
-            // 2. Hitung Total Varian
-            let variantsTotal = 0;
-            if (item.variants && Array.isArray(item.variants)) {
-              variantsTotal = item.variants.reduce((sum, v) => {
-                // Convert String "3000.00" ke Float
-                return sum + parseFloat(v.variant_price || 0);
-              }, 0);
-            }
-
-            // 3. Harga Satuan (Produk + Varian)
+      <div className="mb-3 pb-2" style={{ borderBottom: '2px dashed #000', minWidth: 0 }}>
+        {Array.isArray(order.items) && order.items.length > 0 ? (
+          order.items.map((item, index) => {
+            const variants = Array.isArray(item.variants) ? item.variants : [];
+            const basePrice = Number.parseFloat(item.price_at_order || 0) || 0;
+            const variantsTotal = variants.reduce(
+              (total, variant) => total + (Number.parseFloat(variant.variant_price || 0) || 0),
+              0
+            );
+            const quantity = Number.parseFloat(item.quantity) || 0;
             const unitPrice = basePrice + variantsTotal;
-
-            // 4. Subtotal (Harga Satuan * Quantity)
-            const subtotal = unitPrice * item.quantity;
-            // ------------------------------------------
+            const subtotal = unitPrice * quantity;
 
             return (
-              <div key={idx} className="mb-2" style={{ fontSize: '12px' }}>
-                {/* Nama Produk & Subtotal */}
-                <div className="d-flex justify-content-between fw-bold">
-                  <span>{item.product_name}</span>
-                  <span>Rp {formatRp(subtotal)}</span>
+              <div key={item.id || index} className="mb-2" style={{ fontSize: '12px', minWidth: 0, maxWidth: '100%' }}>
+                <div style={{ ...receiptRowStyle, fontWeight: 700 }}>
+                  <span style={{ minWidth: 0, flex: '1 1 auto', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    {item.product_name || 'Produk'}
+                  </span>
+                  <span style={{ minWidth: 0, maxWidth: '45%', textAlign: 'right', flex: '0 1 auto', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    Rp {formatRp(subtotal)}
+                  </span>
                 </div>
-                
-                {/* Rincian Harga Satuan */}
-                <div className="d-flex justify-content-between text-muted" style={{fontSize: '11px'}}>
-                  <span>{item.quantity} x Rp {formatRp(unitPrice)}</span>
+                <div style={{ ...receiptRowStyle, fontSize: '11px', color: '#666' }}>
+                  <span>{quantity} x Rp {formatRp(unitPrice)}</span>
                 </div>
-
-                {/* Rincian Varian */}
-                {item.variants && item.variants.length > 0 && (
-                   <div className="fst-italic text-secondary" style={{fontSize: '11px', paddingLeft: '10px'}}>
-                     + {item.variants.map(v => v.variant_name).join(', ')}
-                   </div>
+                {variants.length > 0 && (
+                  <div style={{ fontSize: '11px', paddingLeft: '10px', color: '#555', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    + {variants.map((variant) => variant.variant_name).filter(Boolean).join(', ')}
+                  </div>
                 )}
-                
-                {/* Notes (jika ada string kosong, jangan render) */}
-                {item.notes && item.notes !== "" && (
-                    <div className="text-danger" style={{fontSize: '11px', paddingLeft: '10px'}}>
-                        Catatan: {item.notes}
-                    </div>
+                {item.notes && (
+                  <div style={{ fontSize: '11px', paddingLeft: '10px', color: '#b91c1c', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    Catatan: {item.notes}
+                  </div>
                 )}
               </div>
             );
           })
         ) : (
-          <div className="text-center text-muted fst-italic py-2">
-            - Tidak ada item -
-          </div>
+          <div className="text-center text-muted fst-italic py-2">- Tidak ada item -</div>
         )}
       </div>
 
-      {/* TOTAL SECTION */}
-      <div className="mb-4">
-        <div className="d-flex justify-content-between fw-bold fs-5">
+      <div className="mb-4" style={{ minWidth: 0 }}>
+        <div style={{ ...receiptRowStyle, fontWeight: 700, fontSize: '18px' }}>
           <span>TOTAL</span>
-          {/* JSON kamu pakai "total_amount" */}
-          <span>Rp {formatRp(order.total_amount)}</span>
+          <span style={{ ...valueStyle, fontSize: '16px' }}>Rp {formatRp(order.total_amount)}</span>
         </div>
-        
-        {/* Status Pembayaran */}
-        <div className="text-center mt-2">
-           <div className="mt-1 small text-muted text-uppercase">
-               Metode: {order.payment_method}
-           </div>
+        <div className="text-center mt-2" style={{ fontSize: '11px', color: '#666', overflowWrap: 'anywhere' }}>
+          Metode: {order.payment_method || '-'}
         </div>
       </div>
 
-      {/* FOOTER */}
-      <div className="text-center" style={{ fontSize: '11px', color: '#555' }}>
+      <div className="text-center" style={{ fontSize: '11px', color: '#555', overflowWrap: 'anywhere' }}>
         <p className="mb-1">Terima Kasih sudah mampir!</p>
         <p className="mb-0">Password Wifi: <strong>miegoreng123</strong></p>
-        <p className="mt-2 fst-italic">Simpan gambar ini sebagai bukti transaksi.</p>
-        <div className="mt-2 text-muted" style={{fontSize:'10px'}}>Powered by Billion Cafe App</div>
+        <p className="mt-2 mb-0 fst-italic">Simpan gambar ini sebagai bukti transaksi.</p>
+        <div className="mt-2 text-muted" style={{ fontSize: '10px' }}>Powered by Billion Cafe App</div>
       </div>
     </div>
   );

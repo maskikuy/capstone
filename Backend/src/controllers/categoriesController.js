@@ -3,6 +3,9 @@ import * as categoriesModel from '../models/categoriesModel.js';
 import baseLogger from '../utils/logger.js';
 
 const logger = baseLogger.child({ context: 'CategoriesController' });
+const categoryNamePattern = /^[\p{L}]+(?:\s+[\p{L}]+)*$/u;
+const normalizeCategoryName = (value) => String(value || '').trim().replace(/\s+/g, ' ');
+const isValidCategoryName = (value) => categoryNamePattern.test(value) && value.length <= 50;
 
 export const getAllCategories = async (req, res) => {
     const conn = await db.getConnection();
@@ -44,6 +47,13 @@ export const getCategoryById = async (req, res) => {
 
 export const createCategory = async (req, res) => {
     const categoryData = req.body;
+    categoryData.name = normalizeCategoryName(categoryData.name);
+    if (!isValidCategoryName(categoryData.name)) {
+        return res.status(400).json({ error: 'Nama kategori hanya boleh berisi huruf dan spasi, maksimal 50 karakter.' });
+    }
+    if (categoryData.type && !['menu', 'inventory'].includes(categoryData.type)) {
+        return res.status(400).json({ error: 'Jenis kategori tidak valid.' });
+    }
     const conn = await db.getConnection();
     logger.debug('Database connection established');
     try {
@@ -65,6 +75,13 @@ export const createCategory = async (req, res) => {
 export const updateCategory = async (req, res) => {
     const categoryId = req.params.id;
     const categoryData = req.body;
+    categoryData.name = normalizeCategoryName(categoryData.name);
+    if (!isValidCategoryName(categoryData.name)) {
+        return res.status(400).json({ error: 'Nama kategori hanya boleh berisi huruf dan spasi, maksimal 50 karakter.' });
+    }
+    if (categoryData.type && !['menu', 'inventory'].includes(categoryData.type)) {
+        return res.status(400).json({ error: 'Jenis kategori tidak valid.' });
+    }
     const conn = await db.getConnection();
     logger.debug('Database connection established');
     try {
@@ -93,6 +110,18 @@ export const deleteCategory = async (req, res) => {
     const conn = await db.getConnection();
     logger.debug('Database connection established');
     try {
+        const category = await categoriesModel.getCategoryById(conn, categoryId);
+        if (!category) {
+            return res.status(404).json({ error: 'Kategori tidak ditemukan.' });
+        }
+        const [[productUsage], [inventoryUsage]] = await Promise.all([
+            conn.execute('SELECT COUNT(*) AS total FROM products WHERE category_id = ?', [categoryId]),
+            conn.execute('SELECT COUNT(*) AS total FROM inventories WHERE category_id = ?', [categoryId])
+        ]);
+        const assignedCount = Number(productUsage?.total || 0) + Number(inventoryUsage?.total || 0);
+        if (assignedCount > 0) {
+            return res.status(409).json({ error: 'Kategori tidak dapat dihapus karena masih digunakan. Pindahkan menu atau item inventori ke kategori lain terlebih dahulu.' });
+        }
         await conn.beginTransaction();
         const deleted = await categoriesModel.deleteCategory(conn, categoryId);
         if (!deleted) {

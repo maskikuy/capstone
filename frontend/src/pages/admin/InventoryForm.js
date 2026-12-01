@@ -75,7 +75,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
       }
     }
     if (type === 'checkbox') v = checked;
-    
+
     setForm(prev => {
       const nextForm = { ...prev, [name]: v };
       if (name === 'stock_available') {
@@ -218,7 +218,6 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
 
   const isSellable = form.price_type === 'retail' || form.price_type === 'grosir';
 
-  // Pisahkan kategori menu dan inventori
   const menuCategories = categories.filter(c => c.type === 'menu');
   const inventoryCategories = categories.filter(c => !c.type || c.type === 'inventory');
 
@@ -228,16 +227,16 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
         {item ? 'Edit Inventori' : 'Tambah Inventori'}
       </h5>
       <form onSubmit={handleSubmit} noValidate>
-        {/* Pilihan Tipe Item */}
+
         <div className="mb-3">
           <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
             Tipe Item <span style={{ color: '#ef4444' }}>*</span>
           </label>
-          <select 
-            name="price_type" 
-            value={form.price_type} 
-            onChange={handleChange} 
-            className="form-select" 
+          <select
+            name="price_type"
+            value={form.price_type}
+            onChange={handleChange}
+            className="form-select"
             style={{ ...inputStyle, border: isSellable ? '1px solid #e5a83b' : '1px solid #282a36', fontWeight: '600' }}
           >
             <option value="bahan_baku" style={{ backgroundColor: '#1c1d27' }}>Bahan Baku</option>
@@ -246,7 +245,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           </select>
         </div>
 
-        {/* Informasi Status Kategori */}
+
         {form.price_type === 'bahan_baku' && (
           <div style={{ backgroundColor: 'rgba(100, 116, 139, 0.12)', border: '1px solid rgba(100, 116, 139, 0.25)', borderRadius: '8px', padding: '10px 14px', fontSize: '12.5px', color: '#94a3b8', marginBottom: '16px' }}>
             ℹ️ <strong>Bahan Baku:</strong> Item ini hanya dicatat di sistem inventori/gudang untuk kebutuhan resep & dapur. <u>Tidak akan muncul</u> pada daftar menu penjualan.
@@ -259,21 +258,21 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           </div>
         )}
 
-        {/* Nama Item */}
+
         <div className="mb-3">
           <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '500', marginBottom: '6px', display: 'block' }}>
             Nama Item <span style={{ color: '#ef4444' }}>*</span>
           </label>
-          <input 
-            name="name" 
-            value={form.name} 
-            onChange={handleChange} 
-            className="form-control" 
+          <input
+            name="name"
+            value={form.name}
+            onChange={handleChange}
+            className="form-control"
             style={{
               ...inputStyle,
               ...(errors.name ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
             }}
-            placeholder={form.price_type === 'bahan_baku' ? 'Contoh: Biji Kopi Arabika, Daging Ayam' : 'Contoh: Kopi Botol 250ml, Sirup Coklat'} 
+            placeholder={form.price_type === 'bahan_baku' ? 'Contoh: Biji Kopi Arabika, Daging Ayam' : 'Contoh: Kopi Botol 250ml, Sirup Coklat'}
           />
           {errors.name && (
             <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -283,7 +282,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           )}
         </div>
 
-        {/* Kategori Klasifikasi */}
+
         <div className="mb-3">
           <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '500', marginBottom: '6px', display: 'block' }}>
             Kategori Inventori
@@ -296,27 +295,27 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           </select>
         </div>
 
-        {/* Baris Harga Jual (Hanya untuk Retail & Grosir) & Stok */}
+
         <div className="row g-3 mb-3">
           {isSellable && (
             <div className="col-md-4">
               <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '500', marginBottom: '6px', display: 'block' }}>
                 Harga Jual (Rp) <span style={{ color: '#ef4444' }}>*</span>
               </label>
-              <input 
-                name="selling_price" 
-                type="number" 
-                value={form.selling_price} 
-                onChange={handleChange} 
+              <input
+                name="selling_price"
+                type="number"
+                value={form.selling_price}
+                onChange={handleChange}
                 onFocus={handleNumberFocus}
                 placeholder="0"
-                className="form-control" 
+                className="form-control"
                 style={{
                   ...inputStyle,
                   ...(errors.selling_price ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                 }}
-                min="0" 
-                step="0.01" 
+                min="0"
+                step="0.01"
               />
               {errors.selling_price && (
                 <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -331,17 +330,17 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
               Stok Tersedia
             </label>
             <div className="input-group">
-              <input 
-                name="stock_available" 
-                type="number" 
-                value={form.stock_available} 
-                onChange={handleChange} 
+              <input
+                name="stock_available"
+                type="number"
+                value={form.stock_available}
+                onChange={handleChange}
                 onFocus={handleNumberFocus}
                 placeholder="0"
-                className="form-control" 
-                style={inputStyle} 
-                min="0" 
-                step="1" 
+                className="form-control"
+                style={inputStyle}
+                min="0"
+                step="1"
               />
               <span className="input-group-text" style={addonStyle}>{form.stock_unit === 'gram' ? 'gram' : 'pcs'}</span>
             </div>
@@ -357,7 +356,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           </div>
         </div>
 
-        {/* Opsi Khusus Grosir */}
+
         {form.price_type === 'grosir' && (
           <div className="row g-3 mb-3">
             <div className="col-md-4">
@@ -365,20 +364,20 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                 Minimal Grosir ({form.stock_unit === 'gram' ? 'gram' : 'pcs'}) <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <div className="input-group">
-                <input 
-                  name="grosir_min_qty" 
-                  type="number" 
-                  value={form.grosir_min_qty} 
-                  onChange={handleChange} 
+                <input
+                  name="grosir_min_qty"
+                  type="number"
+                  value={form.grosir_min_qty}
+                  onChange={handleChange}
                   onFocus={handleNumberFocus}
                   placeholder="5"
-                  className="form-control" 
+                  className="form-control"
                   style={{
                     ...inputStyle,
                     ...(errors.grosir_min_qty ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                   }}
-                  min="1" 
-                  step="1" 
+                  min="1"
+                  step="1"
                 />
                 <span className="input-group-text" style={addonStyle}>{form.stock_unit === 'gram' ? 'gram' : 'pcs'}</span>
               </div>
@@ -393,20 +392,20 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
               <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '500', marginBottom: '6px', display: 'block' }}>
                 Harga Grosir per Unit (Rp) <span style={{ color: '#ef4444' }}>*</span>
               </label>
-              <input 
-                name="grosir_price_per_unit" 
-                type="number" 
-                value={form.grosir_price_per_unit} 
-                onChange={handleChange} 
+              <input
+                name="grosir_price_per_unit"
+                type="number"
+                value={form.grosir_price_per_unit}
+                onChange={handleChange}
                 onFocus={handleNumberFocus}
                 placeholder="0"
-                className="form-control" 
+                className="form-control"
                 style={{
                   ...inputStyle,
                   ...(errors.grosir_price_per_unit ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                 }}
-                min="0" 
-                step="0.01" 
+                min="0"
+                step="0.01"
               />
               {errors.grosir_price_per_unit && (
                 <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -423,22 +422,22 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           </div>
         )}
 
-        {/* Stok Gudang & Ambang Batas */}
+
         <div className="row g-3 mb-3">
           <div className="col-md-6">
             <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '500', marginBottom: '6px', display: 'block' }}>Stok Gudang</label>
             <div className="input-group">
-              <input 
-                name="warehouse_stock" 
-                type="number" 
-                value={form.warehouse_stock} 
-                onChange={handleChange} 
+              <input
+                name="warehouse_stock"
+                type="number"
+                value={form.warehouse_stock}
+                onChange={handleChange}
                 onFocus={handleNumberFocus}
                 placeholder="0"
-                className="form-control" 
-                style={inputStyle} 
-                min="0" 
-                step="1" 
+                className="form-control"
+                style={inputStyle}
+                min="0"
+                step="1"
               />
               <span className="input-group-text" style={addonStyle}>{form.stock_unit === 'gram' ? 'gram' : 'pcs'}</span>
             </div>
@@ -446,24 +445,24 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           <div className="col-md-6">
             <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '500', marginBottom: '6px', display: 'block' }}>Ambang Stok Rendah</label>
             <div className="input-group">
-              <input 
-                name="low_stock_threshold" 
-                type="number" 
-                value={form.low_stock_threshold} 
-                onChange={handleChange} 
+              <input
+                name="low_stock_threshold"
+                type="number"
+                value={form.low_stock_threshold}
+                onChange={handleChange}
                 onFocus={handleNumberFocus}
                 placeholder="0"
-                className="form-control" 
-                style={inputStyle} 
-                min="0" 
-                step="1" 
+                className="form-control"
+                style={inputStyle}
+                min="0"
+                step="1"
               />
               <span className="input-group-text" style={addonStyle}>{form.stock_unit === 'gram' ? 'gram' : 'pcs'}</span>
             </div>
           </div>
         </div>
 
-        {/* Peringatan Stok Rendah Realtime */}
+
         {Number(form.stock_available || 0) <= Number(form.low_stock_threshold || 0) && form.low_stock_threshold !== '' && Number(form.low_stock_threshold) > 0 && (
           <div
             style={{
@@ -486,22 +485,21 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           </div>
         )}
 
-        {/* Upload Foto (Opsional, terutama untuk menu penjualan) */}
-        {isSellable && (
-          <div className="mb-3">
+
+        <div className="mb-3">
             <label style={{ color: '#94a3b8', fontSize: '13px', fontWeight: '500', marginBottom: '6px', display: 'block' }}>
-              Foto Menu Penjualan (Opsional)
+              Foto Inventori (Opsional)
             </label>
             <div className="d-flex align-items-center gap-3">
               {imagePreview ? (
                 <div className="d-flex align-items-center gap-3">
-                  <div 
+                  <div
                     onClick={() => setPreviewModalOpen(true)}
                     title="Klik untuk melihat pratinjau penuh"
                     style={{ position: 'relative', width: '80px', height: '80px', borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(216, 167, 68, 0.4)', cursor: 'pointer', backgroundColor: '#0d0d12' }}
                   >
                     <img src={imagePreview} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    <div 
+                    <div
                       style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0, transition: 'opacity 0.2s' }}
                       onMouseEnter={(e) => { e.currentTarget.style.opacity = 1; }}
                       onMouseLeave={(e) => { e.currentTarget.style.opacity = 0; }}
@@ -553,17 +551,17 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                   </div>
                 </div>
               ) : (
-                <label 
-                  style={{ 
-                    border: '1px dashed #334155', 
-                    borderRadius: '8px', 
-                    padding: '12px 18px', 
-                    cursor: 'pointer', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '8px', 
-                    color: '#94a3b8', 
-                    fontSize: '13px' 
+                <label
+                  style={{
+                    border: '1px dashed #334155',
+                    borderRadius: '8px',
+                    padding: '12px 18px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    color: '#94a3b8',
+                    fontSize: '13px'
                   }}
                 >
                   <Upload size={16} />
@@ -574,16 +572,15 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
               <span style={{ fontSize: '12px', color: '#64748b' }}>Format: JPG, PNG, WEBP</span>
             </div>
           </div>
-        )}
 
-        {/* Toggle Ketersediaan Operasional */}
+
         <div className="mb-4 form-check form-switch">
-          <input 
-            className="form-check-input" 
-            type="checkbox" 
-            id="is_available" 
-            name="is_available" 
-            checked={Number(form.stock_available || 0) <= 0 ? false : !!form.is_available} 
+          <input
+            className="form-check-input"
+            type="checkbox"
+            id="is_available"
+            name="is_available"
+            checked={Number(form.stock_available || 0) <= 0 ? false : !!form.is_available}
             onChange={handleChange}
             disabled={Number(form.stock_available || 0) <= 0}
             style={{ cursor: 'pointer' }}
@@ -593,10 +590,10 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           </label>
         </div>
 
-        {/* Tombol Simpan & Batal */}
+
         <div className="d-flex gap-2">
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={saving}
             style={{
               backgroundColor: '#d8a744',
@@ -611,8 +608,8 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
           >
             {saving ? 'Menyimpan...' : (item ? 'Perbarui Inventori' : 'Simpan Inventori')}
           </button>
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={onCancel}
             style={{
               backgroundColor: '#282a36',
@@ -630,7 +627,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
         </div>
       </form>
 
-      {/* Lightbox / Modal Pratinjau Foto */}
+
       {previewModalOpen && imagePreview && (
         <div
           style={{

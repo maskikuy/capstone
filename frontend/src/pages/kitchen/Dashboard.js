@@ -6,7 +6,6 @@ import { notifySuccess, notifyError } from '../../utils/notify';
 const KitchenDashboard = () => {
   const [orders, setOrders] = useState([]);
 
-  // Setup Polling setiap 4 detik
   useEffect(() => {
     fetchOrders();
     const interval = setInterval(fetchOrders, 4000);
@@ -16,13 +15,10 @@ const KitchenDashboard = () => {
   const fetchOrders = async () => {
     try {
       const res = await api.get('/order');
-      // Filter: Pesanan hanya masuk jika transaksi sudah diselesaikan oleh customer!
-      // Jika pembayaran QRIS belum diselesaikan (belum paid), pesanan JANGAN masuk ke dashboard kasir
       const activeOrders = res.data.filter(o => {
         const isActive = o.order_status === 'pending' || o.order_status === 'processing';
         if (!isActive) return false;
 
-        // QRIS: sebelum customer menyelesaikan transaksi/pembayaran, sembunyikan dari kasir
         if (o.payment_method === 'qris' && o.payment_status !== 'paid') {
           return false;
         }
@@ -59,8 +55,8 @@ const KitchenDashboard = () => {
 
   return (
     <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 60px' }}>
-      
-      {/* Header */}
+
+
       <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
           <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -71,7 +67,7 @@ const KitchenDashboard = () => {
           </p>
         </div>
         <div className="d-flex align-items-center gap-2">
-          <span 
+          <span
             style={{
               backgroundColor: '#161720',
               border: '1px solid #23253a',
@@ -91,11 +87,11 @@ const KitchenDashboard = () => {
         </div>
       </div>
 
-      {/* Orders Grid */}
+
       <div className="row g-4">
         {orders.length === 0 && (
           <div className="col-12 text-center py-5">
-            <div 
+            <div
               style={{
                 backgroundColor: '#161720',
                 border: '1px solid #23253a',
@@ -122,7 +118,7 @@ const KitchenDashboard = () => {
 
           return (
             <div key={order.id} className="col-12 col-md-6 col-lg-4 col-xl-3">
-              <div 
+              <div
                 style={{
                   backgroundColor: '#161720',
                   border: isProcessing ? '2px solid #c9973b' : '1px solid #23253a',
@@ -135,19 +131,22 @@ const KitchenDashboard = () => {
                   transition: 'all 0.2s ease'
                 }}
               >
-                {/* Header Card */}
-                <div 
+
+                <div
                   style={{
                     backgroundColor: isProcessing ? '#231e13' : '#1a1c28',
                     borderBottom: isProcessing ? '1px solid #785a28' : '1px solid #23253a',
                     padding: '14px 16px',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between'
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    minWidth: 0
                   }}
                 >
                   <div className="d-flex align-items-center gap-2">
-                    <span 
+                    <span
                       style={{
                         backgroundColor: '#c9973b',
                         color: '#101116',
@@ -164,7 +163,7 @@ const KitchenDashboard = () => {
                     </span>
                   </div>
 
-                  <span 
+                  <span
                     style={{
                       fontSize: '11px',
                       fontWeight: '700',
@@ -179,43 +178,46 @@ const KitchenDashboard = () => {
                   </span>
                 </div>
 
-                {/* Body Content */}
+
                 <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <span style={{ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px' }}>
+                  <div className="d-flex justify-content-between align-items-start flex-wrap mb-3" style={{ gap: '8px', minWidth: 0 }}>
+                    <span style={{ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px', minWidth: 0, flex: '1 1 130px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       {order.customer_name}
                     </span>
-                    <span style={{ fontSize: '11px', color: '#94a3b8', backgroundColor: '#0d0e17', padding: '2px 8px', borderRadius: '4px' }}>
+                    <span style={{ fontSize: '11px', color: '#94a3b8', backgroundColor: '#0d0e17', padding: '2px 8px', borderRadius: '4px', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       {order.location || 'Dine-In'} • {order.payment_method === 'qris' ? 'QRIS' : 'Tunai'}
                     </span>
                   </div>
 
-                  {/* List item pesanan */}
+
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1 }}>
                     {order.items && order.items.map((item, idx) => (
-                      <div 
+                      <div
                         key={idx}
                         style={{
                           backgroundColor: '#0d0e17',
                           border: '1px solid #1f2233',
                           borderRadius: '8px',
-                          padding: '10px 12px'
+                          padding: '10px 12px',
+                          minWidth: 0,
+                          maxWidth: '100%',
+                          overflow: 'hidden'
                         }}
                       >
-                        <div style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '13.5px' }}>
+                        <div style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '13.5px', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>
                           <span style={{ color: '#c9973b' }}>{item.quantity}x</span> {item.product_name}
                         </div>
 
-                        {/* Variants */}
+
                         {item.variants && item.variants.map((v, vIdx) => (
-                          <div key={vIdx} style={{ fontSize: '11.5px', color: '#818cf8', marginTop: '3px', marginLeft: '12px' }}>
+                          <div key={vIdx} style={{ fontSize: '11.5px', color: '#818cf8', marginTop: '3px', marginLeft: '12px', maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>
                             • {v.variant_name}
                           </div>
                         ))}
 
-                        {/* Notes */}
+
                         {item.notes && (
-                          <div 
+                          <div
                             style={{
                               backgroundColor: 'rgba(239, 68, 68, 0.1)',
                               border: '1px solid rgba(239, 68, 68, 0.25)',
@@ -223,7 +225,11 @@ const KitchenDashboard = () => {
                               fontSize: '11px',
                               padding: '4px 8px',
                               borderRadius: '4px',
-                              marginTop: '6px'
+                              marginTop: '6px',
+                              maxWidth: '100%',
+                              whiteSpace: 'pre-wrap',
+                              overflowWrap: 'anywhere',
+                              wordBreak: 'break-word'
                             }}
                           >
                             📝 Note: {item.notes}
@@ -240,12 +246,12 @@ const KitchenDashboard = () => {
                   </div>
                 </div>
 
-                {/* Footer Action */}
+
                 <div style={{ padding: '12px 16px', borderTop: '1px solid #23253a', backgroundColor: '#13141d' }}>
                   {order.order_status === 'pending' && (
                     <>
                       {isPaid ? (
-                        <button 
+                        <button
                           onClick={() => updateOrderStatus(order.id, 'processing')}
                           style={{
                             backgroundColor: '#c9973b',
@@ -270,7 +276,7 @@ const KitchenDashboard = () => {
                           <span>Mulai Masak</span>
                         </button>
                       ) : (
-                        <button 
+                        <button
                           onClick={() => handleConfirmPayment(order.id)}
                           style={{
                             backgroundColor: '#0284c7',
@@ -299,7 +305,7 @@ const KitchenDashboard = () => {
                   )}
 
                   {order.order_status === 'processing' && (
-                    <button 
+                    <button
                       onClick={() => updateOrderStatus(order.id, 'completed')}
                       style={{
                         backgroundColor: '#166534',

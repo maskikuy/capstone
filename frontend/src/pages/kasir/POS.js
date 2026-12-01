@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import api, { API_IMAGE_URL } from '../../utils/api';
 import { notifyError, notifySuccess, showAlert } from '../../utils/notify';
-import { 
-  Search, ShoppingCart, Trash2, Plus, Minus, X, User, MapPin, 
+import {
+  Search, ShoppingCart, Trash2, Plus, Minus, X, User, MapPin,
   CreditCard, Banknote, QrCode, Printer, SlidersHorizontal, RefreshCw,
   Tag, Percent, Coins, CheckCircle2, Gift
 } from 'lucide-react';
@@ -14,27 +14,23 @@ const KasirPOS = () => {
   const [discounts, setDiscounts] = useState([]);
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  
-  // Cart & Modal State
+
   const [cart, setCart] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [orderQty, setOrderQty] = useState(1);
   const [orderNotes, setOrderNotes] = useState('');
   const [selectedVariants, setSelectedVariants] = useState([]);
 
-  // Discount State
   const [selectedDiscount, setSelectedDiscount] = useState(null);
   const [showDiscountModal, setShowDiscountModal] = useState(false);
 
-  // Form checkout state
   const [customerName, setCustomerName] = useState('');
   const [tableNumber, setTableNumber] = useState('1');
   const [diningMethod, setDiningMethod] = useState('dine-in');
-  const [paymentMethod, setPaymentMethod] = useState('cash'); // 'cash' | 'qris'
+  const [paymentMethod, setPaymentMethod] = useState('cash');
   const [cashReceived, setCashReceived] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Receipt Modal State
   const [completedOrder, setCompletedOrder] = useState(null);
 
   const searchRef = useRef(null);
@@ -45,7 +41,6 @@ const KasirPOS = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Keyboard shortcut: focus search with "/"
   useEffect(() => {
     const handleKey = (e) => {
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
@@ -74,14 +69,12 @@ const KasirPOS = () => {
     }
   };
 
-  // Filter products by category & search
   const filteredProducts = products.filter(p => {
     const matchCat = activeCategory === 'all' || p.category_id === parseInt(activeCategory);
     const matchSearch = !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase());
     return matchCat && matchSearch;
   });
 
-  // Calculate product unit price considering grosir rule
   const getProductUnitPrice = (product, qty) => {
     if (product.price_type === 'grosir' && qty >= product.grosir_min_qty) {
       return parseFloat(product.grosir_price_per_unit);
@@ -89,12 +82,10 @@ const KasirPOS = () => {
     return parseFloat(product.base_price);
   };
 
-  // Check if product has variants
   const hasVariants = (productId) => {
     return productVariants.some(v => v.product_id === productId);
   };
 
-  // Open detail / variant modal
   const openCustomModal = (product) => {
     if (!product.is_available) return;
     setSelectedProduct(product);
@@ -103,7 +94,6 @@ const KasirPOS = () => {
     setSelectedVariants([]);
   };
 
-  // Handle click on product card
   const handleProductCardClick = (product) => {
     if (!product.is_available) return;
     if (hasVariants(product.id)) {
@@ -113,7 +103,6 @@ const KasirPOS = () => {
     }
   };
 
-  // Quick add (1 qty, no variants)
   const quickAddToCart = (product) => {
     const existingIndex = cart.findIndex(item =>
       item.product.id === product.id &&
@@ -156,7 +145,6 @@ const KasirPOS = () => {
     );
   };
 
-  // Add item with custom variants / notes from modal
   const addToCartFromModal = () => {
     if (!selectedProduct) return;
 
@@ -204,7 +192,6 @@ const KasirPOS = () => {
     setSelectedProduct(null);
   };
 
-  // Cart quantity controls
   const updateCartQty = (tempId, newQty) => {
     if (newQty <= 0) {
       removeFromCart(tempId);
@@ -214,11 +201,11 @@ const KasirPOS = () => {
       if (item.tempId !== tempId) return item;
       const unitPrice = getProductUnitPrice(item.product, newQty);
       const varPrice = (item.variants || []).reduce((s, v) => s + parseFloat(v.extra_price), 0);
-      return { 
-        ...item, 
-        quantity: newQty, 
-        unitPrice, 
-        totalPrice: (unitPrice + varPrice) * newQty 
+      return {
+        ...item,
+        quantity: newQty,
+        unitPrice,
+        totalPrice: (unitPrice + varPrice) * newQty
       };
     }));
   };
@@ -236,7 +223,6 @@ const KasirPOS = () => {
 
   const cartSubtotal = cart.reduce((s, i) => s + i.totalPrice, 0);
 
-  // Perhitungan nominal diskon yang didapat (langsung dipotong tanpa syarat minimal)
   const calculateDiscountAmount = (discount, subtotal) => {
     if (!discount || subtotal <= 0) return 0;
     let amount = 0;
@@ -251,11 +237,9 @@ const KasirPOS = () => {
   const discountAmount = calculateDiscountAmount(selectedDiscount, cartSubtotal);
   const cartTotal = Math.max(0, cartSubtotal - discountAmount);
 
-  // Cash change calculation
   const numericCashReceived = parseFloat(cashReceived) || 0;
   const cashChange = numericCashReceived >= cartTotal ? numericCashReceived - cartTotal : 0;
 
-  // Submit order to backend (Di Kasir POS langsung lunas & langsung masuk antrean dapur)
   const handleSubmitOrder = async () => {
     if (cart.length === 0) {
       showAlert('Keranjang belanja masih kosong');
@@ -280,7 +264,6 @@ const KasirPOS = () => {
         }))
       }));
 
-      // Di Kasir POS (baik Tunai maupun Mesin EDC/QRIS Kasir), transaksi langsung lunas!
       const payload = {
         table_number: parseInt(tableNumber) || 0,
         customer_name: customerName.trim() || 'Pelanggan Kasir',
@@ -291,7 +274,7 @@ const KasirPOS = () => {
         discount_amount: discountAmount,
         total_amount: cartTotal,
         payment_method: paymentMethod,
-        payment_status: 'paid', // Langsung lunas agar pesanan bisa langsung dieksekusi di dapur!
+        payment_status: 'paid',
         order_status: 'pending',
         items: itemsPayload
       };
@@ -319,12 +302,11 @@ const KasirPOS = () => {
       notifySuccess(`Transaksi #${newOrderId} berhasil & lunas! Pesanan langsung masuk ke antrean dapur.`);
       setCompletedOrder(orderSummary);
 
-      // Reset cart & discount
       setCart([]);
       setCustomerName('');
       setCashReceived('');
       setSelectedDiscount(null);
-      fetchData(); // refresh stock numbers
+      fetchData();
     } catch (err) {
       console.error(err);
       notifyError('Gagal memproses transaksi kasir.');
@@ -333,12 +315,10 @@ const KasirPOS = () => {
     }
   };
 
-  // Print Receipt handler
   const handlePrintReceipt = () => {
     window.print();
   };
 
-  // Styles
   const cardBg = '#161720';
   const borderColor = '#23253a';
   const goldColor = '#d8a744';
@@ -346,9 +326,9 @@ const KasirPOS = () => {
   return (
     <div className="row g-3 mt-1" style={{ minHeight: 'calc(100vh - 80px)' }}>
 
-      {/* ===== BAGIAN KIRI: DAFTAR MENU (PRODUK & KATEGORI) ===== */}
+
       <div className="col-lg-8">
-        {/* Search Bar & Kategori */}
+
         <div className="mb-3">
           <div className="d-flex align-items-center gap-2 mb-3">
             <div className="position-relative flex-grow-1">
@@ -387,7 +367,7 @@ const KasirPOS = () => {
             </button>
           </div>
 
-          {/* Category Tabs */}
+
           <div className="d-flex flex-wrap gap-2">
             <button
               className="border-0 transition-all"
@@ -427,7 +407,7 @@ const KasirPOS = () => {
           </div>
         </div>
 
-        {/* Product Cards Grid */}
+
         <div className="row g-2">
           {filteredProducts.length === 0 && (
             <div className="col-12 text-center py-5" style={{ color: '#64748b' }}>
@@ -457,7 +437,7 @@ const KasirPOS = () => {
                   }}
                   className="h-100 d-flex flex-column justify-content-between"
                 >
-                  {/* Cart badge */}
+
                   {cartQty > 0 && (
                     <div style={{
                       position: 'absolute', top: '6px', right: '6px', zIndex: 2,
@@ -471,7 +451,7 @@ const KasirPOS = () => {
                     </div>
                   )}
 
-                  {/* Product Image */}
+
                   <div>
                     <div style={{ height: '110px', backgroundColor: '#222433', overflow: 'hidden', position: 'relative' }}>
                       {product.image_url ? (
@@ -496,9 +476,9 @@ const KasirPOS = () => {
                         </div>
                       )}
 
-                      {/* Small badge if has options */}
+
                       {withVariants && available && (
-                        <span 
+                        <span
                           style={{
                             position: 'absolute',
                             bottom: '6px',
@@ -516,7 +496,7 @@ const KasirPOS = () => {
                       )}
                     </div>
 
-                    {/* Product Info */}
+
                     <div style={{ padding: '8px 10px' }}>
                       <div className="fw-bold text-truncate" style={{ fontSize: '0.85rem', color: '#f1f5f9' }} title={product.name}>
                         {product.name}
@@ -532,7 +512,7 @@ const KasirPOS = () => {
                     </div>
                   </div>
 
-                  {/* Action Button */}
+
                   <div style={{ padding: '0 10px 8px 10px' }}>
                     <div className="d-flex gap-1">
                       <button
@@ -578,7 +558,7 @@ const KasirPOS = () => {
         </div>
       </div>
 
-      {/* ===== BAGIAN KANAN: KERANJANG & CHECKOUT FORM ===== */}
+
       <div className="col-lg-4">
         <div style={{
           backgroundColor: cardBg,
@@ -590,7 +570,7 @@ const KasirPOS = () => {
           display: 'flex',
           flexDirection: 'column'
         }}>
-          {/* Cart Header */}
+
           <div className="d-flex justify-content-between align-items-center px-3 pt-3 pb-2"
             style={{ borderBottom: `1px solid ${borderColor}` }}>
             <div className="d-flex align-items-center gap-2">
@@ -619,7 +599,7 @@ const KasirPOS = () => {
             )}
           </div>
 
-          {/* Cart Items List */}
+
           <div style={{ flex: 1, overflowY: 'auto', maxHeight: '250px', padding: '0 12px' }}>
             {cart.length === 0 ? (
               <div className="text-center py-5" style={{ color: '#4a4d5e', fontSize: '0.85rem' }}>
@@ -650,7 +630,7 @@ const KasirPOS = () => {
                     </div>
                   </div>
 
-                  {/* Quantity Controls */}
+
                   <div className="d-flex align-items-center" style={{
                     border: `1px solid ${borderColor}`, borderRadius: '8px', overflow: 'hidden',
                     backgroundColor: '#1c1d27'
@@ -670,7 +650,7 @@ const KasirPOS = () => {
                     </button>
                   </div>
 
-                  {/* Remove Button */}
+
                   <button onClick={() => removeFromCart(item.tempId)}
                     className="btn p-0" style={{ border: 'none', background: 'none', color: '#ef4444' }}
                     title="Hapus menu">
@@ -681,10 +661,10 @@ const KasirPOS = () => {
             )}
           </div>
 
-          {/* Checkout & Payment Section */}
+
           {cart.length > 0 && (
             <div style={{ padding: '12px', borderTop: `1px solid ${borderColor}`, backgroundColor: '#14151d' }}>
-              {/* Customer & Table */}
+
               <div className="d-flex gap-2 mb-2">
                 <div className="flex-grow-1">
                   <div className="d-flex align-items-center gap-1 mb-1">
@@ -722,7 +702,7 @@ const KasirPOS = () => {
                 </div>
               </div>
 
-              {/* Service Method (Dine In / Take Away) */}
+
               <div className="mb-2">
                 <div className="d-flex gap-1">
                   {[{ val: 'dine-in', label: 'Makan di Sini' }, { val: 'takeaway', label: 'Bawa Pulang' }].map(opt => (
@@ -744,7 +724,7 @@ const KasirPOS = () => {
                 </div>
               </div>
 
-              {/* Diskon / Promo Langsung Pencet */}
+
               <div className="mb-2">
                 <div className="d-flex justify-content-between align-items-center mb-1">
                   <div className="d-flex align-items-center gap-1">
@@ -763,7 +743,7 @@ const KasirPOS = () => {
                   )}
                 </div>
 
-                {/* Tombol-tombol Diskon Siap Pencet */}
+
                 {discounts.length > 0 ? (
                   <div className="d-flex flex-wrap gap-1 mb-1">
                     {discounts.map(disc => {
@@ -791,14 +771,21 @@ const KasirPOS = () => {
                             border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
                             color: isSelected ? goldColor : '#cbd5e1',
                             cursor: 'pointer',
-                            transition: 'all 0.15s ease'
+                            transition: 'all 0.15s ease',
+                            minWidth: 0,
+                            maxWidth: '100%',
+                            flexWrap: 'wrap',
+                            justifyContent: 'flex-start',
+                            whiteSpace: 'normal',
+                            overflowWrap: 'anywhere',
+                            wordBreak: 'break-word'
                           }}
                         >
                           {isSelected && <CheckCircle2 size={12} style={{ color: goldColor }} />}
-                          <span>{disc.name}</span>
-                          <span style={{ 
-                            fontSize: '0.68rem', 
-                            padding: '1px 5px', 
+                          <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>{disc.name}</span>
+                          <span style={{
+                            fontSize: '0.68rem',
+                            padding: '1px 5px',
                             borderRadius: '4px',
                             backgroundColor: isSelected ? goldColor : '#222433',
                             color: isSelected ? '#101116' : '#94a3b8',
@@ -816,9 +803,9 @@ const KasirPOS = () => {
                   </div>
                 )}
 
-                {/* Banner Promo Terpilih */}
+
                 {selectedDiscount && (
-                  <div 
+                  <div
                     className="p-2 mt-1 rounded d-flex justify-content-between align-items-center"
                     style={{
                       backgroundColor: 'rgba(34, 197, 94, 0.12)',
@@ -828,11 +815,11 @@ const KasirPOS = () => {
                   >
                     <div>
                       <div className="fw-bold d-flex align-items-center gap-1" style={{ fontSize: '0.8rem', color: '#22c55e' }}>
-                        <Tag size={13} /> {selectedDiscount.name} Aktif
+                        <Tag size={13} style={{ flexShrink: 0 }} /> <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{selectedDiscount.name} Aktif</span>
                       </div>
                       <small style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                        Potongan: {selectedDiscount.type === 'percentage' 
-                          ? `${parseFloat(selectedDiscount.value)}%` 
+                        Potongan: {selectedDiscount.type === 'percentage'
+                          ? `${parseFloat(selectedDiscount.value)}%`
                           : `Rp ${parseFloat(selectedDiscount.value).toLocaleString('id-ID')}`}
                       </small>
                     </div>
@@ -846,7 +833,7 @@ const KasirPOS = () => {
                 )}
               </div>
 
-              {/* Payment Method Selector (Di kasir: Tunai & QRIS / Mesin EDC) */}
+
               <div className="mb-2">
                 <div className="d-flex align-items-center gap-1 mb-1">
                   <CreditCard size={12} style={{ color: '#94a3b8' }} />
@@ -882,7 +869,7 @@ const KasirPOS = () => {
                 </div>
               </div>
 
-              {/* Cash Helper (Uang Diterima & Kembalian) - Hanya tampil jika Tunai */}
+
               {paymentMethod === 'cash' && (
                 <div className="p-2 mb-2 rounded" style={{ backgroundColor: '#1c1d27', border: `1px solid ${borderColor}` }}>
                   <div className="d-flex justify-content-between align-items-center mb-1">
@@ -932,7 +919,7 @@ const KasirPOS = () => {
                 </div>
               )}
 
-              {/* Rincian Subtotal, Diskon & Total Tagihan */}
+
               <div className="mb-2 pt-1" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex justify-content-between align-items-center mb-1">
                   <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Subtotal Belanja:</span>
@@ -942,25 +929,25 @@ const KasirPOS = () => {
                 </div>
 
                 {discountAmount > 0 && (
-                  <div className="d-flex justify-content-between align-items-center mb-1">
-                    <span style={{ color: '#22c55e', fontSize: '0.78rem' }}>
+                  <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1" style={{ minWidth: 0 }}>
+                    <span style={{ color: '#22c55e', fontSize: '0.78rem', minWidth: 0, flex: '1 1 120px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       Diskon ({selectedDiscount?.name}):
                     </span>
-                    <span style={{ color: '#22c55e', fontWeight: '700', fontSize: '0.82rem' }}>
+                    <span style={{ color: '#22c55e', fontWeight: '700', fontSize: '0.82rem', flex: '0 1 auto', maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       - Rp {discountAmount.toLocaleString('id-ID')}
                     </span>
                   </div>
                 )}
 
-                <div className="d-flex justify-content-between align-items-center pt-1" style={{ borderTop: `1px dashed ${borderColor}` }}>
+                <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 pt-1" style={{ borderTop: `1px dashed ${borderColor}`, minWidth: 0 }}>
                   <span style={{ color: '#cbd5e1', fontWeight: '700', fontSize: '0.88rem' }}>Total Tagihan:</span>
-                  <span style={{ color: goldColor, fontWeight: '800', fontSize: '1.25rem' }}>
+                  <span style={{ color: goldColor, fontWeight: '800', fontSize: '1.25rem', minWidth: 0, maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                     Rp {cartTotal.toLocaleString('id-ID')}
                   </span>
                 </div>
               </div>
 
-              {/* Submit Button: Bayar & Selesaikan Transaksi */}
+
               <button
                 onClick={handleSubmitOrder}
                 disabled={isSubmitting || cart.length === 0}
@@ -980,7 +967,7 @@ const KasirPOS = () => {
         </div>
       </div>
 
-      {/* ===== MODAL KUSTOMISASI / VARIAN PRODUK ===== */}
+
       {selectedProduct && (
         <div className="modal show d-block"
           style={{ backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 1050, backdropFilter: 'blur(5px)' }}>
@@ -998,7 +985,7 @@ const KasirPOS = () => {
                     alt="detail" />
                 )}
 
-                {/* Promo Grosir info */}
+
                 {selectedProduct.price_type === 'grosir' && (
                   <div style={{
                     backgroundColor: 'rgba(216,167,68,0.1)', border: '1px solid rgba(216,167,68,0.3)',
@@ -1025,7 +1012,7 @@ const KasirPOS = () => {
                   </div>
                 )}
 
-                {/* Variants */}
+
                 {productVariants.filter(v => v.product_id === selectedProduct.id).length > 0 && (
                   <div className="mb-3">
                     <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
@@ -1050,7 +1037,7 @@ const KasirPOS = () => {
                   </div>
                 )}
 
-                {/* Notes input */}
+
                 <div className="mb-3">
                   <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
                     Catatan Pesanan:
@@ -1068,7 +1055,7 @@ const KasirPOS = () => {
                   />
                 </div>
 
-                {/* Qty & Price preview */}
+
                 <div className="d-flex justify-content-between align-items-center">
                   <div className="d-flex align-items-center" style={{
                     border: `1px solid ${borderColor}`, borderRadius: '10px', overflow: 'hidden'
@@ -1117,9 +1104,9 @@ const KasirPOS = () => {
         </div>
       )}
 
-      {/* ===== MODAL PILIH DISKON / PROMO ===== */}
+
       {showDiscountModal && (
-        <div 
+        <div
           className="modal show d-block"
           style={{ backgroundColor: 'rgba(0,0,0,0.78)', zIndex: 1060, backdropFilter: 'blur(5px)' }}
           onClick={(e) => {
@@ -1127,13 +1114,13 @@ const KasirPOS = () => {
           }}
         >
           <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '460px' }}>
-            <div 
+            <div
               className="modal-content border-0 shadow-lg"
               style={{ backgroundColor: cardBg, border: `1px solid ${borderColor}`, borderRadius: '16px', color: '#f1f5f9' }}
             >
               <div className="modal-header border-0 pb-0 pt-3 px-4 d-flex justify-content-between align-items-center">
                 <div className="d-flex align-items-center gap-2">
-                  <span 
+                  <span
                     style={{
                       width: '32px', height: '32px', borderRadius: '8px',
                       backgroundColor: 'rgba(216, 167, 68, 0.15)', color: goldColor,
@@ -1155,7 +1142,7 @@ const KasirPOS = () => {
               </div>
 
               <div className="modal-body px-4 pt-3 pb-3">
-                <div 
+                <div
                   className="p-2 mb-3 rounded d-flex justify-content-between align-items-center"
                   style={{ backgroundColor: '#141520', border: `1px solid ${borderColor}` }}
                 >
@@ -1195,11 +1182,11 @@ const KasirPOS = () => {
                             transition: 'all 0.15s ease'
                           }}
                         >
-                          <div className="d-flex justify-content-between align-items-start mb-1">
-                            <div className="fw-bold d-flex align-items-center gap-1" style={{ fontSize: '0.88rem', color: isSelected ? goldColor : '#f1f5f9' }}>
+                          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1" style={{ minWidth: 0 }}>
+                            <div className="fw-bold d-flex align-items-center gap-1" style={{ fontSize: '0.88rem', color: isSelected ? goldColor : '#f1f5f9', minWidth: 0, flex: '1 1 120px', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                               {disc.name}
                             </div>
-                            <span 
+                            <span
                               style={{
                                 padding: '2px 8px',
                                 borderRadius: '6px',
@@ -1213,11 +1200,11 @@ const KasirPOS = () => {
                             </span>
                           </div>
 
-                          <div className="d-flex justify-content-between align-items-center pt-1" style={{ fontSize: '0.75rem' }}>
-                            <span style={{ color: '#94a3b8' }}>
+                          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 pt-1" style={{ fontSize: '0.75rem', minWidth: 0 }}>
+                            <span style={{ color: '#94a3b8', minWidth: 0, flex: '1 1 110px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                               Potongan: {isPercent ? `${parseFloat(disc.value)}%` : `Rp ${parseFloat(disc.value).toLocaleString('id-ID')}`}
                             </span>
-                            <span style={{ color: '#22c55e', fontWeight: '700' }}>
+                            <span style={{ color: '#22c55e', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                               Hemat Rp {estimatedPotongan.toLocaleString('id-ID')}
                             </span>
                           </div>
@@ -1257,14 +1244,14 @@ const KasirPOS = () => {
         </div>
       )}
 
-      {/* ===== MODAL STRUK BUKTI TRANSAKSI KASIR ===== */}
+
       {completedOrder && (
         <div className="modal show d-block"
           style={{ backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 1070, backdropFilter: 'blur(8px)' }}>
           <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '380px' }}>
             <div className="modal-content border-0 shadow-lg p-4"
               style={{ backgroundColor: '#ffffff', color: '#1e293b', borderRadius: '16px', fontFamily: 'monospace' }}>
-              
+
               <div className="text-center pb-2 mb-2" style={{ borderBottom: '2px dashed #94a3b8' }}>
                 <h5 className="fw-bold mb-0" style={{ letterSpacing: '1px' }}>BILLION CAFE</h5>
                 <small style={{ color: '#64748b' }}>Struk Pembayaran Kasir</small>
@@ -1280,7 +1267,7 @@ const KasirPOS = () => {
                 <div><strong>Metode:</strong> {completedOrder.paymentMethod === 'cash' ? 'TUNAI' : 'QRIS / MESIN EDC'} ({completedOrder.paymentStatus.toUpperCase()})</div>
               </div>
 
-              {/* Items List */}
+
               <div className="py-2" style={{ borderTop: '1px dashed #cbd5e1', borderBottom: '1px dashed #cbd5e1', fontSize: '0.8rem' }}>
                 {completedOrder.items.map((it, idx) => (
                   <div key={idx} className="mb-1">
@@ -1297,7 +1284,7 @@ const KasirPOS = () => {
                 ))}
               </div>
 
-              {/* Total & Change */}
+
               <div className="pt-2 mb-3" style={{ fontSize: '0.85rem' }}>
                 {completedOrder.discountAmount > 0 && (
                   <>
@@ -1333,7 +1320,7 @@ const KasirPOS = () => {
                 Terima kasih atas kunjungan Anda!<br />Billion Cafe
               </div>
 
-              {/* Buttons */}
+
               <div className="d-flex gap-2">
                 <button
                   type="button"

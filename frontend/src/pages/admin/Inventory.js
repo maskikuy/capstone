@@ -171,7 +171,7 @@ const Inventory = () => {
       }}
     >
 
-      {/* Header */}
+      
       <div
         className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4"
       >
@@ -206,7 +206,7 @@ const Inventory = () => {
         )}
       </div>
 
-      {/* Inventory Form */}
+      
       {showForm && (
         <div className="mb-4">
           <InventoryForm
@@ -219,7 +219,7 @@ const Inventory = () => {
 
       {!showForm && (
         <>
-          {/* Warning Banner Stok Rendah */}
+          
           {lowStockItems.length > 0 && (
             <div
               className="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4"
@@ -283,7 +283,7 @@ const Inventory = () => {
             </div>
           )}
 
-          {/* Filter Tabs */}
+          
           <div
             className="d-flex align-items-center gap-3 mb-4"
             style={{
@@ -342,7 +342,7 @@ const Inventory = () => {
             })}
           </div>
 
-          {/* Search Bar */}
+          
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
             <div
@@ -418,7 +418,7 @@ const Inventory = () => {
             </span>
           </div>
 
-          {/* Inventory Table */}
+          
           <div
             style={{
               backgroundColor: '#161720',
@@ -505,7 +505,7 @@ const Inventory = () => {
                       const stock = Number(it.stock_available || 0);
                       const threshold = Number(it.low_stock_threshold || 0);
                       const isLowStock = stock <= threshold;
-                      const isOutOfStock = stock <= 0 || !Boolean(it.is_available);
+                      const isOutOfStock = stock <= 0;
 
                       const categoryName =
                         categories.find(c => String(c.id) === String(it.category_id))?.name ||
@@ -560,7 +560,7 @@ const Inventory = () => {
                             });
                           }}
                         >
-                          {/* Number */}
+                          
                           <td
                             style={tdStyle({
                               textAlign: 'center',
@@ -570,7 +570,7 @@ const Inventory = () => {
                             {idx + 1}
                           </td>
 
-                          {/* Name */}
+                          
                           <td
                             style={tdStyle({
                               color: '#f1f5f9',
@@ -611,7 +611,7 @@ const Inventory = () => {
                             </div>
                           </td>
 
-                          {/* Category */}
+                          
                           <td
                             style={tdStyle({
                               color: '#94a3b8',
@@ -628,7 +628,7 @@ const Inventory = () => {
                             </div>
                           </td>
 
-                          {/* Selling Price */}
+                          
                           <td style={tdStyle({ color: '#cbd5e1' })}>
                             {itemType === 'bahan_baku'
                               ? <span style={{ color: '#64748b' }}>-</span>
@@ -636,7 +636,7 @@ const Inventory = () => {
                             }
                           </td>
 
-                          {/* Item Type */}
+                          
                           <td style={tdStyle()}>
                             <span
                               style={{
@@ -659,7 +659,7 @@ const Inventory = () => {
                             </span>
                           </td>
 
-                          {/* Wholesale Price */}
+                          
                           <td
                             style={tdStyle({
                               color: '#94a3b8',
@@ -672,7 +672,7 @@ const Inventory = () => {
                             }
                           </td>
 
-                          {/* Stock */}
+                          
                           <td
                             style={tdStyle({
                               color: '#cbd5e1'
@@ -725,7 +725,7 @@ const Inventory = () => {
                             </div>
                           </td>
 
-                          {/* Status */}
+                          
                           <td
                             style={tdStyle({
                               textAlign: 'center'
@@ -791,7 +791,7 @@ const Inventory = () => {
                             )}
                           </td>
 
-                          {/* Actions */}
+                          
                           <td
                             style={tdStyle({
                               textAlign: 'center'

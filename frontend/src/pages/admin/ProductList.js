@@ -25,7 +25,8 @@ const ProductList = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 10;
+  const [itemsPerPage, setItemsPerPage] = useState('5');
+  const pageSize = itemsPerPage === 'all' ? filteredProducts.length || 1 : Number(itemsPerPage);
 
   useEffect(() => {
     fetchProducts();
@@ -70,10 +71,27 @@ const ProductList = () => {
       Number(product.is_available) === 1;
 
     const newStatus = !isAvailable;
-    const payload = {
-      is_available: newStatus ? 1 : 0
-    };
+    if (newStatus) {
+      try {
+        const [detailResponse, recipeResponse] = await Promise.all([
+          api.get(`/product/${product.id}`),
+          api.get(`/product-recipe/${product.id}`)
+        ]);
+        const categoryName = String(detailResponse.data?.category_name || '').trim().toLowerCase();
+        const validRecipes = Array.isArray(recipeResponse.data)
+          ? recipeResponse.data.filter(recipe => recipe.inventory_id && Number(recipe.quantity_required) > 0)
+          : [];
+        if (categoryName !== 'bahan baku' && validRecipes.length === 0) {
+          notifyError('Menu harus memiliki minimal satu komposisi bahan baku dengan jumlah lebih dari 0 sebelum tersedia.');
+          return;
+        }
+      } catch (err) {
+        notifyError('Komposisi bahan baku belum dapat diperiksa. Coba lagi sebelum mengaktifkan menu.');
+        return;
+      }
+    }
 
+    const payload = { is_available: newStatus ? 1 : 0 };
     const originalProducts = [...products];
 
     setProducts(current =>
@@ -114,10 +132,10 @@ const ProductList = () => {
     }
   }, [searchQuery, products]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
   const validCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
-  const startIndex = (validCurrentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const startIndex = (validCurrentPage - 1) * pageSize;
+  const paginatedProducts = itemsPerPage === 'all' ? filteredProducts : filteredProducts.slice(startIndex, startIndex + pageSize);
 
   return (
     <div
@@ -572,10 +590,27 @@ const ProductList = () => {
       {!loading && filteredProducts.length > 0 && (
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
           <div style={{ color: '#64748b', fontSize: '13px' }}>
-            Menampilkan <strong style={{ color: '#cbd5e1' }}>{startIndex + 1}</strong> - <strong style={{ color: '#cbd5e1' }}>{Math.min(startIndex + ITEMS_PER_PAGE, filteredProducts.length)}</strong> dari <strong style={{ color: '#cbd5e1' }}>{filteredProducts.length}</strong> menu
+            Menampilkan <strong style={{ color: '#cbd5e1' }}>{filteredProducts.length ? startIndex + 1 : 0}</strong> - <strong style={{ color: '#cbd5e1' }}>{itemsPerPage === 'all' ? filteredProducts.length : Math.min(startIndex + pageSize, filteredProducts.length)}</strong> dari <strong style={{ color: '#cbd5e1' }}>{filteredProducts.length}</strong> menu
           </div>
 
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <label htmlFor="product-page-size" style={{ color: '#94a3b8', fontSize: '12px' }}>Tampilkan</label>
+            <select
+              id="product-page-size"
+              value={itemsPerPage}
+              onChange={(e) => { setItemsPerPage(e.target.value); setCurrentPage(1); }}
+              style={{ backgroundColor: '#161720', color: '#cbd5e1', border: '1px solid #282a36', borderRadius: '7px', padding: '6px 9px', fontSize: '12px' }}
+            >
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="all">Semua</option>
+            </select>
+            <span style={{ color: '#94a3b8', fontSize: '12px' }}>per halaman</span>
+            {itemsPerPage !== 'all' && totalPages > 1 && <>
             <button
               type="button"
               style={pageBtnStyle(false, validCurrentPage <= 1)}
@@ -606,6 +641,7 @@ const ProductList = () => {
             >
               <ChevronRight size={15} />
             </button>
+            </>}
           </div>
         </div>
       )}

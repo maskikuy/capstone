@@ -46,13 +46,11 @@ const Dashboard = () => {
   const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const [customMonth, setCustomMonth] = useState(currentYearMonth);
 
-  // Modal Detail Omzet
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [modalSearch, setModalSearch] = useState('');
   const [modalPaymentFilter, setModalPaymentFilter] = useState('all');
   const [expandedOrderId, setExpandedOrderId] = useState(null);
 
-  // Fetch Data
   const fetchData = useCallback(async () => {
     try {
       const [orderRes, productRes] = await Promise.all([
@@ -73,7 +71,6 @@ const Dashboard = () => {
     fetchData();
   }, [fetchData]);
 
-  // Escape untuk menutup modal
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && showDetailModal) {
@@ -85,7 +82,6 @@ const Dashboard = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showDetailModal]);
 
-  // Pemeriksaan Periode
   const isOrderInPeriod = useCallback((orderDateStr, currentPeriod, chosenMonthStr) => {
     if (!orderDateStr) return false;
 
@@ -169,19 +165,16 @@ const Dashboard = () => {
     return '';
   }, [period, customMonth]);
 
-  // Filter Pesanan Periode
   const periodOrders = useMemo(() => {
     return orders.filter((o) =>
       isOrderInPeriod(o.created_at, period, customMonth)
     );
   }, [orders, period, customMonth, isOrderInPeriod]);
 
-  // Pesanan Lunas
   const periodPaidOrders = useMemo(() => {
     return periodOrders.filter((o) => o.payment_status === 'paid');
   }, [periodOrders]);
 
-  // Total Omzet
   const periodRevenue = useMemo(() => {
     return periodPaidOrders.reduce(
       (sum, o) => sum + (parseFloat(o.total_amount) || 0),
@@ -189,7 +182,6 @@ const Dashboard = () => {
     );
   }, [periodPaidOrders]);
 
-  // Filter Modal
   const modalOrders = useMemo(() => {
     let result = periodPaidOrders;
 
@@ -211,12 +203,14 @@ const Dashboard = () => {
       result = result.filter((o) => {
         const idMatch = String(o.id || '').includes(q);
         const nameMatch = (o.customer_name || '').toLowerCase().includes(q);
-        
-        const tableStr = String(o.table_number ?? '').toLowerCase().trim();
-        const tableMatch = 
-          (tableStr && tableStr.includes(q)) ||
-          (cleanTableQuery && tableStr.includes(cleanTableQuery)) ||
-          `meja ${tableStr}`.includes(q);
+
+        const tableValue = o.table_number ?? o.table ?? o.table_no ?? o.table_id ?? '';
+        const tableStr = String(tableValue).toLowerCase().replace(/^meja\s*/i, '').trim();
+        const normalizedTableQuery = cleanTableQuery || q.replace(/^meja\s*/i, '').trim();
+        const tableMatch = Boolean(tableStr) && (
+          tableStr.includes(normalizedTableQuery) ||
+          `meja ${tableStr}`.includes(q)
+        );
 
         const locationMatch = (o.location || '').toLowerCase().includes(q);
 
@@ -231,26 +225,22 @@ const Dashboard = () => {
     return result;
   }, [periodPaidOrders, modalPaymentFilter, modalSearch]);
 
-  // Antrean Dapur
   const activeOrdersCount = useMemo(() => {
     return orders.filter(
       (o) => o.order_status === 'pending' || o.order_status === 'processing'
     ).length;
   }, [orders]);
 
-  // Menu Habis
   const unavailableItemsCount = useMemo(() => {
     return products.filter(
       (p) => p.is_available === 0 || p.is_available === false
     ).length;
   }, [products]);
 
-  // Preview Menu
   const topProducts = useMemo(() => {
     return products.slice(0, 4);
   }, [products]);
 
-  // Data Grafik Penjualan
   const chartData = useMemo(() => {
     if (period === 'month' || period === 'custom_month') {
       let targetYear = now.getFullYear();
@@ -340,7 +330,6 @@ const Dashboard = () => {
     return 'Tren Penjualan (7 Hari Terakhir)';
   }, [period, customMonth, now]);
 
-  // Format Tanggal
   const formatDateTime = (dateStr) => {
     if (!dateStr) return '-';
 
@@ -378,7 +367,7 @@ const Dashboard = () => {
       paddingBottom: '30px'
     }}>
 
-      {/* HEADER DASHBOARD */}
+
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 pb-3 mb-2">
         <div>
           <h3 style={{
@@ -391,7 +380,7 @@ const Dashboard = () => {
           </h3>
         </div>
 
-        {/* Filter Periode */}
+
         <div className="d-flex align-items-center gap-2 flex-wrap">
           <div
             className="d-flex align-items-center p-1"
@@ -441,10 +430,14 @@ const Dashboard = () => {
               <input
                 type="month"
                 value={customMonth}
-                onChange={(e) => setCustomMonth(e.target.value)}
+                onClick={(e) => { if (typeof e.currentTarget.showPicker === 'function') e.currentTarget.showPicker(); }}
+                onChange={(e) => {
+                  if (/^\d{4}-\d{2}$/.test(e.target.value)) setCustomMonth(e.target.value);
+                }}
                 className="form-control form-control-sm border-0"
                 style={{
-                  width: 'auto',
+                  width: '160px',
+                  minWidth: '160px',
                   backgroundColor: 'transparent',
                   color: '#f1f5f9',
                   padding: '4px 6px',
@@ -461,10 +454,10 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* METRIC CARDS */}
+
       <div className="row g-3 mb-4">
 
-        {/* Omzet */}
+
         <div className="col-12 col-sm-6 col-xl-3">
           <div
             onClick={() => setShowDetailModal(true)}
@@ -566,7 +559,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Pesanan */}
+
         <div className="col-12 col-sm-6 col-xl-3">
           <div style={{
             backgroundColor: '#171821',
@@ -625,7 +618,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Antrean Dapur */}
+
         <div className="col-12 col-sm-6 col-xl-3">
           <div style={{
             backgroundColor: '#171821',
@@ -676,7 +669,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Menu Habis */}
+
         <div className="col-12 col-sm-6 col-xl-3">
           <div style={{
             backgroundColor: '#171821',
@@ -740,10 +733,10 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* MAIN GRID */}
+
       <div className="row g-3">
 
-        {/* Tren Penjualan */}
+
         <div className="col-12 col-lg-8">
           <div style={{
             backgroundColor: '#171821',
@@ -844,17 +837,21 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Menu Preview & Aksi Cepat */}
-        <div className="col-12 col-lg-4 d-flex flex-column gap-3">
 
-          {/* Menu Preview */}
+        <div className="col-12 col-lg-4 d-flex flex-column gap-3" style={{ minWidth: 0, maxWidth: '100%' }}>
+
+
           <div style={{
             backgroundColor: '#171821',
             border: '1px solid #232530',
             borderRadius: '14px',
-            padding: '20px'
+            padding: '20px',
+            width: '100%',
+            minWidth: 0,
+            maxWidth: '100%',
+            boxSizing: 'border-box'
           }}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex justify-content-between align-items-center mb-3" style={{ minWidth: 0, gap: '12px' }}>
               <h5 style={{
                 color: '#e2e8f0',
                 fontSize: '14.5px',
@@ -876,21 +873,37 @@ const Dashboard = () => {
               </Link>
             </div>
 
-            <div className="d-flex flex-column gap-3">
+            <div className="d-flex flex-column gap-3" style={{ width: '100%', minWidth: 0, maxWidth: '100%' }}>
               {topProducts.length > 0 ? (
                 topProducts.map((product) => (
                   <div
                     key={product.id}
-                    className="d-flex justify-content-between align-items-center"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(0, 1fr) auto',
+                      alignItems: 'center',
+                      columnGap: '12px',
+                      width: '100%',
+                      minWidth: 0,
+                      maxWidth: '100%'
+                    }}
                   >
-                    <div className="d-flex align-items-center gap-3">
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      width: '100%',
+                      minWidth: 0,
+                      maxWidth: '100%'
+                    }}>
                       <div style={{
                         width: '38px',
                         height: '38px',
+                        minWidth: '38px',
                         borderRadius: '8px',
                         overflow: 'hidden',
                         backgroundColor: '#262835',
-                        flexShrink: 0
+                        flex: '0 0 38px'
                       }}>
                         {product.image_url ? (
                           <img
@@ -913,17 +926,34 @@ const Dashboard = () => {
                         color: '#f1f5f9',
                         fontSize: '13.5px',
                         fontWeight: '500',
-                        textTransform: 'lowercase'
+                        textTransform: 'lowercase',
+                        display: 'block',
+                        flex: '1 1 0%',
+                        width: '100%',
+                        minWidth: 0,
+                        maxWidth: '100%',
+                        whiteSpace: 'normal',
+                        overflowWrap: 'anywhere',
+                        wordBreak: 'break-word',
+                        lineHeight: 1.4
                       }}>
                         {product.name}
                       </span>
                     </div>
 
                     <span style={{
-                      padding: '2px 14px',
+                      padding: '3px 12px',
                       borderRadius: '9999px',
                       fontSize: '11px',
                       fontWeight: '600',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      justifySelf: 'end',
+                      flexShrink: 0,
+                      maxWidth: '100%',
+                      whiteSpace: 'nowrap',
+                      boxSizing: 'border-box',
                       backgroundColor: product.is_available ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)',
                       color: product.is_available ? '#22c55e' : '#ef4444',
                       border: `1px solid ${product.is_available ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)'}`
@@ -940,7 +970,7 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Aksi Cepat */}
+
           <div style={{
             backgroundColor: '#171821',
             border: '1px solid #232530',
@@ -993,9 +1023,9 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* ====================================================== */}
-      {/* MODAL DETAIL PESANAN OMZET */}
-      {/* ====================================================== */}
+
+
+
 
       {showDetailModal && (
         <div
@@ -1013,7 +1043,7 @@ const Dashboard = () => {
             aria-labelledby="revenueTitle"
           >
 
-            {/* HEADER */}
+
             <div className="revenue-header">
               <div>
                 <h4 id="revenueTitle">Rincian Omzet</h4>
@@ -1033,7 +1063,7 @@ const Dashboard = () => {
               </button>
             </div>
 
-            {/* RINGKASAN OMZET */}
+
             <div className="revenue-summary">
               <div className="revenue-total">
                 <span>Total Omzet</span>
@@ -1057,7 +1087,7 @@ const Dashboard = () => {
               </div>
             </div>
 
-            {/* PENCARIAN DAN FILTER */}
+
             <div className="revenue-tools">
               <div className="revenue-search">
                 <Search size={17} />
@@ -1102,7 +1132,7 @@ const Dashboard = () => {
               </div>
             </div>
 
-            {/* DAFTAR TRANSAKSI */}
+
             <div className="revenue-list">
 
               <div className="revenue-list-heading">
@@ -1132,7 +1162,7 @@ const Dashboard = () => {
                       key={order.id}
                       className="revenue-order"
                     >
-                      {/* Informasi utama pesanan */}
+
                       <div className="revenue-order-main">
 
                         <div className="revenue-order-left">
@@ -1158,7 +1188,7 @@ const Dashboard = () => {
                         </strong>
                       </div>
 
-                      {/* Status dan waktu */}
+
                       <div className="revenue-order-info">
                         <div className="revenue-badges">
                           <span className="revenue-method">
@@ -1177,7 +1207,7 @@ const Dashboard = () => {
                         </span>
                       </div>
 
-                      {/* Detail Pesanan */}
+
                       <button
                         type="button"
                         className="revenue-detail-toggle"
@@ -1200,7 +1230,7 @@ const Dashboard = () => {
                         }
                       </button>
 
-                      {/* Daftar Menu */}
+
                       {isExpanded && (
                         <div className="revenue-items">
                           {(order.items || []).length > 0 ? (
@@ -1251,7 +1281,7 @@ const Dashboard = () => {
               )}
             </div>
 
-            {/* FOOTER */}
+
             <div className="revenue-footer">
               <span className="revenue-count">
                 Menampilkan {modalOrders.length} dari {periodPaidOrders.length} transaksi
@@ -1277,9 +1307,9 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* ================================================== */}
-          {/* CSS MODAL DETAIL OMZET */}
-          {/* ================================================== */}
+
+
+
 
           <style>{`
             .revenue-overlay {

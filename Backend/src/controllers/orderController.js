@@ -48,6 +48,10 @@ export const getOrderById = async (req, res) => {
 
 export const createOrder = async (req, res) => {
     const orderData = req.body;
+    const requestedStatus = orderData.order_status;
+    if (requestedStatus && !['pending', 'processing', 'completed'].includes(requestedStatus)) {
+        return res.status(400).json({ error: 'Status pesanan tidak valid.' });
+    }
     const conn = await db.getConnection();
     logger.debug('Database connection established');
     try {
@@ -66,7 +70,6 @@ export const createOrder = async (req, res) => {
             const orderItemId = await orderItemModel.createOrderItem(conn, itemData);
             logger.debug(`Order item created for order ID: ${orderId}`);
 
-            // Otomatis kurangi stok inventori berdasarkan resep produk
             await productRecipeModel.deductInventoryStockForProduct(conn, item.product_id, item.quantity);
 
             const orderItemVariants = item.itemVariants || [];
@@ -97,10 +100,10 @@ export const createOrder = async (req, res) => {
                 qrisImage = sumopodData.qr_image;
                 paymentLinkUrl = sumopodData.payment_link_url;
                 await orderModel.saveSumopodInfo(
-                    conn, 
-                    orderId, 
-                    sumopodData.payment_id || sumopodOrderId, 
-                    qrisImage, 
+                    conn,
+                    orderId,
+                    sumopodData.payment_id || sumopodOrderId,
+                    qrisImage,
                     paymentLinkUrl
                 );
                 logger.info(`SumoPod QRIS generated for order ID: ${orderId}`);
@@ -139,6 +142,9 @@ export const updateOrder = async (req, res) => {
     logger.debug('Database connection established');
     try {
         const { items, ...orderInfo } = req.body;
+        if (orderInfo.order_status && !['pending', 'processing', 'completed'].includes(orderInfo.order_status)) {
+            return res.status(400).json({ error: 'Status pesanan tidak valid. Status Dibatalkan tidak tersedia.' });
+        }
         await conn.beginTransaction();
         if (orderInfo.order_status === 'completed') {
             orderInfo.payment_status = 'paid';
@@ -212,6 +218,9 @@ export const deleteOrder = async (req, res) => {
 export const updateOrderStatus = async (req, res) => {
     const orderId = req.params.id;
     const { order_status } = req.body;
+    if (!['pending', 'processing', 'completed'].includes(order_status)) {
+        return res.status(400).json({ error: 'Status pesanan tidak valid. Status Dibatalkan tidak tersedia.' });
+    }
     const conn = await db.getConnection();
     logger.debug('Database connection established');
     try {
@@ -222,12 +231,12 @@ export const updateOrderStatus = async (req, res) => {
             await conn.rollback();
             return res.status(404).json({ error: 'Order Not Found' });
         }
-        
+
         if (order_status === 'completed') {
             await orderModel.updatePaymentStatus(conn, orderId, 'paid');
             logger.debug(`Payment status automatically updated to paid for completed order ID: ${orderId}`);
         }
-        
+
         await conn.commit();
         logger.debug(`Order status updated for ID: ${orderId}`);
         res.status(200).json({ message: 'Order status updated successfully' });
@@ -269,7 +278,7 @@ export const completeTransaction = async (req, res) => {
     logger.debug('Database connection established for completeTransaction');
     try {
         const [orders] = await conn.execute(
-            'SELECT id, payment_method, payment_status, order_status FROM orders WHERE id = ?', 
+            'SELECT id, payment_method, payment_status, order_status FROM orders WHERE id = ?',
             [orderId]
         );
         if (!orders.length) {
@@ -278,13 +287,11 @@ export const completeTransaction = async (req, res) => {
 
         const order = orders[0];
 
-        // Proteksi ketat: jika pesanan adalah QRIS dan belum paid oleh payment gateway / webhook,
-        // tolak penyelesaian sepihak agar pesanan belum lunas tidak masuk ke kasir/dapur
         if (order.payment_method === 'qris' && order.payment_status !== 'paid') {
             logger.warn(`Rejected manual complete transaction for unpaid QRIS order ID: ${orderId}`);
-            return res.status(400).json({ 
+            return res.status(400).json({
                 error: 'Pembayaran QRIS belum terkonfirmasi oleh payment gateway. Silakan selesaikan pembayaran terlebih dahulu.',
-                payment_status: 'pending' 
+                payment_status: 'pending'
             });
         }
 
@@ -311,7 +318,7 @@ export const getOrderStatus = async (req, res) => {
             return res.status(404).json({ error: 'Order Not Found' });
         }
         logger.debug(`Order status fetched for ID: ${orderId}`);
-        res.status(200).json({ 
+        res.status(200).json({
             order_status: statusInfo.order_status,
             payment_status: statusInfo.payment_status
         });
@@ -324,7 +331,6 @@ export const getOrderStatus = async (req, res) => {
     }
 };
 
-// Polling endpoint: cek status pembayaran (SumoPod / Midtrans)
 export const checkPaymentStatus = async (req, res) => {
     const orderId = req.params.id;
     const conn = await db.getConnection();
@@ -337,10 +343,8 @@ export const checkPaymentStatus = async (req, res) => {
 
         const { midtrans_order_id, sumopod_payment_id, payment_status } = rows[0];
 
-        // Kalau sudah paid di DB, langsung return
         if (payment_status === 'paid') return res.json({ payment_status: 'paid' });
 
-        // Cek status pembayaran ke SumoPod jika menggunakan SumoPod
         if (sumopod_payment_id) {
             try {
                 const spStatus = await checkSumopodPaymentStatus(sumopod_payment_id);
@@ -356,7 +360,6 @@ export const checkPaymentStatus = async (req, res) => {
             }
         }
 
-        // Kalau order QRIS lama menggunakan Midtrans murni tanpa sumopod
         if (midtrans_order_id && !sumopod_payment_id && !midtrans_order_id.includes('-17')) {
             try {
                 const mtStatus = await checkMidtransStatus(midtrans_order_id);
@@ -380,10 +383,8 @@ export const checkPaymentStatus = async (req, res) => {
     }
 };
 
-// Alias untuk backward compatibility dengan frontend
 export const checkMidtransPaymentStatus = checkPaymentStatus;
 
-// Webhook: SumoPod notification handler
 export const handleSumopodWebhook = async (req, res) => {
     try {
         const headers = req.headers;
@@ -396,7 +397,6 @@ export const handleSumopodWebhook = async (req, res) => {
             return res.status(403).json({ error: 'Invalid webhook token / signature' });
         }
 
-        // SumoPod payload: { event_type: 'payment.completed', data: { order_id, status, payment_id, ... } }
         const payloadData = body.data || body;
         const eventType = body.event_type || body.event || payloadData.event_type || payloadData.event || '';
         const orderIdRaw = payloadData.order_id || body.order_id || '';
@@ -405,13 +405,12 @@ export const handleSumopodWebhook = async (req, res) => {
 
         logger.info(`SumoPod webhook event: ${eventType}, order: ${orderIdRaw}, payment_id: ${paymentIdRaw}, status: ${status}`);
 
-        // Jika SumoPod mengirim test ping / verifikasi webhook dari tombol "Save & Test"
         if (eventType === 'test' || eventType === 'ping' || (!orderIdRaw && !paymentIdRaw)) {
             logger.info('SumoPod test webhook ping acknowledged successfully');
             return res.status(200).json({ received: true, message: 'Test webhook acknowledged' });
         }
 
-        const isSuccess = 
+        const isSuccess =
             eventType === 'payment.completed' ||
             eventType === 'payment_completed' ||
             status === 'COMPLETED' ||
@@ -449,7 +448,6 @@ export const handleSumopodWebhook = async (req, res) => {
     }
 };
 
-// Webhook: Midtrans notification handler
 export const handleMidtransNotification = async (req, res) => {
     const { order_id, transaction_status, fraud_status, gross_amount, status_code, signature_key } = req.body;
     logger.info(`Midtrans notification received: order=${order_id} status=${transaction_status}`);

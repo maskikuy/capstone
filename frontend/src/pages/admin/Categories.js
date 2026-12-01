@@ -13,6 +13,8 @@ const Categories = () => {
   const [saving, setSaving] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [editCategoryName, setEditCategoryName] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  const [editCategoryError, setEditCategoryError] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
 
@@ -36,12 +38,21 @@ const Categories = () => {
   const handleAdd = async (e) => {
     e.preventDefault();
 
-    const categoryName = newCategory.trim();
+    const categoryName = newCategory.trim().replace(/\s+/g, ' ');
 
     if (!categoryName) {
-      notifyError('Nama kategori wajib diisi');
+      setCategoryError('Nama kategori wajib diisi.');
       return;
     }
+    if (!/^[\p{L}]+(?:\s+[\p{L}]+)*$/u.test(categoryName)) {
+      setCategoryError('Nama kategori hanya boleh berisi huruf dan spasi.');
+      return;
+    }
+    if (categoryName.length > 50) {
+      setCategoryError('Nama kategori maksimal 50 karakter.');
+      return;
+    }
+    setCategoryError('');
 
     if (categories.some(cat => cat.name.toLowerCase() === categoryName.toLowerCase())) {
       notifyError('Kategori tersebut sudah tersedia');
@@ -70,17 +81,27 @@ const Categories = () => {
   const handleEditOpen = (category) => {
     setEditingCategory(category);
     setEditCategoryName(category.name);
+    setEditCategoryError('');
   };
 
   const handleEdit = async (e) => {
     e.preventDefault();
 
-    const categoryName = editCategoryName.trim();
+    const categoryName = editCategoryName.trim().replace(/\s+/g, ' ');
 
     if (!categoryName) {
-      notifyError('Nama kategori wajib diisi');
+      setEditCategoryError('Nama kategori wajib diisi.');
       return;
     }
+    if (!/^[\p{L}]+(?:\s+[\p{L}]+)*$/u.test(categoryName)) {
+      setEditCategoryError('Nama kategori hanya boleh berisi huruf dan spasi.');
+      return;
+    }
+    if (categoryName.length > 50) {
+      setEditCategoryError('Nama kategori maksimal 50 karakter.');
+      return;
+    }
+    setEditCategoryError('');
 
     if (
       categories.some(
@@ -126,7 +147,7 @@ const Categories = () => {
         notifySuccess('Kategori berhasil dihapus');
       } catch (err) {
         console.error('Gagal menghapus kategori:', err);
-        notifyError('Gagal menghapus kategori');
+        notifyError(err?.response?.data?.error || 'Gagal menghapus kategori');
       }
     }
   };
@@ -152,7 +173,7 @@ const Categories = () => {
       padding: '24px 28px 48px'
     }}>
 
-      {/* Title */}
+
       <h3 style={{
         color: '#f1f5f9',
         fontWeight: '700',
@@ -162,7 +183,7 @@ const Categories = () => {
         Manajemen Kategori
       </h3>
 
-      {/* Tabs */}
+
       <div
         className="d-flex align-items-center gap-4 mb-4"
         style={{
@@ -225,10 +246,10 @@ const Categories = () => {
         </button>
       </div>
 
-      {/* Action Bar */}
+
       <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
 
-        {/* Search */}
+
         <div style={{
           backgroundColor: '#161720',
           border: '1px solid #282a36',
@@ -276,7 +297,7 @@ const Categories = () => {
           )}
         </div>
 
-        {/* Add Category */}
+
         <form
           onSubmit={handleAdd}
           className="d-flex align-items-center gap-2 flex-wrap"
@@ -294,7 +315,11 @@ const Categories = () => {
                 : 'Nama kategori inventori baru...'
             }
             value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value)}
+            onChange={(e) => {
+              const cleaned = e.target.value.replace(/[^\p{L}\s]/gu, '').replace(/\s{2,}/g, ' ').slice(0, 50);
+              setNewCategory(cleaned);
+              if (categoryError) setCategoryError('');
+            }}
             required
             style={{
               backgroundColor: '#161720',
@@ -316,6 +341,7 @@ const Categories = () => {
               e.currentTarget.style.borderColor = '#282a36';
             }}
           />
+          {categoryError && <span style={{ width: '100%', color: '#ef4444', fontSize: '11.5px', textAlign: 'right' }}>{categoryError}</span>}
 
           <button
             type="submit"
@@ -352,7 +378,7 @@ const Categories = () => {
         </form>
       </div>
 
-      {/* Categories Table */}
+
       <div style={{
         backgroundColor: '#161720',
         border: '1px solid #23253a',
@@ -418,7 +444,7 @@ const Categories = () => {
                       });
                     }}
                   >
-                    {/* Number */}
+
                     <td style={tdStyle({
                       textAlign: 'center',
                       color: '#94a3b8'
@@ -426,7 +452,7 @@ const Categories = () => {
                       {startIndex + index + 1}
                     </td>
 
-                    {/* Category Name */}
+
                     <td style={tdStyle({
                       color: '#f1f5f9',
                       fontWeight: '600',
@@ -438,11 +464,11 @@ const Categories = () => {
                       </div>
                     </td>
 
-                    {/* Actions */}
+
                     <td style={tdStyle({ textAlign: 'center' })}>
                       <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap">
 
-                        {/* Edit */}
+
                         <button
                           type="button"
                           onClick={() => handleEditOpen(category)}
@@ -473,7 +499,7 @@ const Categories = () => {
                           Edit
                         </button>
 
-                        {/* Delete */}
+
                         <button
                           type="button"
                           onClick={() => handleDelete(category)}
@@ -529,7 +555,7 @@ const Categories = () => {
         </div>
       </div>
 
-      {/* Pagination Indicator */}
+
       {!loading && filteredCategories.length > 0 && (
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
           <div style={{ color: '#64748b', fontSize: '13px' }}>
@@ -571,7 +597,7 @@ const Categories = () => {
         </div>
       )}
 
-      {/* Edit Category Modal */}
+
       {editingCategory && (
         <div
           className="d-flex align-items-center justify-content-center"
@@ -658,7 +684,11 @@ const Categories = () => {
                 id="editCategoryName"
                 type="text"
                 value={editCategoryName}
-                onChange={(e) => setEditCategoryName(e.target.value)}
+                onChange={(e) => {
+                  const cleaned = e.target.value.replace(/[^\p{L}\s]/gu, '').replace(/\s{2,}/g, ' ').slice(0, 50);
+                  setEditCategoryName(cleaned);
+                  if (editCategoryError) setEditCategoryError('');
+                }}
                 autoFocus
                 required
                 style={{
@@ -679,13 +709,14 @@ const Categories = () => {
                   e.currentTarget.style.borderColor = '#303348';
                 }}
               />
+              {editCategoryError && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '-16px', marginBottom: '16px' }}>{editCategoryError}</div>}
 
               <div className="d-flex justify-content-end gap-2">
 
                 <button
                   type="button"
                   disabled={saving}
-                  onClick={() => setEditingCategory(null)}
+                  onClick={() => { setEditingCategory(null); setEditCategoryError(''); }}
                   style={{
                     backgroundColor: '#222433',
                     color: '#cbd5e1',

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import api from '../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { notifyError, notifySuccess } from '../utils/notify';
-import { Lock, User, LogIn, Coffee } from 'lucide-react';
+import { Lock, User, LogIn } from 'lucide-react';
 
 const Login = () => {
   const [username, setUsername] = useState('');
@@ -15,7 +15,7 @@ const Login = () => {
     setLoading(true);
     try {
       const res = await api.post('/auth/login', { username, password });
-      
+
       const { token, user } = res.data;
       localStorage.setItem('token', token);
       const normalizedRole = user.role === 'kitchen' ? 'kasir' : user.role;
@@ -37,7 +37,11 @@ const Login = () => {
         notifyError('Gagal navigasi ke halaman. Silakan refresh browser.');
       }
     } catch (err) {
-      notifyError(err.response?.data?.error || 'Login gagal');
+      localStorage.removeItem('token');
+      localStorage.removeItem('role');
+      localStorage.removeItem('username');
+      localStorage.removeItem('userId');
+      notifyError(err.response?.data?.error || 'Username atau password salah. Silakan coba lagi.');
     } finally {
       setLoading(false);
     }
@@ -46,13 +50,13 @@ const Login = () => {
   return (
     <div className="billion-login-page">
       <div className="billion-login-card">
-        {/* Garis Aksen Emas Atas */}
+
         <div className="login-top-accent" />
 
-        {/* Brand Logo Header */}
+
         <div className="text-center">
           <div className="login-brand-icon">
-            <Coffee size={26} strokeWidth={1.6} />
+            <img src="/images/billion-cafe-logo.svg" alt="Logo Billion Cafe" />
           </div>
 
           <p className="login-eyebrow">WELCOME TO</p>
@@ -72,9 +76,9 @@ const Login = () => {
           </p>
         </div>
 
-        {/* Login Form */}
+
         <form onSubmit={handleLogin} className="login-form">
-          {/* Username */}
+
           <div className="login-field-group">
             <label className="login-label">
               Username
@@ -94,7 +98,7 @@ const Login = () => {
             </div>
           </div>
 
-          {/* Password */}
+
           <div className="login-field-group mb-4">
             <label className="login-label">
               Password
@@ -114,7 +118,7 @@ const Login = () => {
             </div>
           </div>
 
-          {/* Submit Button */}
+
           <button
             type="submit"
             disabled={loading}
@@ -134,7 +138,7 @@ const Login = () => {
           </button>
         </form>
 
-        {/* Garis Aksen Emas Bawah */}
+
         <div className="login-bottom-accent" />
       </div>
 
@@ -171,17 +175,25 @@ const Login = () => {
         }
 
         .login-brand-icon {
-          width: 58px;
-          height: 58px;
+          width: 64px;
+          height: 64px;
           margin: 0 auto 14px;
           display: flex;
           align-items: center;
           justify-content: center;
           border: 1.5px solid rgba(216, 167, 68, 0.5);
-          border-radius: 50%;
-          color: #e3bd69;
+          border-radius: 18px;
           background: radial-gradient(circle, rgba(216, 167, 68, 0.18), rgba(216, 167, 68, 0.04));
           box-shadow: inset 0 0 14px rgba(216, 167, 68, 0.12), 0 0 18px rgba(216, 167, 68, 0.1);
+          overflow: hidden;
+        }
+
+        .login-brand-icon img {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          padding: 5px;
         }
 
         .login-eyebrow {

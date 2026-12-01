@@ -7,9 +7,9 @@ export const ensureDiscountsTable = async (conn) => {
         id INT AUTO_INCREMENT PRIMARY KEY,
         name VARCHAR(100) NOT NULL,
         type ENUM('percentage', 'fixed') NOT NULL DEFAULT 'percentage',
-        value DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-        min_order DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-        max_discount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+        value DECIMAL(18,2) NOT NULL DEFAULT 0.00,
+        min_order DECIMAL(18,2) NOT NULL DEFAULT 0.00,
+        max_discount DECIMAL(18,2) NOT NULL DEFAULT 0.00,
         is_active TINYINT(1) NOT NULL DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -77,7 +77,7 @@ export const createDiscount = async (conn, data) => {
 export const updateDiscount = async (conn, id, data) => {
     logger.debug(`Updating discount with ID: ${id} with data: ${JSON.stringify(data)}`);
     const sql = `
-        UPDATE discounts 
+        UPDATE discounts
         SET name = ?, type = ?, value = ?, min_order = ?, max_discount = ?, is_active = ?
         WHERE id = ?
     `;

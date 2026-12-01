@@ -5,7 +5,6 @@ import baseLogger from '../utils/logger.js';
 const logger = baseLogger.child({ context: 'InventoryController' });
 
 export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilename) => {
-    // Cari apakah sudah ada produk yang terhubung dengan inventory_id ini
     const [existing] = await conn.execute(
         'SELECT id, image_url, category_id FROM products WHERE inventory_id = ?',
         [inventoryId]
@@ -17,8 +16,6 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
     const grosirQty = data.price_type === 'grosir' ? (Number(data.grosir_min_qty) || 0) : 0;
     const imageUrl = imageFilename || (data.image_url ? data.image_url : '');
 
-    // Tentukan category: gunakan category yg sudah ada di products jika sudah punya menu category
-    // Inventory category biasanya type='inventory', bukan 'menu', jadi jangan overwrite
     let resolvedCategoryId = data.category_id ? Number(data.category_id) : null;
 
     let productId;
@@ -27,8 +24,6 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
         const currentImage = existing[0].image_url;
         const finalImage = imageUrl || currentImage || '';
 
-        // Pertahankan category_id yang sudah ada di product jika sudah ada,
-        // karena inventory category bisa beda type dengan menu category
         const existingCatId = existing[0].category_id;
         if (existingCatId) {
             const [catCheck] = await conn.execute(
@@ -36,13 +31,13 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
                 [existingCatId]
             );
             if (catCheck.length > 0) {
-                resolvedCategoryId = existingCatId; // Pakai yang sudah ada (menu type)
+                resolvedCategoryId = existingCatId;
             }
         }
 
         const updateSql = `
-            UPDATE products 
-            SET name = ?, category_id = ?, base_price = ?, is_available = ?, price_type = ?, 
+            UPDATE products
+            SET name = ?, category_id = ?, base_price = ?, is_available = ?, price_type = ?,
                 grosir_price_per_unit = ?, grosir_min_qty = ?, image_url = ?
             WHERE id = ?
         `;
@@ -59,7 +54,6 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
         ]);
         logger.info(`Synced product ID: ${productId} from inventory ID: ${inventoryId}`);
     } else {
-        // Untuk produk baru: cek apakah category inventory ada di menu, kalau tidak pakai null
         const [catCheck] = await conn.execute(
             "SELECT id FROM categories WHERE id = ? AND type = 'menu'",
             [resolvedCategoryId]
@@ -67,7 +61,7 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
         const finalCatId = catCheck.length > 0 ? resolvedCategoryId : null;
 
         const insertSql = `
-            INSERT INTO products 
+            INSERT INTO products
             (category_id, name, description, base_price, image_url, is_available, price_type, grosir_price_per_unit, grosir_min_qty, inventory_id)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
@@ -87,8 +81,6 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
         logger.info(`Created new product ID: ${productId} from inventory ID: ${inventoryId}`);
     }
 
-    // Pastikan resep otomatis 1-to-1 dibuat di product_recipes
-    // sehingga saat menu ini dibeli, stok inventori otomatis berkurang
     const [recipes] = await conn.execute(
         'SELECT id FROM product_recipes WHERE product_id = ? AND inventory_id = ?',
         [productId, inventoryId]
@@ -153,6 +145,7 @@ export const getInventoryById = async (req, res) => {
 
 export const createInventory = async (req, res) => {
     const data = req.body;
+    if (req.file) data.image_url = req.file.filename;
     data.real_stock = Number(data.stock_available) || 0;
     const isAvail = (data.is_available === 'true' || data.is_available === true || data.is_available === 1 || data.is_available === '1' || data.is_available === 'on');
     data.is_available = (isAvail && data.real_stock > 0) ? 1 : 0;
@@ -173,7 +166,6 @@ export const createInventory = async (req, res) => {
         await conn.beginTransaction();
         const id = await inventoryModel.createInventory(conn, data);
 
-        // Jika retail atau grosir, otomatis muncul di penjualan (tabel products)
         if (data.price_type === 'retail' || data.price_type === 'grosir') {
             await syncInventoryToProduct(conn, id, data, req.file ? req.file.filename : null);
         }
@@ -192,6 +184,7 @@ export const createInventory = async (req, res) => {
 export const updateInventory = async (req, res) => {
     const id = req.params.id;
     const data = req.body;
+    if (req.file) data.image_url = req.file.filename;
     data.real_stock = Number(data.stock_available) || 0;
     const isAvail = (data.is_available === 'true' || data.is_available === true || data.is_available === 1 || data.is_available === '1' || data.is_available === 'on');
     data.is_available = (isAvail && data.real_stock > 0) ? 1 : 0;
@@ -219,7 +212,6 @@ export const updateInventory = async (req, res) => {
         if (data.price_type === 'retail' || data.price_type === 'grosir') {
             await syncInventoryToProduct(conn, id, data, req.file ? req.file.filename : null);
         } else if (data.price_type === 'bahan_baku') {
-            // Jika diubah menjadi bahan baku, hapus dari tabel products (penjualan)
             await conn.execute('DELETE FROM products WHERE inventory_id = ?', [id]);
             logger.info(`Removed product from sales for inventory ID: ${id} because it was changed to bahan_baku`);
         }
@@ -240,7 +232,6 @@ export const deleteInventory = async (req, res) => {
     const conn = await db.getConnection();
     try {
         await conn.beginTransaction();
-        // Hapus produk penjualan yang terhubung dengan inventori ini
         await conn.execute('DELETE FROM products WHERE inventory_id = ?', [id]);
 
         const deleted = await inventoryModel.deleteInventory(conn, id);

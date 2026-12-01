@@ -6,23 +6,21 @@ import { ArrowLeft, Plus, Trash2, AlertCircle, Eye, X, ZoomIn, Upload } from 'lu
 
 const cleanNumericValue = (val) => {
   if (val === undefined || val === null || val === '') return '';
-  const str = String(val).trim();
-  if (/^\d+\.00$/.test(str)) {
-    return str.replace(/\.00$/, '');
-  }
-  const num = Number(val);
-  if (isNaN(num)) return '';
-  return Number.isInteger(num) ? String(num) : String(parseFloat(num.toFixed(4)));
+  const value = String(val).trim().replace(/,/g, '.');
+  if (!/^\d+(?:\.\d+)?$/.test(value)) return '';
+  const [wholePart, decimalPart = ''] = value.split('.');
+  const normalizedWhole = wholePart.replace(/^0+(?=\d)/, '');
+  const normalizedDecimal = decimalPart.replace(/0+$/, '');
+  return normalizedDecimal ? `${normalizedWhole}.${normalizedDecimal}` : normalizedWhole;
 };
 
 const ProductForm = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  
+
   const [categories, setCategories] = useState([]);
   const [inventories, setInventories] = useState([]);
-  
-  // State Data Produk
+
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [basePrice, setBasePrice] = useState('');
@@ -36,9 +34,9 @@ const ProductForm = () => {
   const [grosirPricePerUnit, setGrosirPricePerUnit] = useState('');
   const [grosirMinQty, setGrosirMinQty] = useState('');
   const [saving, setSaving] = useState(false);
+  const [isAvailable, setIsAvailable] = useState(true);
   const [errors, setErrors] = useState({});
 
-  // State Data Varian & Resep
   const [variants, setVariants] = useState([{ name: '', extra_price: '' }]);
   const [deletedVariantIds, setDeletedVariantIds] = useState([]);
   const [recipes, setRecipes] = useState([{ inventory_id: '', quantity_required: '' }]);
@@ -76,10 +74,11 @@ const ProductForm = () => {
       setPriceType(product.price_type || 'retail');
       setGrosirPricePerUnit(cleanNumericValue(product.grosir_price_per_unit));
       setGrosirMinQty(cleanNumericValue(product.grosir_min_qty));
+      setIsAvailable(product.is_available === true || Number(product.is_available) === 1);
 
       const { data: allVariants } = await api.get('/product-variant');
       const productVariants = allVariants.filter(v => v.product_id === parseInt(id));
-      
+
       if (productVariants.length > 0) {
         setVariants(productVariants.map(v => ({
           id: v.id,
@@ -115,7 +114,10 @@ const ProductForm = () => {
 
   const handleVariantChange = (index, field, value) => {
     const newVariants = [...variants];
-    newVariants[index][field] = value;
+    const nextValue = field === 'extra_price'
+      ? String(value).replace(/[^0-9]/g, '').slice(0, 16)
+      : value;
+    newVariants[index][field] = nextValue;
     setVariants(newVariants);
     if (errors[`variant_name_${index}`] || errors[`variant_price_${index}`]) {
       setErrors(prev => ({
@@ -189,26 +191,22 @@ const ProductForm = () => {
   const validateForm = () => {
     const newErrors = {};
 
-    // 1. Validasi Nama Menu
     if (!name || !name.trim()) {
       newErrors.name = 'Nama menu wajib diisi';
     } else if (name.trim().length > 15) {
       newErrors.name = 'Nama menu tidak boleh melebihi 15 huruf';
     }
 
-    // 2. Validasi Kategori Menu
     if (!categoryId) {
       newErrors.categoryId = 'Kategori menu wajib dipilih';
     }
 
-    // 3. Validasi Harga Dasar
     if (basePrice === '' || basePrice === null || basePrice === undefined) {
       newErrors.basePrice = 'Harga dasar wajib diisi';
     } else if (Number(basePrice) <= 0) {
       newErrors.basePrice = 'Harga dasar harus lebih besar dari Rp 0';
     }
 
-    // 4. Validasi Grosir jika Kategori Bahan Baku
     const selectedCategory = categories.find(c => c.id === parseInt(categoryId));
     const isBahanBaku = selectedCategory && selectedCategory.name.toLowerCase() === 'bahan baku';
     if (isBahanBaku && priceType === 'grosir') {
@@ -220,7 +218,6 @@ const ProductForm = () => {
       }
     }
 
-    // 5. Validasi Varian Tambahan
     variants.forEach((v, idx) => {
       const vName = String(v.name || '').trim();
       const vPrice = v.extra_price !== '' && v.extra_price !== null && v.extra_price !== undefined ? Number(v.extra_price) : null;
@@ -235,12 +232,12 @@ const ProductForm = () => {
       }
     });
 
-    // 6. Validasi Resep
     recipes.forEach((r, idx) => {
-      if (r.inventory_id && (!r.quantity_required || Number(r.quantity_required) <= 0)) {
-        newErrors[`recipe_qty_${idx}`] = 'Jumlah takaran per porsi harus lebih dari 0';
+      const quantity = Number(r.quantity_required);
+      if (r.inventory_id && (!r.quantity_required || !Number.isFinite(quantity) || quantity <= 0)) {
+        newErrors[`recipe_qty_${idx}`] = 'Jumlah takaran per porsi harus berupa angka lebih dari 0';
       }
-      if (!r.inventory_id && r.quantity_required && Number(r.quantity_required) > 0) {
+      if (!r.inventory_id && String(r.quantity_required || '').trim() !== '') {
         newErrors[`recipe_inv_${idx}`] = 'Pilih bahan inventori untuk takaran resep';
       }
     });
@@ -267,11 +264,14 @@ const ProductForm = () => {
     formData.append('category_id', categoryId);
     formData.append('base_price', basePrice);
     formData.append('description', description);
-    formData.append('is_available', 1);
+    const selectedCategory = categories.find(c => c.id === parseInt(categoryId));
+    const isBahanBaku = selectedCategory && selectedCategory.name.toLowerCase() === 'bahan baku';
+    const validRecipes = recipes.filter(r => r.inventory_id && Number(r.quantity_required) > 0);
+    formData.append('is_available', 0);
     formData.append('price_type', priceType);
     formData.append('grosir_price_per_unit', priceType === 'grosir' ? (Number(grosirPricePerUnit) || 0) : 0);
     formData.append('grosir_min_qty', priceType === 'grosir' ? (Number(grosirMinQty) || 0) : 0);
-    
+
     if (image) {
       formData.append('image', image);
     } else if (currentImage && !image) {
@@ -314,8 +314,11 @@ const ProductForm = () => {
         }
       }
 
-      const validRecipes = recipes.filter(r => r.inventory_id && Number(r.quantity_required) > 0);
       await api.put(`/product-recipe/${targetProductId}`, { recipes: validRecipes });
+      const shouldBeAvailable = isBahanBaku || (validRecipes.length > 0 && (!id || isAvailable));
+      if (shouldBeAvailable) {
+        await api.put(`/product/${targetProductId}/availability`, { is_available: 1 });
+      }
 
       notifySuccess('Data berhasil disimpan!');
       navigate('/admin/products');
@@ -353,8 +356,8 @@ const ProductForm = () => {
   return (
     <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '88vh', paddingBottom: '60px' }}>
       <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%', padding: '0 12px' }}>
-        
-        {/* Top Header Bar */}
+
+
         <div className="d-flex justify-content-between align-items-center pt-3 pb-4 flex-wrap gap-3">
           <div>
             <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: 0 }}>
@@ -364,7 +367,7 @@ const ProductForm = () => {
               Atur detail menu, harga, resep komposisi bahan, dan varian pesanan.
             </span>
           </div>
-          <button 
+          <button
             type="button"
             onClick={() => navigate('/admin/products')}
             style={{
@@ -389,8 +392,8 @@ const ProductForm = () => {
           </button>
         </div>
 
-        {/* Main Card Form */}
-        <div 
+
+        <div
           style={{
             backgroundColor: '#161720',
             border: '1px solid #232530',
@@ -403,8 +406,8 @@ const ProductForm = () => {
           }}
         >
           <form onSubmit={handleSubmit} noValidate>
-            
-            {/* Section 1: Informasi Menu */}
+
+
             <div className="d-flex align-items-center gap-2 mb-3">
               <span style={{ width: '4px', height: '18px', backgroundColor: '#d8a744', borderRadius: '2px' }}></span>
               <h5 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: '700', margin: 0 }}>
@@ -422,19 +425,19 @@ const ProductForm = () => {
                     {name.length}/15 huruf
                   </span>
                 </div>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   style={{
                     ...inputStyle,
                     ...(errors.name ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                   }}
                   placeholder="Contoh: Es Kopi Susu"
-                  value={name} 
+                  value={name}
                   maxLength={15}
                   onChange={e => {
                     setName(e.target.value.slice(0, 15));
                     if (errors.name) setErrors(prev => ({ ...prev, name: null }));
-                  }} 
+                  }}
                 />
                 {errors.name && (
                   <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -447,16 +450,16 @@ const ProductForm = () => {
                 <label style={labelStyle}>
                   Kategori Menu <span style={{ color: '#ef4444' }}>*</span>
                 </label>
-                <select 
+                <select
                   style={{
                     ...inputStyle,
                     ...(errors.categoryId ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                   }}
-                  value={categoryId} 
+                  value={categoryId}
                   onChange={e => {
                     setCategoryId(e.target.value);
                     if (errors.categoryId) setErrors(prev => ({ ...prev, categoryId: null }));
-                  }} 
+                  }}
                 >
                   <option value="" style={{ backgroundColor: '#1c1d27', color: '#94a3b8' }}>-- Pilih Kategori Menu --</option>
                   {categories.map(cat => (
@@ -479,8 +482,8 @@ const ProductForm = () => {
                 <label style={labelStyle}>
                   Harga Dasar (Rp) <span style={{ color: '#ef4444' }}>*</span>
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   style={{
@@ -488,7 +491,7 @@ const ProductForm = () => {
                     ...(errors.basePrice ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                   }}
                   placeholder="Contoh: 25000"
-                  value={basePrice} 
+                  value={basePrice}
                   onFocus={(e) => {
                     if (e.target.value === '0') setBasePrice('');
                     else e.target.select();
@@ -498,8 +501,9 @@ const ProductForm = () => {
                     if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
                     setBasePrice(val);
                     if (errors.basePrice) setErrors(prev => ({ ...prev, basePrice: null }));
-                  }} 
+                  }}
                   maxLength={16}
+                  aria-invalid={Boolean(errors.basePrice)}
                 />
                 {errors.basePrice && (
                   <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -510,9 +514,9 @@ const ProductForm = () => {
               </div>
               <div className="col-md-6">
                 <label style={labelStyle}>Foto Menu</label>
-                
+
                 {previewUrl ? (
-                  <div 
+                  <div
                     style={{
                       backgroundColor: '#1c1d27',
                       border: '1px solid #282a36',
@@ -523,8 +527,8 @@ const ProductForm = () => {
                       gap: '14px'
                     }}
                   >
-                    {/* Thumbnail yang bisa diklik untuk pratinjau penuh */}
-                    <div 
+
+                    <div
                       onClick={() => setPreviewModalOpen(true)}
                       title="Klik untuk melihat pratinjau foto penuh"
                       style={{
@@ -539,12 +543,12 @@ const ProductForm = () => {
                         backgroundColor: '#0d0d12'
                       }}
                     >
-                      <img 
-                        src={previewUrl} 
-                        alt="Pratinjau Foto" 
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                      <img
+                        src={previewUrl}
+                        alt="Pratinjau Foto"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
-                      <div 
+                      <div
                         style={{
                           position: 'absolute',
                           inset: 0,
@@ -562,10 +566,10 @@ const ProductForm = () => {
                       </div>
                     </div>
 
-                    {/* Info Foto & Tombol Aksi */}
+
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div className="d-flex align-items-center gap-2 mb-1">
-                        <span 
+                        <span
                           style={{
                             fontSize: '10.5px',
                             fontWeight: '700',
@@ -584,7 +588,7 @@ const ProductForm = () => {
                           <span style={{ fontSize: '11px', color: '#64748b' }}>({imageMeta.size})</span>
                         )}
                       </div>
-                      <div 
+                      <div
                         style={{
                           fontSize: '12.5px',
                           color: '#e2e8f0',
@@ -667,16 +671,16 @@ const ProductForm = () => {
                       </div>
                     </div>
 
-                    <input 
+                    <input
                       id="menu-image-input"
-                      type="file" 
-                      onChange={handleImageChange} 
-                      accept="image/*" 
+                      type="file"
+                      onChange={handleImageChange}
+                      accept="image/*"
                       style={{ display: 'none' }}
                     />
                   </div>
                 ) : (
-                  <label 
+                  <label
                     htmlFor="menu-image-input"
                     style={{
                       border: '1.5px dashed #334155',
@@ -703,7 +707,7 @@ const ProductForm = () => {
                       e.currentTarget.style.backgroundColor = '#1c1d27';
                     }}
                   >
-                    <div 
+                    <div
                       style={{
                         width: '38px',
                         height: '38px',
@@ -725,11 +729,11 @@ const ProductForm = () => {
                         Mendukung format JPG, PNG, WEBP
                       </span>
                     </div>
-                    <input 
+                    <input
                       id="menu-image-input"
-                      type="file" 
-                      onChange={handleImageChange} 
-                      accept="image/*" 
+                      type="file"
+                      onChange={handleImageChange}
+                      accept="image/*"
                       style={{ display: 'none' }}
                     />
                   </label>
@@ -739,11 +743,11 @@ const ProductForm = () => {
 
             <div className="mb-4">
               <label style={labelStyle}>Deskripsi</label>
-              <textarea 
-                rows="3" 
+              <textarea
+                rows="3"
                 wrap="soft"
-                style={{ 
-                  ...inputStyle, 
+                style={{
+                  ...inputStyle,
                   resize: 'vertical',
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
@@ -752,18 +756,18 @@ const ProductForm = () => {
                   lineHeight: '1.5'
                 }}
                 placeholder="Tuliskan keterangan singkat tentang menu ini..."
-                value={description} 
+                value={description}
                 onChange={e => setDescription(e.target.value)}
               />
             </div>
 
-            {/* Opsi Khusus Grosir & Retail (jika Kategori Bahan Baku) */}
+
             {(() => {
               const selectedCategory = categories.find(c => c.id === parseInt(categoryId));
               const isBahanBaku = selectedCategory && selectedCategory.name.toLowerCase() === 'bahan baku';
               if (!isBahanBaku) return null;
               return (
-                <div 
+                <div
                   style={{
                     backgroundColor: '#1c1d27',
                     border: '1px solid #3b301c',
@@ -789,8 +793,8 @@ const ProductForm = () => {
                           <label style={labelStyle}>
                             Minimal Pembelian Grosir (pcs) <span style={{ color: '#ef4444' }}>*</span>
                           </label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
                             placeholder="5"
@@ -798,7 +802,8 @@ const ProductForm = () => {
                               ...inputStyle,
                               ...(errors.grosirMinQty ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                             }}
-                            value={grosirMinQty} 
+                            value={grosirMinQty}
+                            maxLength={18}
                             onFocus={(e) => {
                               if (e.target.value === '0') setGrosirMinQty('');
                               else e.target.select();
@@ -808,7 +813,7 @@ const ProductForm = () => {
                               if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
                               setGrosirMinQty(val);
                               if (errors.grosirMinQty) setErrors(prev => ({ ...prev, grosirMinQty: null }));
-                            }} 
+                            }}
                           />
                           {errors.grosirMinQty && (
                             <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -821,8 +826,8 @@ const ProductForm = () => {
                           <label style={labelStyle}>
                             Harga Grosir per Unit (Rp) <span style={{ color: '#ef4444' }}>*</span>
                           </label>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
                             placeholder="0"
@@ -830,7 +835,7 @@ const ProductForm = () => {
                               ...inputStyle,
                               ...(errors.grosirPricePerUnit ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                             }}
-                            value={grosirPricePerUnit} 
+                            value={grosirPricePerUnit}
                             onFocus={(e) => {
                               if (e.target.value === '0') setGrosirPricePerUnit('');
                               else e.target.select();
@@ -840,8 +845,9 @@ const ProductForm = () => {
                               if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
                               setGrosirPricePerUnit(val);
                               if (errors.grosirPricePerUnit) setErrors(prev => ({ ...prev, grosirPricePerUnit: null }));
-                            }} 
+                            }}
                             maxLength={16}
+                            aria-invalid={Boolean(errors.grosirPricePerUnit)}
                           />
                           {errors.grosirPricePerUnit && (
                             <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -859,7 +865,7 @@ const ProductForm = () => {
 
             <div style={{ borderTop: '1px solid #232530', margin: '28px 0' }}></div>
 
-            {/* Section 2: Komposisi / Resep Bahan Baku */}
+
             <div className="d-flex align-items-center justify-content-between mb-2">
               <div className="d-flex align-items-center gap-2">
                 <span style={{ width: '4px', height: '18px', backgroundColor: '#38bdf8', borderRadius: '2px' }}></span>
@@ -868,16 +874,16 @@ const ProductForm = () => {
                 </h5>
               </div>
             </div>
-            <p style={{ color: '#64748b', fontSize: '12.5px', marginBottom: '16px' }}>
-              Pilih bahan dari inventori yang akan otomatis memotong stok setiap kali menu ini dipesan.
+            <p style={{ color: '#64748b', fontSize: '12.5px', marginBottom: '16px', lineHeight: 1.6 }}>
+              Tambahkan komposisi bahan dari inventori agar menu dapat diaktifkan. Menu tanpa komposisi tetap dapat disimpan, tetapi tidak tersedia untuk dipesan. Stok bahan akan otomatis berkurang setiap kali menu dipesan.
             </p>
 
             <div className="d-flex flex-column gap-2 mb-3">
               {recipes.map((recipe, index) => {
                 const selectedItem = inventories.find(i => i.id === parseInt(recipe.inventory_id));
                 return (
-                  <div 
-                    key={index} 
+                  <div
+                    key={index}
                     style={{
                       backgroundColor: '#1c1d27',
                       border: '1px solid #282a36',
@@ -887,7 +893,7 @@ const ProductForm = () => {
                   >
                     <div className="row g-2 align-items-center">
                       <div className="col-md-6">
-                        <select 
+                        <select
                           style={{
                             ...inputStyle,
                             ...(errors[`recipe_inv_${index}`] ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
@@ -907,22 +913,26 @@ const ProductForm = () => {
                       </div>
                       <div className="col-md-4">
                         <div style={{ display: 'flex', alignItems: 'stretch', width: '100%' }}>
-                          <input 
-                            type="number" 
-                            step="0.001"
-                            placeholder="Jumlah per Porsi" 
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            pattern="[0-9]*[.]?[0-9]*"
+                            placeholder="Jumlah per Porsi"
                             value={recipe.quantity_required}
                             onFocus={(e) => {
                               if (e.target.value === '0') handleRecipeChange(index, 'quantity_required', '');
                               else e.target.select();
                             }}
+                            maxLength={19}
                             onChange={e => {
-                              let val = e.target.value;
-                              if (typeof val === 'string' && val.length > 1 && val.startsWith('0') && !val.startsWith('0.')) {
-                                val = val.replace(/^0+/, '');
-                              }
+                              let val = e.target.value.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+                              const parts = val.split('.');
+                              const wholePart = (parts[0] || '').slice(0, 15);
+                              const decimalPart = (parts[1] || '').slice(0, 3);
+                              val = parts.length > 1 ? `${wholePart}.${decimalPart}` : wholePart;
+                              if (val.length > 1 && val.startsWith('0') && !val.startsWith('0.')) val = val.replace(/^0+/, '');
                               handleRecipeChange(index, 'quantity_required', val);
-                            }} 
+                            }}
                             style={{
                               ...inputStyle,
                               width: 'auto',
@@ -932,7 +942,7 @@ const ProductForm = () => {
                               ...(errors[`recipe_qty_${index}`] ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
                             }}
                           />
-                          <span 
+                          <span
                             style={{
                               backgroundColor: '#282a36',
                               border: '1px solid #282a36',
@@ -953,8 +963,8 @@ const ProductForm = () => {
                         </div>
                       </div>
                       <div className="col-md-2">
-                        <button 
-                          type="button" 
+                        <button
+                          type="button"
                           onClick={() => removeRecipeField(index)}
                           style={{
                             backgroundColor: 'rgba(220, 38, 38, 0.12)',
@@ -991,8 +1001,8 @@ const ProductForm = () => {
               })}
             </div>
 
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={addRecipeField}
               style={{
                 backgroundColor: 'transparent',
@@ -1017,7 +1027,7 @@ const ProductForm = () => {
 
             <div style={{ borderTop: '1px solid #232530', margin: '28px 0' }}></div>
 
-            {/* Section 3: Varian / Opsi Tambahan */}
+
             <div className="d-flex align-items-center justify-content-between mb-2">
               <div className="d-flex align-items-center gap-2">
                 <span style={{ width: '4px', height: '18px', backgroundColor: '#a855f7', borderRadius: '2px' }}></span>
@@ -1029,11 +1039,11 @@ const ProductForm = () => {
             <p style={{ color: '#64748b', fontSize: '12.5px', marginBottom: '16px' }}>
               Tambahkan opsi kustomisasi seperti "Level Pedas", "Extra Telur", atau "Less Sugar".
             </p>
-            
+
             <div className="d-flex flex-column gap-2 mb-3">
               {variants.map((variant, index) => (
-                <div 
-                  key={index} 
+                <div
+                  key={index}
                   style={{
                     backgroundColor: '#1c1d27',
                     border: '1px solid #282a36',
@@ -1043,12 +1053,12 @@ const ProductForm = () => {
                 >
                   <div className="row g-2 align-items-center">
                     <div className="col-md-6">
-                      <input 
-                        type="text" 
-                        placeholder="Nama Varian (misal: Extra Keju)" 
+                      <input
+                        type="text"
+                        placeholder="Nama Varian (misal: Extra Keju)"
                         value={variant.name}
                         maxLength={15}
-                        onChange={e => handleVariantChange(index, 'name', e.target.value.slice(0, 15))} 
+                        onChange={e => handleVariantChange(index, 'name', e.target.value.slice(0, 15))}
                         style={{
                           ...inputStyle,
                           ...(errors[`variant_name_${index}`] ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
@@ -1057,7 +1067,7 @@ const ProductForm = () => {
                     </div>
                     <div className="col-md-4">
                       <div style={{ display: 'flex', alignItems: 'stretch', width: '100%' }}>
-                        <span 
+                        <span
                           style={{
                             backgroundColor: '#282a36',
                             border: '1px solid #282a36',
@@ -1075,21 +1085,22 @@ const ProductForm = () => {
                         >
                           +Rp
                         </span>
-                        <input 
-                          type="number" 
-                          placeholder="0" 
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          placeholder="0"
                           value={variant.extra_price}
                           onFocus={(e) => {
                             if (e.target.value === '0') handleVariantChange(index, 'extra_price', '');
                             else e.target.select();
                           }}
+                          maxLength={16}
                           onChange={e => {
-                            let val = e.target.value;
-                            if (typeof val === 'string' && val.length > 1 && val.startsWith('0') && !val.startsWith('0.')) {
-                              val = val.replace(/^0+/, '');
-                            }
+                            let val = e.target.value.replace(/[^0-9]/g, '').slice(0, 16);
+                            if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
                             handleVariantChange(index, 'extra_price', val);
-                          }} 
+                          }}
                           style={{
                             ...inputStyle,
                             width: 'auto',
@@ -1102,8 +1113,8 @@ const ProductForm = () => {
                       </div>
                     </div>
                     <div className="col-md-2">
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => removeVariantField(index)}
                         style={{
                           backgroundColor: 'rgba(220, 38, 38, 0.12)',
@@ -1139,8 +1150,8 @@ const ProductForm = () => {
               ))}
             </div>
 
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={addVariantField}
               style={{
                 backgroundColor: 'transparent',
@@ -1163,10 +1174,10 @@ const ProductForm = () => {
               <span>Tambah Varian</span>
             </button>
 
-            {/* Bottom Submit Action */}
+
             <div className="mt-5">
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={saving}
                 style={{
                   backgroundColor: '#d8a744',
@@ -1193,7 +1204,7 @@ const ProductForm = () => {
 
       </div>
 
-      {/* Lightbox / Modal Pratinjau Foto Penuh */}
+
       {previewModalOpen && previewUrl && (
         <div
           style={{
@@ -1222,7 +1233,7 @@ const ProductForm = () => {
             }}
             onClick={e => e.stopPropagation()}
           >
-            {/* Header Modal */}
+
             <div
               className="d-flex justify-content-between align-items-center"
               style={{
@@ -1260,7 +1271,7 @@ const ProductForm = () => {
               </button>
             </div>
 
-            {/* Container Foto */}
+
             <div
               style={{
                 padding: '24px',
@@ -1284,7 +1295,7 @@ const ProductForm = () => {
               />
             </div>
 
-            {/* Footer Modal */}
+
             <div
               className="d-flex justify-content-between align-items-center"
               style={{

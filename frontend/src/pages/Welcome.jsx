@@ -2,7 +2,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Coffee,
   ArrowRight,
   ArrowUpRight,
   ShoppingBag,
@@ -12,7 +11,7 @@ import {
   Smartphone,
   LayoutDashboard,
   Users,
-  Sparkles,
+  Coffee,
   Check,
   Menu,
   X,
@@ -61,7 +60,7 @@ const teamMembers = [
     id: 'mesi',
     number: '01',
     name: 'MESI ANANDA PUTRI',
-    role: 'Tim Pengembang',
+    role: 'Database',
     photoSpot: 4,
     avatarPosition: '73% 38%',
     portfolioUrl: 'https://www.linkedin.com/in/mesi-ananda-putri-2023-teknologiinformasi/'
@@ -70,7 +69,7 @@ const teamMembers = [
     id: 'rizky',
     number: '02',
     name: 'RIZKY GUSTI AFIQ MAULANA',
-    role: 'Tim Pengembang',
+    role: 'Backend',
     photoSpot: 2,
     avatarPosition: '33% 27%',
     portfolioUrl: 'https://www.linkedin.com/in/rizky-gusti-afiq-maulana-1772aa259/'
@@ -79,7 +78,7 @@ const teamMembers = [
     id: 'regina',
     number: '03',
     name: 'REGINA RANA NABILA',
-    role: 'Tim Pengembang',
+    role: 'Frontend',
     photoSpot: 5,
     avatarPosition: '90% 30%',
     portfolioUrl: 'https://www.linkedin.com/in/regina-rana-nabila-76b114289/'
@@ -88,7 +87,7 @@ const teamMembers = [
     id: 'irsyad',
     number: '04',
     name: 'MUHAMMAD IRSYAD RAHMAD MAULANA',
-    role: 'Tim Pengembang',
+    role: 'UI/UX',
     photoSpot: 1,
     avatarPosition: '16% 30%',
     portfolioUrl: 'https://github.com/icad08'
@@ -111,23 +110,29 @@ const Welcome = () => {
 
   const closeMenu = () => setMenuOpen(false);
 
+  const handleBackToTop = (event) => {
+    event.preventDefault();
+    closeMenu();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="welcome-page" id="home">
 
-      {/* BACKGROUND */}
+
       <div className="welcome-background" aria-hidden="true">
         <div className="welcome-glow welcome-glow-one" />
         <div className="welcome-glow welcome-glow-two" />
         <div className="welcome-grid-pattern" />
       </div>
 
-      {/* NAVBAR */}
+
       <header className="welcome-navbar">
         <div className="welcome-container welcome-nav-inner">
 
-          <a href="#home" className="welcome-brand" onClick={closeMenu}>
+          <a href="#home" className="welcome-brand" onClick={handleBackToTop}>
             <span className="welcome-brand-icon">
-              <Coffee size={23} strokeWidth={1.7} />
+              <img src="/images/billion-cafe-logo.svg" alt="Logo Billion Cafe" />
             </span>
 
             <span className="welcome-brand-name">
@@ -137,7 +142,7 @@ const Welcome = () => {
           </a>
 
           <nav className={`welcome-nav-links ${menuOpen ? 'is-open' : ''}`}>
-            <a href="#home" onClick={closeMenu}>Beranda</a>
+            <a href="#home" onClick={handleBackToTop}>Beranda</a>
             <a href="#features" onClick={closeMenu}>Fitur</a>
             <a href="#about" onClick={closeMenu}>Tentang Project</a>
             <a href="#team" onClick={closeMenu}>Tim Pengembang</a>
@@ -174,7 +179,7 @@ const Welcome = () => {
 
       <main>
 
-        {/* HERO */}
+
         <section className="welcome-hero">
           <div className="welcome-container welcome-hero-layout">
 
@@ -222,7 +227,7 @@ const Welcome = () => {
               </div>
             </div>
 
-            {/* MOCKUP LAPTOP DAN HP */}
+
             <div className="welcome-hero-mockup">
 
               <div className="welcome-mockup-glow" />
@@ -237,7 +242,7 @@ const Welcome = () => {
                 </div>
               </div>
 
-              {/* LAPTOP */}
+
               <div className="welcome-laptop">
                 <div className="welcome-laptop-screen">
 
@@ -371,7 +376,7 @@ const Welcome = () => {
                 <div className="welcome-laptop-base" />
               </div>
 
-              {/* SMARTPHONE */}
+
               <div className="welcome-phone">
                 <div className="welcome-phone-notch" />
 
@@ -448,7 +453,7 @@ const Welcome = () => {
           </div>
         </section>
 
-        {/* ABOUT PROJECT */}
+
         <section className="welcome-about" id="about">
           <div className="welcome-container welcome-about-grid">
 
@@ -483,7 +488,7 @@ const Welcome = () => {
           </div>
         </section>
 
-        {/* FEATURES */}
+
         <section className="welcome-features" id="features">
           <div className="welcome-container">
 
@@ -530,7 +535,7 @@ const Welcome = () => {
           </div>
         </section>
 
-        {/* ORDERING PROCESS */}
+
         <section className="welcome-process">
           <div className="welcome-container">
 
@@ -587,7 +592,7 @@ const Welcome = () => {
           </div>
         </section>
 
-        {/* UNIVERSITY */}
+
         <section className="welcome-university">
           <div className="welcome-container">
             <div className="welcome-university-card">
@@ -629,7 +634,7 @@ const Welcome = () => {
           </div>
         </section>
 
-        {/* DEVELOPMENT TEAM */}
+
         <section className="welcome-team" id="team">
           <div className="welcome-container">
             <div className="welcome-team-grid">
@@ -772,7 +777,7 @@ const Welcome = () => {
           </div>
         </section>
 
-        {/* FINAL CALL TO ACTION */}
+
         <section className="welcome-cta">
           <div className="welcome-container">
             <div className="welcome-cta-card">
@@ -804,14 +809,14 @@ const Welcome = () => {
 
       </main>
 
-      {/* FOOTER */}
+
       <footer className="welcome-footer">
         <div className="welcome-container">
 
           <div className="welcome-footer-main">
-            <a href="#home" className="welcome-brand">
+            <a href="#home" className="welcome-brand" onClick={handleBackToTop}>
               <span className="welcome-brand-icon">
-                <Coffee size={23} />
+                <img src="/images/billion-cafe-logo.svg" alt="Logo Billion Cafe" />
               </span>
 
               <span className="welcome-brand-name">

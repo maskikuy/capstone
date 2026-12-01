@@ -1,32 +1,29 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 import { notifySuccess, notifyError, confirmAction } from '../../utils/notify';
-import { 
-  Search, Plus, SquarePen, Trash2, Tag, Percent, 
-  Coins, X, CheckCircle2, AlertCircle, Save 
+import {
+  Search, Plus, SquarePen, Trash2, Tag, Percent,
+  Coins, X, CheckCircle2, AlertCircle, Save
 } from 'lucide-react';
 
 const Discounts = () => {
   const [discounts, setDiscounts] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
+  const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
 
-  // Modal State (Tambah & Edit)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDiscount, setEditingDiscount] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // Form State dalam Card Modal
   const [formData, setFormData] = useState({
     name: '',
-    type: 'percentage', // 'percentage' | 'fixed'
+    type: 'percentage',
     value: '',
     is_active: true
   });
   const [errors, setErrors] = useState({});
 
-  // Ambil daftar diskon
   const fetchDiscounts = useCallback(async () => {
     try {
       setLoading(true);
@@ -44,7 +41,6 @@ const Discounts = () => {
     fetchDiscounts();
   }, [fetchDiscounts]);
 
-  // Reset Form
   const resetForm = () => {
     setFormData({
       name: '',
@@ -55,14 +51,12 @@ const Discounts = () => {
     setEditingDiscount(null);
   };
 
-  // Buka Modal Tambah Baru
   const handleOpenCreateModal = () => {
     resetForm();
     setErrors({});
     setIsModalOpen(true);
   };
 
-  // Buka Modal Edit
   const handleOpenEditModal = (discount) => {
     setEditingDiscount(discount);
     setFormData({
@@ -75,14 +69,12 @@ const Discounts = () => {
     setIsModalOpen(true);
   };
 
-  // Tutup Modal
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setErrors({});
     resetForm();
   };
 
-  // Simpan Form (Tambah Baru / Edit)
   const handleFormSubmit = async (e) => {
     e.preventDefault();
 
@@ -136,7 +128,6 @@ const Discounts = () => {
     }
   };
 
-  // Toggle Aktif / Non-Aktif
   const handleToggleActive = async (discount) => {
     try {
       await api.patch(`/discounts/${discount.id}/toggle`);
@@ -150,7 +141,6 @@ const Discounts = () => {
     }
   };
 
-  // Hapus Diskon
   const handleDelete = async (discount) => {
     const isConfirmed = await confirmAction(
       'Hapus Diskon?',
@@ -169,10 +159,9 @@ const Discounts = () => {
     }
   };
 
-  // Filter diskon berdasarkan query & tab status
   const filteredDiscounts = discounts.filter((d) => {
     const matchSearch = d.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchStatus = 
+    const matchStatus =
       statusFilter === 'all' ? true :
       statusFilter === 'active' ? Boolean(d.is_active) :
       !Boolean(d.is_active);
@@ -180,9 +169,9 @@ const Discounts = () => {
   });
 
   return (
-    <div style={{ backgroundColor: '#101116', color: '#f8fafc', paddingBottom: '40px' }}>
-      
-      {/* Page Title */}
+    <div style={{ backgroundColor: '#0d0d12', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 48px', boxSizing: 'border-box' }}>
+
+
       <div className="pt-3 pb-3 mb-2">
         <h3 style={{
           color: '#f1f5f9',
@@ -197,30 +186,34 @@ const Discounts = () => {
         </small>
       </div>
 
-      {/* Filter Tabs & Tombol Tambah Diskon Card */}
+
       <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-        {/* Tab Status Filter */}
+
         <div style={{
-          backgroundColor: '#161720',
-          border: '1px solid #282a36',
-          borderRadius: '8px',
-          padding: '4px',
           display: 'inline-flex',
-          gap: '4px'
+          alignItems: 'center',
+          gap: '16px',
+          borderBottom: '1px solid #282a36',
+          maxWidth: '100%',
+          overflowX: 'auto',
+          scrollbarWidth: 'none'
         }}>
           <button
             type="button"
             onClick={() => setStatusFilter('all')}
             style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              fontSize: '12.5px',
+              padding: '11px 5px',
+              borderRadius: 0,
+              fontSize: '13px',
               fontWeight: statusFilter === 'all' ? '700' : '500',
               border: 'none',
+              borderBottom: statusFilter === 'all' ? '2px solid #d8a744' : '2px solid transparent',
               cursor: 'pointer',
-              backgroundColor: statusFilter === 'all' ? '#d8a744' : 'transparent',
-              color: statusFilter === 'all' ? '#0f172a' : '#94a3b8',
-              transition: 'all 0.15s ease'
+              background: 'none',
+              color: statusFilter === 'all' ? '#d8a744' : '#94a3b8',
+              transition: 'all 0.15s ease',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
             Semua Diskon
@@ -229,15 +222,18 @@ const Discounts = () => {
             type="button"
             onClick={() => setStatusFilter('active')}
             style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              fontSize: '12.5px',
+              padding: '11px 5px',
+              borderRadius: 0,
+              fontSize: '13px',
               fontWeight: statusFilter === 'active' ? '700' : '500',
               border: 'none',
+              borderBottom: statusFilter === 'active' ? '2px solid #d8a744' : '2px solid transparent',
               cursor: 'pointer',
-              backgroundColor: statusFilter === 'active' ? '#d8a744' : 'transparent',
-              color: statusFilter === 'active' ? '#0f172a' : '#94a3b8',
-              transition: 'all 0.15s ease'
+              background: 'none',
+              color: statusFilter === 'active' ? '#d8a744' : '#94a3b8',
+              transition: 'all 0.15s ease',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
             Aktif
@@ -246,22 +242,25 @@ const Discounts = () => {
             type="button"
             onClick={() => setStatusFilter('inactive')}
             style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              fontSize: '12.5px',
+              padding: '11px 5px',
+              borderRadius: 0,
+              fontSize: '13px',
               fontWeight: statusFilter === 'inactive' ? '700' : '500',
               border: 'none',
+              borderBottom: statusFilter === 'inactive' ? '2px solid #d8a744' : '2px solid transparent',
               cursor: 'pointer',
-              backgroundColor: statusFilter === 'inactive' ? '#d8a744' : 'transparent',
-              color: statusFilter === 'inactive' ? '#0f172a' : '#94a3b8',
-              transition: 'all 0.15s ease'
+              background: 'none',
+              color: statusFilter === 'inactive' ? '#d8a744' : '#94a3b8',
+              transition: 'all 0.15s ease',
+              whiteSpace: 'nowrap',
+              flexShrink: 0
             }}
           >
             Non-Aktif
           </button>
         </div>
 
-        {/* Tombol Tambah Diskon Baru (Membuka Card Modal) */}
+
         <button
           type="button"
           onClick={handleOpenCreateModal}
@@ -289,7 +288,7 @@ const Discounts = () => {
         </button>
       </div>
 
-      {/* Search Input Bar */}
+
       <div className="mb-4">
         <div style={{
           backgroundColor: '#161720',
@@ -300,8 +299,11 @@ const Discounts = () => {
           alignItems: 'center',
           gap: '10px',
           width: '100%',
-          maxWidth: '340px'
-        }}>
+          maxWidth: '340px',
+          transition: 'border-color 0.15s ease'
+        }}
+        onFocus={(e) => { e.currentTarget.style.borderColor = '#d8a744'; }}
+        onBlur={(e) => { e.currentTarget.style.borderColor = '#282a36'; }}>
           <Search size={16} color="#64748b" />
           <input
             type="text"
@@ -309,6 +311,8 @@ const Discounts = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
+              minWidth: 0,
+              flex: 1,
               backgroundColor: 'transparent',
               border: 'none',
               outline: 'none',
@@ -336,7 +340,7 @@ const Discounts = () => {
         </div>
       </div>
 
-      {/* Tabel Diskon (Tema Gelap Rapi, Tanpa Bootstrap Table) */}
+
       <div style={{
         backgroundColor: '#161720',
         border: '1px solid #23253a',
@@ -388,20 +392,20 @@ const Discounts = () => {
                         });
                       }}
                     >
-                      {/* Nomor */}
+
                       <td style={tdStyle({ textAlign: 'center', color: '#94a3b8' })}>
                         {index + 1}
                       </td>
 
-                      {/* Nama Diskon */}
+
                       <td style={tdStyle({ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px' })}>
-                        <div className="d-flex align-items-center gap-2">
-                          <Tag size={15} color="#d8a744" />
-                          <span>{discount.name}</span>
+                        <div className="d-flex align-items-center gap-2" style={{ minWidth: 0, maxWidth: '100%' }}>
+                          <Tag size={15} color="#d8a744" style={{ flexShrink: 0 }} />
+                          <span style={{ minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{discount.name}</span>
                         </div>
                       </td>
 
-                      {/* Besar Potongan (Badge) */}
+
                       <td style={tdStyle({})}>
                         {isPercent ? (
                           <span style={{
@@ -438,7 +442,7 @@ const Discounts = () => {
                         )}
                       </td>
 
-                      {/* Status Toggle Button */}
+
                       <td style={tdStyle({ textAlign: 'center' })}>
                         <button
                           type="button"
@@ -464,7 +468,7 @@ const Discounts = () => {
                         </button>
                       </td>
 
-                      {/* Aksi (Edit & Hapus) */}
+
                       <td style={tdStyle({ textAlign: 'center' })}>
                         <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap">
                           <button
@@ -544,9 +548,9 @@ const Discounts = () => {
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* CARD MODAL (TAMBAH & EDIT DISKON)                         */}
-      {/* ======================================================== */}
+
+
+
       {isModalOpen && (
         <div
           style={{
@@ -567,7 +571,7 @@ const Discounts = () => {
             if (e.target === e.currentTarget) handleCloseModal();
           }}
         >
-          {/* Card Dialog */}
+
           <div style={{
             backgroundColor: '#161722',
             border: '1px solid #282a3c',
@@ -577,7 +581,7 @@ const Discounts = () => {
             boxShadow: '0 24px 48px rgba(0, 0, 0, 0.65)',
             overflow: 'hidden'
           }}>
-            {/* Header Card */}
+
             <div style={{
               padding: '16px 22px',
               borderBottom: '1px solid #232535',
@@ -609,11 +613,11 @@ const Discounts = () => {
               </button>
             </div>
 
-            {/* Form Card */}
+
             <form onSubmit={handleFormSubmit} noValidate>
               <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                
-                {/* 1. Nama Diskon */}
+
+
                 <div>
                   <label style={{ color: '#cbd5e1', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
                     Nama Diskon / Promo <span style={{ color: '#ef4444' }}>*</span>
@@ -645,7 +649,7 @@ const Discounts = () => {
                   )}
                 </div>
 
-                {/* 2. Tipe Diskon (Selector Card) */}
+
                 <div>
                   <label style={{ color: '#cbd5e1', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
                     Tipe Diskon
@@ -653,7 +657,11 @@ const Discounts = () => {
                   <div className="d-flex gap-2">
                     <button
                       type="button"
-                      onClick={() => setFormData({ ...formData, type: 'percentage' })}
+                      onClick={() => {
+                        const value = formData.value !== '' && Number(formData.value) > 100 ? '100' : formData.value;
+                        setFormData({ ...formData, type: 'percentage', value });
+                        if (value !== formData.value) setErrors(prev => ({ ...prev, value: 'Persentase otomatis dibatasi maksimal 100%.' }));
+                      }}
                       style={{
                         flex: 1,
                         padding: '10px 12px',
@@ -698,7 +706,7 @@ const Discounts = () => {
                   </div>
                 </div>
 
-                {/* 3. Nilai Diskon */}
+
                 <div>
                   <label style={{ color: '#cbd5e1', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
                     {formData.type === 'percentage' ? 'Besar Persentase (%)' : 'Besar Potongan (Rp)'} <span style={{ color: '#ef4444' }}>*</span>
@@ -706,11 +714,15 @@ const Discounts = () => {
                   <input
                     type="number"
                     step="any"
+                    min="0"
+                    max={formData.type === 'percentage' ? '100' : undefined}
                     placeholder={formData.type === 'percentage' ? 'Contoh: 10' : 'Contoh: 5000'}
                     value={formData.value}
                     onChange={(e) => {
-                      setFormData({ ...formData, value: e.target.value });
-                      if (errors.value) setErrors(prev => ({ ...prev, value: null }));
+                      const rawValue = e.target.value;
+                      const exceededLimit = formData.type === 'percentage' && rawValue !== '' && Number(rawValue) > 100;
+                      setFormData({ ...formData, value: exceededLimit ? '100' : rawValue });
+                      setErrors(prev => ({ ...prev, value: exceededLimit ? 'Persentase otomatis dibatasi maksimal 100%.' : null }));
                     }}
                     style={{
                       width: '100%',
@@ -736,7 +748,7 @@ const Discounts = () => {
                   )}
                 </div>
 
-                {/* 4. Checkbox Status Aktif */}
+
                 <div className="d-flex align-items-center gap-2 pt-1">
                   <input
                     type="checkbox"
@@ -751,7 +763,7 @@ const Discounts = () => {
                 </div>
               </div>
 
-              {/* Footer Card */}
+
               <div style={{
                 padding: '14px 22px',
                 borderTop: '1px solid #232535',
@@ -804,7 +816,6 @@ const Discounts = () => {
   );
 };
 
-// Styling helper tabel gelap konsisten
 const thStyle = (extra = {}) => ({
   backgroundColor: '#161720',
   color: '#94a3b8',
