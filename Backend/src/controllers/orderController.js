@@ -129,10 +129,66 @@ export const createOrder = async (req, res) => {
     } catch (error) {
         await conn.rollback();
         logger.error(`Error creating order: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        const validationError = String(error.code || '').startsWith('RECIPE_');
+        res.status(validationError ? 400 : 500).json({ error: validationError ? error.message : 'Internal Server Error' });
     } finally {
         if (conn) conn.release();
         logger.debug('Database connection released');
+    }
+};
+
+export const cancelOrder = async (req, res) => {
+    const orderId = req.params.id;
+    const { customer_name, table_number } = req.body || {};
+    const conn = await db.getConnection();
+    try {
+        await conn.beginTransaction();
+        const [orders] = await conn.execute(
+            'SELECT id, customer_name, table_number, payment_method, payment_status, order_status FROM orders WHERE id = ? FOR UPDATE',
+            [orderId]
+        );
+
+        if (!orders.length) {
+            await conn.rollback();
+            return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+        }
+
+        const order = orders[0];
+        if (customer_name && String(order.customer_name || '').trim() !== String(customer_name).trim()) {
+            await conn.rollback();
+            return res.status(403).json({ error: 'Data pesanan tidak sesuai.' });
+        }
+        if (table_number !== undefined && String(order.table_number ?? '') !== String(table_number ?? '')) {
+            await conn.rollback();
+            return res.status(403).json({ error: 'Data pesanan tidak sesuai.' });
+        }
+        if (order.payment_status === 'paid') {
+            await conn.rollback();
+            return res.status(400).json({ error: 'Pesanan yang sudah dibayar tidak dapat dibatalkan.' });
+        }
+        if (order.order_status === 'cancelled') {
+            await conn.rollback();
+            return res.status(400).json({ error: 'Pesanan sudah dibatalkan.' });
+        }
+        if (order.order_status !== 'pending') {
+            await conn.rollback();
+            return res.status(400).json({ error: 'Pesanan sudah diproses dan tidak dapat dibatalkan.' });
+        }
+
+        const [items] = await conn.execute('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [orderId]);
+        for (const item of items) {
+            await productRecipeModel.restoreInventoryStockForProduct(conn, item.product_id, item.quantity);
+        }
+
+        await conn.execute("UPDATE orders SET order_status = 'cancelled' WHERE id = ?", [orderId]);
+        await conn.commit();
+        res.status(200).json({ message: 'Pesanan berhasil dibatalkan.', order_status: 'cancelled', payment_status: order.payment_status });
+    } catch (error) {
+        await conn.rollback();
+        logger.error(`Error cancelling order ${orderId}: ${error.message}`);
+        res.status(500).json({ error: 'Internal Server Error' });
+    } finally {
+        conn.release();
     }
 };
 

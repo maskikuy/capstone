@@ -10,6 +10,7 @@ router.get('/order', orderController.getAllOrders);
 router.get('/order/:id', orderController.getOrderById);
 router.post('/order', orderController.createOrder);
 router.post('/order/:id/complete-transaction', orderController.completeTransaction);
+router.post('/order/:id/cancel', orderController.cancelOrder);
 router.put('/order/:id/complete-transaction', orderController.completeTransaction);
 router.put('/order/:id', verifyToken, orderController.updateOrder);
 router.delete('/order/:id', verifyToken, orderController.deleteOrder);

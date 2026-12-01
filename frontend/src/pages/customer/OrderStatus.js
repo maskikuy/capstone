@@ -4,6 +4,7 @@ import { Hourglass, ChefHat, Check, X, HelpCircle, Star } from 'lucide-react';
 import api from '../../utils/api';
 import html2canvas from 'html2canvas';
 import { CustomerReceipt } from '../../components/CustomerReceipt';
+import { confirmAction, notifyError, notifySuccess } from '../../utils/notify';
 
 const OrderStatus = () => {
   const location = useLocation();
@@ -42,6 +43,7 @@ const OrderStatus = () => {
 
         setFullOrder(orderData);
         setStatus(orderData.order_status);
+        savePaidOrderToHistory(orderData);
 
       } catch (err) {
         console.error("Gagal ambil detail lengkap order", err);
@@ -53,6 +55,9 @@ const OrderStatus = () => {
         const res = await api.get(`/order/${orderId}/getStatus`);
         const newStatus = res.data.order_status;
         setStatus(newStatus);
+        if (res.data.payment_status === 'paid') {
+          savePaidOrderToHistory({ id: orderId, customer_name: customerName, table_number: tableNumber, payment_status: 'paid' });
+        }
 
         setFullOrder(prevOrder => {
           if (!prevOrder) return prevOrder;
@@ -76,6 +81,51 @@ const OrderStatus = () => {
     const interval = setInterval(fetchStatus, 5000);
     return () => clearInterval(interval);
   }, [orderId]);
+
+  const savePaidOrderToHistory = (order) => {
+    if (!order || order.payment_status !== 'paid') return;
+    try {
+      const existingHistory = localStorage.getItem('wow_order_history');
+      const history = existingHistory ? JSON.parse(existingHistory) : [];
+      if (!history.some(item => Number(item.orderId) === Number(order.id))) {
+        history.push({
+          orderId: order.id,
+          customerName: order.customer_name || customerName || 'Pelanggan',
+          tableNumber: order.table_number ?? tableNumber ?? '',
+          totalAmount: Number(order.total_amount || 0),
+          paymentStatus: 'paid',
+          date: order.created_at || new Date().toISOString()
+        });
+        localStorage.setItem('wow_order_history', JSON.stringify(history));
+      }
+    } catch (error) {
+      console.error('Gagal menyimpan riwayat pesanan:', error);
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!fullOrder || fullOrder.payment_status === 'paid' || fullOrder.order_status === 'cancelled') return;
+
+    const confirmed = await confirmAction(
+      'Batalkan Pesanan?',
+      'Pesanan yang belum dibayar akan dibatalkan dan tidak diteruskan ke kasir atau dapur.',
+      'Ya, Batalkan'
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await api.post(`/order/${orderId}/cancel`, {
+        customer_name: fullOrder.customer_name || customerName,
+        table_number: fullOrder.table_number ?? tableNumber
+      });
+      setStatus('cancelled');
+      setFullOrder(prev => prev ? { ...prev, order_status: 'cancelled' } : prev);
+      notifySuccess('Pesanan berhasil dibatalkan.');
+    } catch (error) {
+      notifyError(error.response?.data?.error || 'Pesanan tidak dapat dibatalkan.');
+    }
+  };
 
   const handleDownloadReceipt = async () => {
     if (receiptRef.current) {
@@ -273,32 +323,49 @@ const OrderStatus = () => {
 
 
         <div className="status-actions-group">
-          {fullOrder && (
-            <button
-              type="button"
-              onClick={() => setShowReceiptModal(true)}
-              className="btn-billion-outline"
+          {status === 'cancelled' && (
+            <Link
+              to={`/customer/menu?table=${encodeURIComponent(tableNumber || '')}`}
+              className="btn-billion-gold text-decoration-none"
             >
-              Lihat & Simpan Nota
-            </button>
+              Lihat Menu Lain
+            </Link>
           )}
 
-          {status === 'completed' && googleReviewUrl && (
-            <button
-              type="button"
-              className="btn-billion-outline"
-              onClick={() => setShowReviewModal(true)}
-            >
-              Beri Ulasan
-            </button>
+          {fullOrder?.payment_status === 'paid' && status !== 'cancelled' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowReceiptModal(true)}
+                className="btn-billion-outline"
+              >
+                Lihat & Simpan Nota
+              </button>
+
+              {status === 'completed' && googleReviewUrl && (
+                <button
+                  type="button"
+                  className="btn-billion-outline"
+                  onClick={() => setShowReviewModal(true)}
+                >
+                  Beri Ulasan
+                </button>
+              )}
+
+              <Link
+                to={`/customer/menu?table=${tableNumber}`}
+                className="btn-billion-gold text-decoration-none"
+              >
+                Pesan Menu Lain
+              </Link>
+            </>
           )}
 
-          <Link
-            to={`/customer/menu?table=${tableNumber}`}
-            className="btn-billion-gold text-decoration-none"
-          >
-            Pesan Menu Lain
-          </Link>
+          {fullOrder?.payment_status !== 'paid' && status !== 'cancelled' && (
+            <button type="button" className="btn-cancel-order" onClick={handleCancelOrder}>
+              Batalkan Pesanan
+            </button>
+          )}
         </div>
       </div>
 
@@ -572,6 +639,25 @@ const OrderStatus = () => {
           color: #ffffff;
         }
 
+        .btn-cancel-order {
+          width: 100%;
+          padding: 14px 20px;
+          border-radius: 999px;
+          background: rgba(239, 68, 68, 0.08);
+          border: 1px solid rgba(239, 68, 68, 0.6);
+          color: #f87171;
+          font-size: 14.5px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .btn-cancel-order:hover {
+          background: rgba(239, 68, 68, 0.14);
+          border-color: #ef4444;
+          color: #fca5a5;
+        }
+
         .btn-billion-gold {
           width: 100%;
           padding: 14px 20px;
@@ -593,8 +679,6 @@ const OrderStatus = () => {
           filter: brightness(1.06);
           color: #141414;
         }
-
-        /* Styling Modal Rating Google */
         .rating-brand-header {
           margin-bottom: 24px;
         }

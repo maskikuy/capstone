@@ -6,11 +6,10 @@ const logger = baseLogger.child({ context: 'InventoryController' });
 
 export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilename) => {
     const [existing] = await conn.execute(
-        'SELECT id, image_url, category_id FROM products WHERE inventory_id = ?',
+        'SELECT id, image_url, category_id, is_available FROM products WHERE inventory_id = ?',
         [inventoryId]
     );
 
-    const isAvailable = (data.is_available && Number(data.stock_available) > 0) ? 1 : 0;
     const basePrice = Number(data.selling_price) || 0;
     const grosirPrice = data.price_type === 'grosir' ? (Number(data.grosir_price_per_unit) || 0) : 0;
     const grosirQty = data.price_type === 'grosir' ? (Number(data.grosir_min_qty) || 0) : 0;
@@ -23,6 +22,7 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
         productId = existing[0].id;
         const currentImage = existing[0].image_url;
         const finalImage = imageUrl || currentImage || '';
+        const manualAvailability = Number(existing[0].is_available) === 1 ? 1 : 0;
 
         const existingCatId = existing[0].category_id;
         if (existingCatId) {
@@ -45,7 +45,7 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
             data.name,
             resolvedCategoryId,
             basePrice,
-            isAvailable,
+            manualAvailability,
             data.price_type,
             grosirPrice,
             grosirQty,
@@ -71,7 +71,7 @@ export const syncInventoryToProduct = async (conn, inventoryId, data, imageFilen
             data.description || `Produk ${data.name}`,
             basePrice,
             imageUrl,
-            isAvailable,
+            1,
             data.price_type,
             grosirPrice,
             grosirQty,

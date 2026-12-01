@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import api, { API_IMAGE_URL } from '../../utils/api';
+import api from '../../utils/api';
+import ProductImage from '../../components/ProductImage';
 import { notifyError, notifySuccess, showAlert } from '../../utils/notify';
 import {
   Search, ShoppingCart, Trash2, Plus, Minus, X, User, MapPin,
@@ -454,18 +455,12 @@ const KasirPOS = () => {
 
                   <div>
                     <div style={{ height: '110px', backgroundColor: '#222433', overflow: 'hidden', position: 'relative' }}>
-                      {product.image_url ? (
-                        <img
-                          src={`${API_IMAGE_URL}/${product.image_url}`}
-                          className="w-100 h-100"
-                          style={{ objectFit: 'cover', filter: !available ? 'grayscale(100%)' : 'none' }}
-                          alt={product.name}
-                        />
-                      ) : (
-                        <div className="d-flex align-items-center justify-content-center h-100" style={{ color: '#4a4d5e', fontSize: '0.75rem' }}>
-                          No Image
-                        </div>
-                      )}
+                      <ProductImage
+                        src={product.image_url}
+                        className="w-100 h-100"
+                        style={{ objectFit: 'cover', filter: !available ? 'grayscale(100%)' : 'none' }}
+                        alt={product.name}
+                      />
 
                       {!available && (
                         <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
@@ -979,11 +974,12 @@ const KasirPOS = () => {
                 <button type="button" className="btn-close btn-close-white" onClick={() => setSelectedProduct(null)} />
               </div>
               <div className="modal-body px-4 pt-2 pb-3">
-                {selectedProduct.image_url && (
-                  <img src={`${API_IMAGE_URL}/${selectedProduct.image_url}`}
-                    className="w-100 rounded mb-3" style={{ maxHeight: '160px', objectFit: 'cover', borderRadius: '10px' }}
-                    alt="detail" />
-                )}
+                <ProductImage
+                  src={selectedProduct.image_url}
+                  className="w-100 rounded mb-3"
+                  style={{ maxHeight: '160px', objectFit: 'cover', borderRadius: '10px' }}
+                  alt={selectedProduct.name}
+                />
 
 
                 {selectedProduct.price_type === 'grosir' && (

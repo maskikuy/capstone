@@ -44,38 +44,36 @@ const Navbar = () => {
     >
       <div className="container-fluid px-0">
 
-        {/* Logo */}
+        
         <Link
-          className="navbar-brand d-flex flex-column text-decoration-none me-4"
-          style={{ lineHeight: '1.1' }}
+          className="navbar-brand d-flex align-items-center text-decoration-none me-4"
+          style={{ lineHeight: '1.1', gap: '10px', minWidth: 0 }}
           to="#"
         >
-          <span
+          <img
+            src="/images/bilion-cafe-logo.png"
+            alt="Logo Billion Cafe"
             style={{
-              color: '#e5a83b',
-              fontSize: '1.35rem',
-              fontWeight: '800',
-              letterSpacing: '0.5px'
+              width: '46px',
+              height: '46px',
+              objectFit: 'contain',
+              flexShrink: 0,
+              mixBlendMode: 'screen'
             }}
-          >
-            Billion
-          </span>
-
-          <span
-            style={{
-              color: '#e5a83b',
-              fontSize: '0.75rem',
-              fontWeight: '500',
-              letterSpacing: '0.5px'
-            }}
-          >
-            Cafe System
+          />
+          <span className="d-flex flex-column" style={{ minWidth: 0 }}>
+            <strong style={{ color: '#e5a83b', fontSize: '1.2rem', fontWeight: '800', letterSpacing: '0.5px' }}>
+              Billion
+            </strong>
+            <small style={{ color: '#e5a83b', fontSize: '0.72rem', fontWeight: '500', letterSpacing: '0.5px' }}>
+              Cafe System
+            </small>
           </span>
         </Link>
 
         <div className="collapse navbar-collapse show">
 
-          {/* Navigation Menu */}
+          
           <ul className="navbar-nav me-auto mb-0 d-flex flex-row flex-wrap align-items-center">
 
             {role === 'admin' && (
@@ -154,10 +152,10 @@ const Navbar = () => {
 
           </ul>
 
-          {/* User Information & Logout */}
+          
           <div className="d-flex align-items-center gap-2 ms-auto mt-2 mt-lg-0">
 
-            {/* User Icon */}
+            
             <div
               style={{
                 width: '36px',
@@ -175,7 +173,7 @@ const Navbar = () => {
               <User size={18} />
             </div>
 
-            {/* Username & Role */}
+            
             <div style={{ lineHeight: '1.3' }}>
 
               <div
@@ -201,7 +199,7 @@ const Navbar = () => {
                   ({role})
                 </span>
 
-                {/* Logout Button */}
+                
                 <button
                   type="button"
                   onClick={handleLogout}

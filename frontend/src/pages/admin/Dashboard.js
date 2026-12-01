@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import api, { API_IMAGE_URL } from '../../utils/api';
+import api from '../../utils/api';
+import ProductImage from '../../components/ProductImage';
 import { Link } from 'react-router-dom';
 import {
   Banknote,
@@ -173,6 +174,15 @@ const Dashboard = () => {
 
   const periodPaidOrders = useMemo(() => {
     return periodOrders.filter((o) => o.payment_status === 'paid');
+  }, [periodOrders]);
+
+  const paymentMethodCounts = useMemo(() => {
+    return periodOrders.reduce((counts, order) => {
+      const method = String(order.payment_method || '').trim().toLowerCase();
+      if (method === 'qris') counts.qris += 1;
+      if (method === 'cash' || method === 'tunai') counts.cash += 1;
+      return counts;
+    }, { qris: 0, cash: 0 });
   }, [periodOrders]);
 
   const periodRevenue = useMemo(() => {
@@ -604,16 +614,24 @@ const Dashboard = () => {
               {periodOrders.length}
             </div>
 
-            <div style={{ color: '#9ca3af', fontSize: '11.5px' }}>
-              <span style={{ color: '#4ade80' }}>
-                {periodPaidOrders.length} Lunas
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '7px',
+              color: '#9ca3af',
+              fontSize: '11.5px',
+              lineHeight: 1.4
+            }}>
+              <span>
+                <strong style={{ color: '#d8a744', fontWeight: '600' }}>QRIS</strong>
+                {' '}{paymentMethodCounts.qris}
               </span>
-
-              {periodOrders.length - periodPaidOrders.length > 0 && (
-                <span style={{ color: '#e5bd65', marginLeft: '6px' }}>
-                  • {periodOrders.length - periodPaidOrders.length} Belum Bayar
-                </span>
-              )}
+              <span style={{ color: '#515568' }}>•</span>
+              <span>
+                <strong style={{ color: '#aab3c4', fontWeight: '600' }}>Tunai</strong>
+                {' '}{paymentMethodCounts.cash}
+              </span>
             </div>
           </div>
         </div>
@@ -879,86 +897,46 @@ const Dashboard = () => {
                   <div
                     key={product.id}
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'minmax(0, 1fr) auto',
-                      alignItems: 'center',
-                      columnGap: '12px',
-                      width: '100%',
-                      minWidth: 0,
-                      maxWidth: '100%'
-                    }}
-                  >
-                    <div style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: '12px',
                       width: '100%',
                       minWidth: 0,
                       maxWidth: '100%'
+                    }}
+                  >
+                    <div style={{
+                      width: '38px',
+                      height: '38px',
+                      minWidth: '38px',
+                      borderRadius: '8px',
+                      overflow: 'hidden',
+                      backgroundColor: '#262835',
+                      flex: '0 0 38px'
                     }}>
-                      <div style={{
-                        width: '38px',
-                        height: '38px',
-                        minWidth: '38px',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        backgroundColor: '#262835',
-                        flex: '0 0 38px'
-                      }}>
-                        {product.image_url ? (
-                          <img
-                            src={`${API_IMAGE_URL}/${product.image_url}`}
-                            alt={product.name}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover'
-                            }}
-                          />
-                        ) : (
-                          <div className="w-100 h-100 d-flex align-items-center justify-content-center text-secondary" style={{ fontSize: '10px' }}>
-                            No Img
-                          </div>
-                        )}
-                      </div>
-
-                      <span style={{
-                        color: '#f1f5f9',
-                        fontSize: '13.5px',
-                        fontWeight: '500',
-                        textTransform: 'lowercase',
-                        display: 'block',
-                        flex: '1 1 0%',
-                        width: '100%',
-                        minWidth: 0,
-                        maxWidth: '100%',
-                        whiteSpace: 'normal',
-                        overflowWrap: 'anywhere',
-                        wordBreak: 'break-word',
-                        lineHeight: 1.4
-                      }}>
-                        {product.name}
-                      </span>
+                      <ProductImage
+                        src={product.image_url}
+                        alt={product.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
                     </div>
 
                     <span style={{
-                      padding: '3px 12px',
-                      borderRadius: '9999px',
-                      fontSize: '11px',
-                      fontWeight: '600',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      justifySelf: 'end',
-                      flexShrink: 0,
+                      color: '#f1f5f9',
+                      fontSize: '13.5px',
+                      fontWeight: '500',
+                      textTransform: 'lowercase',
+                      display: 'block',
+                      flex: '1 1 0%',
+                      width: '100%',
+                      minWidth: 0,
                       maxWidth: '100%',
-                      whiteSpace: 'nowrap',
-                      boxSizing: 'border-box',
-                      backgroundColor: product.is_available ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)',
-                      color: product.is_available ? '#22c55e' : '#ef4444',
-                      border: `1px solid ${product.is_available ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)'}`
+                      whiteSpace: 'normal',
+                      overflowWrap: 'anywhere',
+                      wordBreak: 'break-word',
+                      lineHeight: 1.4
                     }}>
-                      {product.is_available ? 'Ready' : 'Habis'}
+                      {product.name}
                     </span>
                   </div>
                 ))
@@ -1286,24 +1264,6 @@ const Dashboard = () => {
               <span className="revenue-count">
                 Menampilkan {modalOrders.length} dari {periodPaidOrders.length} transaksi
               </span>
-
-              <div className="revenue-actions">
-                <Link
-                  to="/admin/orders"
-                  className="revenue-history"
-                >
-                  Riwayat Pesanan
-                  <ArrowUpRight size={14} />
-                </Link>
-
-                <button
-                  type="button"
-                  className="revenue-done"
-                  onClick={() => setShowDetailModal(false)}
-                >
-                  Tutup
-                </button>
-              </div>
             </div>
           </div>
 
@@ -1818,9 +1778,7 @@ const Dashboard = () => {
               flex-shrink: 0;
               display: flex;
               align-items: center;
-              justify-content: space-between;
-              gap: 12px;
-              flex-wrap: wrap;
+              justify-content: flex-start;
               padding: 14px 23px;
               background: #191a23;
               border-top: 1px solid #2a2c38;
@@ -1829,49 +1787,6 @@ const Dashboard = () => {
             .revenue-count {
               color: #929bad;
               font-size: 11px;
-            }
-
-            .revenue-actions {
-              display: flex;
-              align-items: center;
-              gap: 8px;
-            }
-
-            .revenue-history,
-            .revenue-done {
-              min-height: 37px;
-              display: inline-flex;
-              align-items: center;
-              justify-content: center;
-              gap: 7px;
-              padding: 8px 14px;
-              border-radius: 8px;
-              font-size: 11px;
-              font-weight: 600;
-              text-decoration: none;
-              cursor: pointer;
-              transition: all 0.15s ease;
-            }
-
-            .revenue-history {
-              background: #222431;
-              border: 1px solid #373949;
-              color: #cbd5e1;
-            }
-
-            .revenue-history:hover {
-              color: #e5bd65;
-              border-color: #c9973b;
-            }
-
-            .revenue-done {
-              background: linear-gradient(135deg,#f0d48b,#c9973b);
-              border: 1px solid #d8a744;
-              color: #171717;
-            }
-
-            .revenue-done:hover {
-              background: linear-gradient(135deg,#f5dfa7,#dfb653);
             }
 
             /* Responsive */
@@ -1960,17 +1875,6 @@ const Dashboard = () => {
 
               .revenue-footer {
                 padding: 13px 15px;
-                flex-direction: column;
-                align-items: stretch;
-              }
-
-              .revenue-count {
-                text-align: center;
-              }
-
-              .revenue-actions {
-                display: grid;
-                grid-template-columns: 1fr auto;
               }
             }
 
@@ -2004,9 +1908,7 @@ const Dashboard = () => {
               .revenue-dialog,
               .revenue-close,
               .revenue-order,
-              .revenue-filter-options button,
-              .revenue-history,
-              .revenue-done {
+              .revenue-filter-options button {
                 animation: none;
                 transition: none;
               }

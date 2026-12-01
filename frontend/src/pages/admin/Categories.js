@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
 import { notifySuccess, notifyError, confirmAction } from '../../utils/notify';
-import { Search, Plus, SquarePen, Trash2, Utensils, Package, X, Save, Tag } from 'lucide-react';
+import { Search, Plus, SquarePen, Trash2, Utensils, Package, X, Save } from 'lucide-react';
 
 const Categories = () => {
   const [categories, setCategories] = useState([]);
@@ -458,10 +458,7 @@ const Categories = () => {
                       fontWeight: '600',
                       fontSize: '14px'
                     })}>
-                      <div className="d-flex align-items-center gap-2">
-                        <Tag size={15} color="#d8a744" />
-                        <span>{category.name}</span>
-                      </div>
+                      <span style={{ overflowWrap: 'anywhere' }}>{category.name}</span>
                     </td>
 
 

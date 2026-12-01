@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api, { API_IMAGE_URL } from '../../utils/api';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { notifySuccess, notifyError } from '../../utils/notify';
-import { ArrowLeft, Plus, Trash2, AlertCircle, Eye, X, ZoomIn, Upload } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, AlertCircle, Eye, X, Upload } from 'lucide-react';
+import DarkSelect from '../../components/DarkSelect';
 
 const cleanNumericValue = (val) => {
   if (val === undefined || val === null || val === '') return '';
@@ -16,6 +17,7 @@ const cleanNumericValue = (val) => {
 
 const ProductForm = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
 
   const [categories, setCategories] = useState([]);
@@ -74,7 +76,7 @@ const ProductForm = () => {
       setPriceType(product.price_type || 'retail');
       setGrosirPricePerUnit(cleanNumericValue(product.grosir_price_per_unit));
       setGrosirMinQty(cleanNumericValue(product.grosir_min_qty));
-      setIsAvailable(product.is_available === true || Number(product.is_available) === 1);
+      setIsAvailable(product.manual_is_available === true || Number(product.manual_is_available ?? product.is_available) === 1);
 
       const { data: allVariants } = await api.get('/product-variant');
       const productVariants = allVariants.filter(v => v.product_id === parseInt(id));
@@ -264,10 +266,8 @@ const ProductForm = () => {
     formData.append('category_id', categoryId);
     formData.append('base_price', basePrice);
     formData.append('description', description);
-    const selectedCategory = categories.find(c => c.id === parseInt(categoryId));
-    const isBahanBaku = selectedCategory && selectedCategory.name.toLowerCase() === 'bahan baku';
     const validRecipes = recipes.filter(r => r.inventory_id && Number(r.quantity_required) > 0);
-    formData.append('is_available', 0);
+    formData.append('is_available', isAvailable ? 1 : 0);
     formData.append('price_type', priceType);
     formData.append('grosir_price_per_unit', priceType === 'grosir' ? (Number(grosirPricePerUnit) || 0) : 0);
     formData.append('grosir_min_qty', priceType === 'grosir' ? (Number(grosirMinQty) || 0) : 0);
@@ -315,13 +315,28 @@ const ProductForm = () => {
       }
 
       await api.put(`/product-recipe/${targetProductId}`, { recipes: validRecipes });
-      const shouldBeAvailable = isBahanBaku || (validRecipes.length > 0 && (!id || isAvailable));
-      if (shouldBeAvailable) {
+      const recipeRequirements = new Map();
+      validRecipes.forEach(recipe => {
+        const inventoryId = String(recipe.inventory_id);
+        recipeRequirements.set(inventoryId, (recipeRequirements.get(inventoryId) || 0) + Number(recipe.quantity_required));
+      });
+      const hasSufficientStock = recipeRequirements.size > 0 && Array.from(recipeRequirements.entries()).every(([inventoryId, requiredQuantity]) => {
+        const inventory = inventories.find(item => String(item.id) === inventoryId);
+        return inventory && Number(inventory.is_available) === 1 && Number(inventory.stock_available) >= requiredQuantity;
+      });
+      if (isAvailable && hasSufficientStock) {
         await api.put(`/product/${targetProductId}/availability`, { is_available: 1 });
       }
 
-      notifySuccess('Data berhasil disimpan!');
-      navigate('/admin/products');
+      if (validRecipes.length === 0) {
+        notifySuccess('Data berhasil disimpan. Menu belum tersedia karena belum memiliki komposisi bahan baku.');
+      } else if (!hasSufficientStock && isAvailable) {
+        notifySuccess('Data berhasil disimpan. Menu belum tersedia karena stok bahan baku belum mencukupi.');
+      } else {
+        notifySuccess('Data berhasil disimpan!');
+      }
+      const listState = id ? location.state?.productListState : null;
+      navigate('/admin/products', listState ? { state: { productListState: listState } } : undefined);
     } catch (err) {
       console.error(err);
       notifyError(err?.response?.data?.error || err?.message || 'Gagal menyimpan data.');
@@ -352,6 +367,10 @@ const ProductForm = () => {
     marginBottom: '6px',
     display: 'block'
   };
+  const selectedCategory = categories.find(category => Number(category.id) === Number(categoryId));
+  const isBahanBaku = selectedCategory?.name?.toLowerCase() === 'bahan baku';
+  const categoryOptions = categories.map(category => ({ value: String(category.id), label: category.name }));
+  const inventoryOptions = inventories.map(item => ({ value: String(item.id), label: `${item.name} (Stok: ${item.stock_available} ${item.stock_unit})` }));
 
   return (
     <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '88vh', paddingBottom: '60px' }}>
@@ -369,7 +388,7 @@ const ProductForm = () => {
           </div>
           <button
             type="button"
-            onClick={() => navigate('/admin/products')}
+            onClick={() => { const listState = id ? location.state?.productListState : null; navigate('/admin/products', listState ? { state: { productListState: listState } } : undefined); }}
             style={{
               backgroundColor: '#161720',
               border: '1px solid #282a36',
@@ -402,466 +421,210 @@ const ProductForm = () => {
             boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
             maxWidth: '100%',
             boxSizing: 'border-box',
-            overflow: 'hidden'
+            overflow: 'visible'
           }}
         >
           <form onSubmit={handleSubmit} noValidate>
 
 
             <div className="d-flex align-items-center gap-2 mb-3">
-              <span style={{ width: '4px', height: '18px', backgroundColor: '#d8a744', borderRadius: '2px' }}></span>
-              <h5 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: '700', margin: 0 }}>
-                Informasi Menu
-              </h5>
+              <span style={{ width: '4px', height: '18px', backgroundColor: '#d8a744', borderRadius: '2px' }} />
+              <h5 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: '700', margin: 0 }}>Informasi Menu</h5>
             </div>
 
-            <div className="row g-3 mb-3">
-              <div className="col-md-6">
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <label style={{ ...labelStyle, marginBottom: 0 }}>
-                    Nama Menu <span style={{ color: '#ef4444' }}>*</span>
-                  </label>
-                  <span style={{ fontSize: '11px', color: name.length >= 15 ? '#e5bd65' : '#64748b', fontWeight: '600' }}>
-                    {name.length}/15 huruf
-                  </span>
+            <div className="row g-4 align-items-stretch">
+              <div className="col-lg-8">
+                <div className="row g-3">
+                  <div className="col-12">
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <label style={{ ...labelStyle, marginBottom: 0 }}>Nama Menu <span style={{ color: '#ef4444' }}>*</span></label>
+                      <span style={{ fontSize: '11px', color: name.length >= 15 ? '#e5bd65' : '#64748b', fontWeight: '600' }}>{name.length}/15 huruf</span>
+                    </div>
+                    <input
+                      type="text"
+                      style={{ ...inputStyle, ...(errors.name ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                      placeholder="Contoh: Es Kopi Susu"
+                      value={name}
+                      maxLength={15}
+                      onChange={event => {
+                        setName(event.target.value.slice(0, 15));
+                        if (errors.name) setErrors(previous => ({ ...previous, name: null }));
+                      }}
+                    />
+                    {errors.name && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.name}</span></div>}
+                  </div>
+
+                  <div className="col-md-6">
+                    <label style={labelStyle}>Kategori Menu <span style={{ color: '#ef4444' }}>*</span></label>
+                    <DarkSelect
+                      ariaLabel="Kategori menu"
+                      value={categoryId}
+                      onChange={value => {
+                        setCategoryId(value);
+                        if (errors.categoryId) setErrors(previous => ({ ...previous, categoryId: null }));
+                      }}
+                      placeholder="Pilih kategori menu"
+                      invalid={Boolean(errors.categoryId)}
+                      style={{ ...inputStyle, display: 'flex', textAlign: 'left' }}
+                      options={categoryOptions}
+                    />
+                    {errors.categoryId && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.categoryId}</span></div>}
+                  </div>
+
+                  <div className="col-md-6">
+                    <label style={labelStyle}>Harga Dasar (Rp) <span style={{ color: '#ef4444' }}>*</span></label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      style={{ ...inputStyle, ...(errors.basePrice ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                      placeholder="Contoh: 25000"
+                      value={basePrice}
+                      onFocus={event => { if (event.target.value === '0') setBasePrice(''); else event.target.select(); }}
+                      onChange={event => {
+                        let value = event.target.value.replace(/[^0-9]/g, '');
+                        if (value.length > 1 && value.startsWith('0')) value = value.replace(/^0+/, '');
+                        setBasePrice(value);
+                        if (errors.basePrice) setErrors(previous => ({ ...previous, basePrice: null }));
+                      }}
+                      maxLength={16}
+                      aria-invalid={Boolean(errors.basePrice)}
+                    />
+                    {errors.basePrice && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.basePrice}</span></div>}
+                  </div>
+
+                  {isBahanBaku && (
+                    <div className="col-12">
+                      <div style={{ backgroundColor: '#1c1d27', border: '1px solid #3b301c', borderRadius: '10px', padding: '16px' }}>
+                        <h6 style={{ color: '#d8a744', fontWeight: '700', fontSize: '13.5px', marginBottom: '14px' }}>Pengaturan Grosir & Retail</h6>
+                        <div className="row g-3">
+                          <div className="col-md-4">
+                            <label style={labelStyle}>Tipe Harga</label>
+                            <DarkSelect
+                              ariaLabel="Tipe harga"
+                              value={priceType}
+                              onChange={setPriceType}
+                              style={inputStyle}
+                              options={[{ value: 'retail', label: 'Retail (Eceran)' }, { value: 'grosir', label: 'Grosir' }]}
+                            />
+                          </div>
+                          {priceType === 'grosir' && (
+                            <>
+                              <div className="col-md-4">
+                                <label style={labelStyle}>Minimal Pembelian Grosir (pcs) <span style={{ color: '#ef4444' }}>*</span></label>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  placeholder="5"
+                                  style={{ ...inputStyle, ...(errors.grosirMinQty ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                                  value={grosirMinQty}
+                                  maxLength={18}
+                                  onFocus={event => { if (event.target.value === '0') setGrosirMinQty(''); else event.target.select(); }}
+                                  onChange={event => {
+                                    let value = event.target.value.replace(/[^0-9]/g, '');
+                                    if (value.length > 1 && value.startsWith('0')) value = value.replace(/^0+/, '');
+                                    setGrosirMinQty(value);
+                                    if (errors.grosirMinQty) setErrors(previous => ({ ...previous, grosirMinQty: null }));
+                                  }}
+                                />
+                                {errors.grosirMinQty && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px' }}><AlertCircle size={12} /> {errors.grosirMinQty}</div>}
+                              </div>
+                              <div className="col-md-4">
+                                <label style={labelStyle}>Harga Grosir per Unit (Rp) <span style={{ color: '#ef4444' }}>*</span></label>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  placeholder="0"
+                                  style={{ ...inputStyle, ...(errors.grosirPricePerUnit ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                                  value={grosirPricePerUnit}
+                                  onFocus={event => { if (event.target.value === '0') setGrosirPricePerUnit(''); else event.target.select(); }}
+                                  onChange={event => {
+                                    let value = event.target.value.replace(/[^0-9]/g, '');
+                                    if (value.length > 1 && value.startsWith('0')) value = value.replace(/^0+/, '');
+                                    setGrosirPricePerUnit(value);
+                                    if (errors.grosirPricePerUnit) setErrors(previous => ({ ...previous, grosirPricePerUnit: null }));
+                                  }}
+                                  maxLength={16}
+                                  aria-invalid={Boolean(errors.grosirPricePerUnit)}
+                                />
+                                {errors.grosirPricePerUnit && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px' }}><AlertCircle size={12} /> {errors.grosirPricePerUnit}</div>}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="col-12">
+                    <label style={labelStyle}>Deskripsi</label>
+                    <textarea
+                      rows={7}
+                      wrap="soft"
+                      style={{ ...inputStyle, resize: 'vertical', whiteSpace: 'pre-wrap', wordBreak: 'break-word', overflowWrap: 'anywhere', overflowX: 'hidden', lineHeight: '1.55', minHeight: '205px' }}
+                      placeholder="Tuliskan keterangan singkat tentang menu ini..."
+                      value={description}
+                      onChange={event => setDescription(event.target.value)}
+                    />
+                  </div>
                 </div>
-                <input
-                  type="text"
-                  style={{
-                    ...inputStyle,
-                    ...(errors.name ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
-                  }}
-                  placeholder="Contoh: Es Kopi Susu"
-                  value={name}
-                  maxLength={15}
-                  onChange={e => {
-                    setName(e.target.value.slice(0, 15));
-                    if (errors.name) setErrors(prev => ({ ...prev, name: null }));
-                  }}
-                />
-                {errors.name && (
-                  <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <AlertCircle size={12} color="#ef4444" />
-                    <span>{errors.name}</span>
-                  </div>
-                )}
               </div>
-              <div className="col-md-6">
-                <label style={labelStyle}>
-                  Kategori Menu <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <select
-                  style={{
-                    ...inputStyle,
-                    ...(errors.categoryId ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
-                  }}
-                  value={categoryId}
-                  onChange={e => {
-                    setCategoryId(e.target.value);
-                    if (errors.categoryId) setErrors(prev => ({ ...prev, categoryId: null }));
-                  }}
-                >
-                  <option value="" style={{ backgroundColor: '#1c1d27', color: '#94a3b8' }}>-- Pilih Kategori Menu --</option>
-                  {categories.map(cat => (
-                    <option key={cat.id} value={cat.id} style={{ backgroundColor: '#1c1d27', color: '#f1f5f9' }}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.categoryId && (
-                  <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <AlertCircle size={12} color="#ef4444" />
-                    <span>{errors.categoryId}</span>
-                  </div>
-                )}
-              </div>
-            </div>
 
-            <div className="row g-3 mb-3">
-              <div className="col-md-6">
-                <label style={labelStyle}>
-                  Harga Dasar (Rp) <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  style={{
-                    ...inputStyle,
-                    ...(errors.basePrice ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
-                  }}
-                  placeholder="Contoh: 25000"
-                  value={basePrice}
-                  onFocus={(e) => {
-                    if (e.target.value === '0') setBasePrice('');
-                    else e.target.select();
-                  }}
-                  onChange={e => {
-                    let val = e.target.value.replace(/[^0-9]/g, '');
-                    if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
-                    setBasePrice(val);
-                    if (errors.basePrice) setErrors(prev => ({ ...prev, basePrice: null }));
-                  }}
-                  maxLength={16}
-                  aria-invalid={Boolean(errors.basePrice)}
-                />
-                {errors.basePrice && (
-                  <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <AlertCircle size={12} color="#ef4444" />
-                    <span>{errors.basePrice}</span>
-                  </div>
-                )}
-              </div>
-              <div className="col-md-6">
+              <div className="col-lg-4">
                 <label style={labelStyle}>Foto Menu</label>
-
-                {previewUrl ? (
-                  <div
-                    style={{
-                      backgroundColor: '#1c1d27',
-                      border: '1px solid #282a36',
-                      borderRadius: '10px',
-                      padding: '12px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '14px'
-                    }}
-                  >
-
-                    <div
-                      onClick={() => setPreviewModalOpen(true)}
-                      title="Klik untuk melihat pratinjau foto penuh"
-                      style={{
-                        position: 'relative',
-                        width: '74px',
-                        height: '74px',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        cursor: 'pointer',
-                        border: '1px solid rgba(216, 167, 68, 0.4)',
-                        flexShrink: 0,
-                        backgroundColor: '#0d0d12'
-                      }}
-                    >
-                      <img
-                        src={previewUrl}
-                        alt="Pratinjau Foto"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backgroundColor: 'rgba(0,0,0,0.35)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          opacity: 0,
-                          transition: 'opacity 0.2s ease'
-                        }}
-                        onMouseEnter={(e) => { e.currentTarget.style.opacity = 1; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.opacity = 0; }}
+                <div style={{ height: 'calc(100% - 22px)', minHeight: '340px', backgroundColor: '#1c1d27', border: '1px solid #282a36', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px', boxSizing: 'border-box' }}>
+                  {previewUrl ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewModalOpen(true)}
+                        title="Klik untuk melihat pratinjau foto penuh"
+                        style={{ flex: 1, minHeight: '240px', width: '100%', padding: '8px', border: '1px solid rgba(216,167,68,0.35)', borderRadius: '9px', backgroundColor: '#0d0d12', cursor: 'zoom-in', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
                       >
-                        <ZoomIn size={20} color="#fff" />
+                        <img src={previewUrl} alt="Pratinjau foto menu" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/images/productplaceholder.png'; }} style={{ display: 'block', width: '100%', height: '100%', maxHeight: '290px', objectFit: 'contain', borderRadius: '6px' }} />
+                      </button>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '7px' }}>
+                          <span style={{ fontSize: '10.5px', fontWeight: '700', letterSpacing: '0.4px', textTransform: 'uppercase', color: image ? '#4ade80' : '#e5c165', backgroundColor: image ? 'rgba(34,197,94,0.12)' : 'rgba(216,167,68,0.12)', border: image ? '1px solid rgba(34,197,94,0.25)' : '1px solid rgba(216,167,68,0.25)', padding: '3px 7px', borderRadius: '5px' }}>{image ? 'Foto Baru Dipilih' : 'Foto Saat Ini'}</span>
+                          {imageMeta?.size && <span style={{ fontSize: '11px', color: '#64748b' }}>{imageMeta.size}</span>}
+                        </div>
+                        <div title={image ? image.name : currentImage} style={{ fontSize: '12px', color: '#cbd5e1', marginBottom: '10px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{image ? image.name : currentImage}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '7px' }}>
+                          <button type="button" onClick={() => setPreviewModalOpen(true)} style={{ backgroundColor: 'rgba(216,167,68,0.15)', border: '1px solid rgba(216,167,68,0.35)', color: '#e5c165', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}><Eye size={13} /> Pratinjau</button>
+                          <label htmlFor="menu-image-input" style={{ backgroundColor: '#282a36', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', margin: 0 }}><Upload size={13} /> Ganti</label>
+                          {image && <button type="button" onClick={handleRemoveImage} style={{ backgroundColor: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#f87171', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}><Trash2 size={13} /> Hapus</button>}
+                        </div>
                       </div>
-                    </div>
-
-
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="d-flex align-items-center gap-2 mb-1">
-                        <span
-                          style={{
-                            fontSize: '10.5px',
-                            fontWeight: '700',
-                            letterSpacing: '0.5px',
-                            textTransform: 'uppercase',
-                            color: image ? '#4ade80' : '#e5c165',
-                            backgroundColor: image ? 'rgba(34, 197, 94, 0.12)' : 'rgba(216, 167, 68, 0.12)',
-                            border: image ? '1px solid rgba(34, 197, 94, 0.25)' : '1px solid rgba(216, 167, 68, 0.25)',
-                            padding: '2px 7px',
-                            borderRadius: '4px'
-                          }}
-                        >
-                          {image ? '✨ Foto Baru Dipilih' : 'Foto Saat Ini'}
-                        </span>
-                        {imageMeta?.size && (
-                          <span style={{ fontSize: '11px', color: '#64748b' }}>({imageMeta.size})</span>
-                        )}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '12.5px',
-                          color: '#e2e8f0',
-                          fontWeight: '500',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          marginBottom: '8px'
-                        }}
-                        title={image ? image.name : currentImage}
-                      >
-                        {image ? image.name : currentImage}
-                      </div>
-
-                      <div className="d-flex align-items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewModalOpen(true)}
-                          style={{
-                            backgroundColor: 'rgba(216, 167, 68, 0.15)',
-                            border: '1px solid rgba(216, 167, 68, 0.35)',
-                            color: '#e5c165',
-                            borderRadius: '6px',
-                            padding: '4px 9px',
-                            fontSize: '11.5px',
-                            fontWeight: '600',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Eye size={12} />
-                          Pratinjau
-                        </button>
-
-                        <label
-                          htmlFor="menu-image-input"
-                          style={{
-                            backgroundColor: '#282a36',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: '#cbd5e1',
-                            borderRadius: '6px',
-                            padding: '4px 9px',
-                            fontSize: '11.5px',
-                            fontWeight: '500',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            cursor: 'pointer',
-                            margin: 0
-                          }}
-                        >
-                          <Upload size={12} />
-                          Ganti
-                        </label>
-
-                        {image && (
-                          <button
-                            type="button"
-                            onClick={handleRemoveImage}
-                            style={{
-                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                              border: '1px solid rgba(239, 68, 68, 0.25)',
-                              color: '#f87171',
-                              borderRadius: '6px',
-                              padding: '4px 9px',
-                              fontSize: '11.5px',
-                              fontWeight: '500',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <Trash2 size={12} />
-                            Hapus
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <input
-                      id="menu-image-input"
-                      type="file"
-                      onChange={handleImageChange}
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                    />
-                  </div>
-                ) : (
-                  <label
-                    htmlFor="menu-image-input"
-                    style={{
-                      border: '1.5px dashed #334155',
-                      backgroundColor: '#1c1d27',
-                      borderRadius: '10px',
-                      padding: '16px 20px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      color: '#94a3b8',
-                      transition: 'all 0.2s ease',
-                      width: '100%',
-                      margin: 0
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = '#d8a744';
-                      e.currentTarget.style.backgroundColor = 'rgba(216, 167, 68, 0.04)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = '#334155';
-                      e.currentTarget.style.backgroundColor = '#1c1d27';
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(216, 167, 68, 0.12)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#d8a744'
-                      }}
+                    </>
+                  ) : (
+                    <label
+                      htmlFor="menu-image-input"
+                      style={{ flex: 1, minHeight: '300px', border: '1.5px dashed #3b4053', backgroundColor: '#181a24', borderRadius: '9px', padding: '18px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', color: '#94a3b8', margin: 0, textAlign: 'center' }}
                     >
-                      <Upload size={18} />
-                    </div>
-                    <div style={{ textAlign: 'center' }}>
-                      <span style={{ color: '#e5c165', fontWeight: '600', fontSize: '13px' }}>
-                        Pilih foto menu
-                      </span>
-                      <span style={{ color: '#64748b', fontSize: '11.5px', display: 'block', marginTop: '2px' }}>
-                        Mendukung format JPG, PNG, WEBP
-                      </span>
-                    </div>
-                    <input
-                      id="menu-image-input"
-                      type="file"
-                      onChange={handleImageChange}
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                    />
-                  </label>
-                )}
+                      <img src="/images/productplaceholder.png" alt="Placeholder menu" style={{ width: 'min(100%, 190px)', height: '145px', objectFit: 'contain', borderRadius: '8px', backgroundColor: '#f8fafc' }} />
+                      <span style={{ color: '#e5c165', fontWeight: '700', fontSize: '13px' }}>Pilih foto menu</span>
+                      <span style={{ color: '#64748b', fontSize: '11.5px', lineHeight: 1.5 }}>Klik untuk mengunggah foto<br />Mendukung JPG, PNG, WEBP</span>
+                    </label>
+                  )}
+                  <input id="menu-image-input" type="file" onChange={handleImageChange} accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} />
+                </div>
               </div>
             </div>
 
-            <div className="mb-4">
-              <label style={labelStyle}>Deskripsi</label>
-              <textarea
-                rows="3"
-                wrap="soft"
-                style={{
-                  ...inputStyle,
-                  resize: 'vertical',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                  overflowWrap: 'anywhere',
-                  overflowX: 'hidden',
-                  lineHeight: '1.5'
-                }}
-                placeholder="Tuliskan keterangan singkat tentang menu ini..."
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-              />
+            <div style={{ marginTop: '18px', padding: '16px 18px', backgroundColor: '#1c1d27', border: '1px solid #303344', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
+              <div style={{ minWidth: 0, flex: '1 1 260px' }}>
+                <div style={{ color: '#f1f5f9', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>Status Ketersediaan Menu</div>
+                <div style={{ color: '#8490a5', fontSize: '12px', lineHeight: 1.55 }}>Atur apakah menu diaktifkan secara manual. Menu tanpa komposisi atau dengan stok bahan yang tidak mencukupi tetap otomatis ditampilkan sebagai Tidak Tersedia.</div>
+              </div>
+              <button type="button" role="switch" aria-checked={isAvailable} aria-label="Status ketersediaan menu" onClick={() => setIsAvailable(value => !value)} style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '8px 12px', borderRadius: '999px', border: `1px solid ${isAvailable ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)'}`, backgroundColor: isAvailable ? 'rgba(34,197,94,0.10)' : 'rgba(239,68,68,0.10)', color: isAvailable ? '#4ade80' : '#f87171', cursor: 'pointer', flexShrink: 0 }}>
+                <span style={{ width: '38px', height: '22px', borderRadius: '999px', backgroundColor: isAvailable ? '#16834a' : '#424653', padding: '3px', display: 'flex', alignItems: 'center', justifyContent: isAvailable ? 'flex-end' : 'flex-start', transition: 'background-color 0.18s ease' }}>
+                  <span style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} />
+                </span>
+                <span style={{ minWidth: '94px', textAlign: 'left', fontSize: '12px', fontWeight: '700' }}>{isAvailable ? 'Tersedia' : 'Tidak Tersedia'}</span>
+              </button>
             </div>
-
-
-            {(() => {
-              const selectedCategory = categories.find(c => c.id === parseInt(categoryId));
-              const isBahanBaku = selectedCategory && selectedCategory.name.toLowerCase() === 'bahan baku';
-              if (!isBahanBaku) return null;
-              return (
-                <div
-                  style={{
-                    backgroundColor: '#1c1d27',
-                    border: '1px solid #3b301c',
-                    borderRadius: '10px',
-                    padding: '20px',
-                    marginBottom: '24px'
-                  }}
-                >
-                  <h6 style={{ color: '#d8a744', fontWeight: '700', fontSize: '13.5px', marginBottom: '14px' }}>
-                    ⚙️ Pengaturan Grosir & Retail
-                  </h6>
-                  <div className="row g-3">
-                    <div className="col-md-4">
-                      <label style={labelStyle}>Tipe Harga</label>
-                      <select style={inputStyle} value={priceType} onChange={e => setPriceType(e.target.value)}>
-                        <option value="retail" style={{ backgroundColor: '#1c1d27' }}>Retail (Eceran)</option>
-                        <option value="grosir" style={{ backgroundColor: '#1c1d27' }}>Grosir</option>
-                      </select>
-                    </div>
-                    {priceType === 'grosir' && (
-                      <>
-                        <div className="col-md-4">
-                          <label style={labelStyle}>
-                            Minimal Pembelian Grosir (pcs) <span style={{ color: '#ef4444' }}>*</span>
-                          </label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            placeholder="5"
-                            style={{
-                              ...inputStyle,
-                              ...(errors.grosirMinQty ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
-                            }}
-                            value={grosirMinQty}
-                            maxLength={18}
-                            onFocus={(e) => {
-                              if (e.target.value === '0') setGrosirMinQty('');
-                              else e.target.select();
-                            }}
-                            onChange={e => {
-                              let val = e.target.value.replace(/[^0-9]/g, '');
-                              if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
-                              setGrosirMinQty(val);
-                              if (errors.grosirMinQty) setErrors(prev => ({ ...prev, grosirMinQty: null }));
-                            }}
-                          />
-                          {errors.grosirMinQty && (
-                            <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <AlertCircle size={12} color="#ef4444" />
-                              <span>{errors.grosirMinQty}</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className="col-md-4">
-                          <label style={labelStyle}>
-                            Harga Grosir per Unit (Rp) <span style={{ color: '#ef4444' }}>*</span>
-                          </label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            placeholder="0"
-                            style={{
-                              ...inputStyle,
-                              ...(errors.grosirPricePerUnit ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
-                            }}
-                            value={grosirPricePerUnit}
-                            onFocus={(e) => {
-                              if (e.target.value === '0') setGrosirPricePerUnit('');
-                              else e.target.select();
-                            }}
-                            onChange={e => {
-                              let val = e.target.value.replace(/[^0-9]/g, '');
-                              if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
-                              setGrosirPricePerUnit(val);
-                              if (errors.grosirPricePerUnit) setErrors(prev => ({ ...prev, grosirPricePerUnit: null }));
-                            }}
-                            maxLength={16}
-                            aria-invalid={Boolean(errors.grosirPricePerUnit)}
-                          />
-                          {errors.grosirPricePerUnit && (
-                            <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <AlertCircle size={12} color="#ef4444" />
-                              <span>{errors.grosirPricePerUnit}</span>
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
 
             <div style={{ borderTop: '1px solid #232530', margin: '28px 0' }}></div>
 
@@ -893,23 +656,16 @@ const ProductForm = () => {
                   >
                     <div className="row g-2 align-items-center">
                       <div className="col-md-6">
-                        <select
-                          style={{
-                            ...inputStyle,
-                            ...(errors[`recipe_inv_${index}`] ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
-                          }}
+                        <DarkSelect
+                          ariaLabel={`Bahan baku resep ${index + 1}`}
                           value={recipe.inventory_id}
-                          onChange={e => handleRecipeChange(index, 'inventory_id', e.target.value)}
-                        >
-                          <option value="" style={{ backgroundColor: '#1c1d27', color: '#94a3b8' }}>
-                            -- Pilih Bahan Baku dari Inventori --
-                          </option>
-                          {inventories.map(inv => (
-                            <option key={inv.id} value={inv.id} style={{ backgroundColor: '#1c1d27', color: '#f1f5f9' }}>
-                              {inv.name} (Stok: {inv.stock_available} {inv.stock_unit})
-                            </option>
-                          ))}
-                        </select>
+                          onChange={value => handleRecipeChange(index, 'inventory_id', value)}
+                          placeholder="Pilih bahan baku dari inventori"
+                          invalid={Boolean(errors[`recipe_inv_${index}`])}
+                          style={inputStyle}
+                          menuMaxHeight={280}
+                          options={inventoryOptions}
+                        />
                       </div>
                       <div className="col-md-4">
                         <div style={{ display: 'flex', alignItems: 'stretch', width: '100%' }}>

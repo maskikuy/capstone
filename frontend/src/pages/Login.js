@@ -56,7 +56,7 @@ const Login = () => {
 
         <div className="text-center">
           <div className="login-brand-icon">
-            <img src="/images/billion-cafe-logo.svg" alt="Logo Billion Cafe" />
+            <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
           </div>
 
           <p className="login-eyebrow">WELCOME TO</p>
@@ -175,8 +175,8 @@ const Login = () => {
         }
 
         .login-brand-icon {
-          width: 64px;
-          height: 64px;
+          width: 78px;
+          height: 78px;
           margin: 0 auto 14px;
           display: flex;
           align-items: center;
@@ -193,7 +193,8 @@ const Login = () => {
           width: 100%;
           height: 100%;
           object-fit: contain;
-          padding: 5px;
+          padding: 0;
+          mix-blend-mode: screen;
         }
 
         .login-eyebrow {

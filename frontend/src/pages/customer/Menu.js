@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import api, { API_IMAGE_URL } from '../../utils/api';
+import api from '../../utils/api';
+import ProductImage from '../../components/ProductImage';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import MenuDropdown from './MenuDropdown';
 import { Coffee, Utensils, ShoppingBag, Check, X, Mail, HeartHandshake, Info, ArrowUpRight } from 'lucide-react';
@@ -19,16 +20,24 @@ const diningStylesCSS = `
   }
 
   .dining-modal-brand-icon {
-    width: 52px;
-    height: 52px;
+    width: 68px;
+    height: 68px;
     margin: 0 auto 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     border: 1px solid rgba(216,167,68,0.42);
-    border-radius: 50%;
-    color: #e3bd69;
-    background: radial-gradient(circle, rgba(216,167,68,0.17), rgba(216,167,68,0.04));
+    border-radius: 16px;
+    background: #090a0e;
+    overflow: hidden;
+  }
+
+  .dining-modal-brand-icon img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: screen;
   }
 
   .dining-eyebrow {
@@ -390,12 +399,37 @@ const Menu = () => {
     }
   };
 
+  const isProductAvailable = (product) => {
+    const value = product?.is_available;
+    if (value === undefined || value === null) return true;
+    return value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
+  };
+
+  const sortProductsByAvailability = (items) => [...items].sort((first, second) => {
+    const availabilityDifference = Number(isProductAvailable(second)) - Number(isProductAvailable(first));
+    if (availabilityDifference !== 0) return availabilityDifference;
+    return String(first.name || '').localeCompare(String(second.name || ''), 'id', { sensitivity: 'base' });
+  });
+
   const filteredProducts = activeCategory === 'all'
     ? products
-    : products.filter(p => p.category_id === parseInt(activeCategory));
+    : products.filter(product => String(product.category_id) === String(activeCategory));
+
+  const uncategorizedProducts = products.filter(product => !categories.some(category => String(category.id) === String(product.category_id)));
+
+  const categorySections = activeCategory === 'all'
+    ? categories.map(category => ({
+        id: category.id,
+        name: category.name,
+        products: sortProductsByAvailability(products.filter(product => String(product.category_id) === String(category.id)))
+      }))
+    : [];
+
+  const sortedFilteredProducts = sortProductsByAvailability(filteredProducts);
+
 
   const openProductModal = (product) => {
-    if (!product.is_available) return;
+    if (!isProductAvailable(product)) return;
 
     setSelectedProduct(product);
     setOrderQty(1);
@@ -489,6 +523,161 @@ const Menu = () => {
   const cartTotal = cart.reduce((sum, item) => sum + item.totalPrice, 0);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  const renderProductCard = (product) => {
+    const isAvailable = isProductAvailable(product);
+    const hasGrosir = product.price_type === 'grosir';
+
+    return (
+      <div
+        key={product.id}
+        className="col-6 col-md-4 col-lg-3"
+        onClick={() => isAvailable && openProductModal(product)}
+        style={{ cursor: isAvailable ? 'pointer' : 'default', minWidth: 0 }}
+      >
+        <div
+          className="h-100 d-flex flex-column justify-content-between transition-all"
+          style={{
+            background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.08), transparent 60%), #171821',
+            border: '1px solid rgba(216, 167, 68, 0.35)',
+            borderRadius: '20px',
+            overflow: 'hidden',
+            opacity: isAvailable ? 1 : 0.6,
+            padding: '12px',
+            minWidth: 0,
+            boxSizing: 'border-box',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45), 0 0 15px rgba(216, 167, 68, 0.04)'
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                height: '135px',
+                overflow: 'hidden',
+                position: 'relative',
+                borderRadius: '14px',
+                backgroundColor: '#12131a',
+                border: '1px solid rgba(216, 167, 68, 0.2)'
+              }}
+            >
+              <ProductImage
+                src={product.image_url}
+                className="w-100 h-100"
+                style={{ objectFit: 'cover', filter: !isAvailable ? 'grayscale(100%)' : 'none' }}
+                alt={product.name}
+              />
+              {!isAvailable && (
+                <div
+                  className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+                  style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}
+                >
+                  <span
+                    className="badge"
+                    style={{
+                      backgroundColor: '#ef4444',
+                      color: '#fff',
+                      fontSize: '0.8rem',
+                      padding: '6px 14px',
+                      borderRadius: '8px',
+                      letterSpacing: '0.5px',
+                      fontWeight: '700'
+                    }}
+                  >
+                    HABIS
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 px-1" style={{ minWidth: 0 }}>
+              <h2
+                className="mb-1 fw-bold"
+                style={{
+                  fontSize: '0.98rem',
+                  fontFamily: "Georgia, 'Times New Roman', serif",
+                  color: isAvailable ? '#ffffff' : '#94a3b8',
+                  textDecoration: !isAvailable ? 'line-through' : 'none',
+                  display: '-webkit-box',
+                  WebkitBoxOrient: 'vertical',
+                  WebkitLineClamp: 2,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'normal',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                  minWidth: 0,
+                  lineHeight: 1.35,
+                  minHeight: '2.7em'
+                }}
+                title={product.name}
+              >
+                {product.name}
+              </h2>
+
+              <div
+                style={{
+                  color: '#e5bd65',
+                  fontWeight: '700',
+                  fontSize: '1.05rem',
+                  fontFamily: "Georgia, 'Times New Roman', serif",
+                  marginBottom: hasGrosir ? '2px' : '4px',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                  lineHeight: 1.4
+                }}
+              >
+                Rp {parseInt(product.base_price, 10).toLocaleString('id-ID')}
+              </div>
+
+              {hasGrosir && (
+                <div
+                  style={{
+                    fontSize: '0.72rem',
+                    color: '#cbd5e1',
+                    fontWeight: '500',
+                    marginBottom: '6px',
+                    minWidth: 0,
+                    maxWidth: '100%',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-word',
+                    lineHeight: 1.45
+                  }}
+                >
+                  Grosir: Rp {parseInt(product.grosir_price_per_unit, 10).toLocaleString('id-ID')} (min {product.grosir_min_qty} pcs)
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="button"
+              className="w-100 border-0 fw-bold transition-all"
+              style={{
+                background: isAvailable ? 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)' : '#1c1d27',
+                color: isAvailable ? '#141414' : '#64748b',
+                padding: '9px 0',
+                borderRadius: '999px',
+                fontSize: '0.88rem',
+                fontWeight: '700',
+                cursor: isAvailable ? 'pointer' : 'not-allowed',
+                boxShadow: isAvailable ? '0 4px 12px rgba(216, 167, 68, 0.25)' : 'none'
+              }}
+              disabled={!isAvailable}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (isAvailable) openProductModal(product);
+              }}
+            >
+              {isAvailable ? 'Tambah' : 'Stok Habis'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   if (!diningMethod) {
     return (
       <div
@@ -519,7 +708,7 @@ const Menu = () => {
         >
           <div className="dining-modal-body" style={{ padding: '36px 28px 28px', textAlign: 'center' }}>
             <div className="dining-modal-brand-icon">
-              <Coffee size={28} strokeWidth={1.6} />
+              <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
             </div>
 
             <p className="dining-eyebrow">WELCOME TO</p>
@@ -631,53 +820,39 @@ const Menu = () => {
           boxShadow: '0 4px 16px rgba(0,0,0,0.4)'
         }}
       >
-        <div>
-          <h1 className="mb-0 fw-bold" style={{ color: '#ffffff', fontSize: '1.3rem', fontFamily: "Georgia, 'Times New Roman', serif", letterSpacing: '0.3px' }}>
-            Billion Cafe Menu
-          </h1>
+        <div style={{ minWidth: 0 }}>
+          <div className="d-flex align-items-center gap-2">
+            <img
+              src="/images/bilion-cafe-logo.png"
+              alt="Logo Billion Cafe"
+              style={{ width: '46px', height: '46px', objectFit: 'contain', flexShrink: 0, mixBlendMode: 'screen' }}
+            />
+            <h1 className="mb-0 fw-bold" style={{ color: '#ffffff', fontSize: '1.3rem', fontFamily: "Georgia, 'Times New Roman', serif", letterSpacing: '0.3px', minWidth: 0 }}>
+              Billion Cafe Menu
+            </h1>
+          </div>
 
-          <div className="d-flex align-items-center gap-2 mt-2">
-            <span
-              style={{
-                fontSize: '0.75rem',
-                fontWeight: '600',
-                backgroundColor: '#171821',
-                color: '#e5bd65',
-                border: '1px solid rgba(216, 167, 68, 0.45)',
-                borderRadius: '999px',
-                padding: '4px 12px',
-                display: 'inline-flex',
-                alignItems: 'center'
-              }}
-            >
+          <div className="customer-service-meta mt-2">
+            <span className="customer-table-badge">
               Meja {tableNumber}
             </span>
 
             {diningMethod && (
-              <button
-                type="button"
-                aria-label="Ubah pilihan layanan"
-                onClick={() => setShowDiningModal(true)}
-                style={{
-                  fontSize: '0.75rem',
-                  fontWeight: '700',
-                  backgroundColor: 'rgba(216, 167, 68, 0.14)',
-                  color: '#f2d28a',
-                  border: '1px solid rgba(216, 167, 68, 0.6)',
-                  borderRadius: '999px',
-                  padding: '6px 12px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  transition: 'background-color 0.15s ease, border-color 0.15s ease'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(216, 167, 68, 0.24)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(216, 167, 68, 0.14)'; }}
-              >
-                {diningMethod === 'dine-in' ? 'Makan di Sini' : 'Bawa Pulang'}
-                <i className="bi bi-pencil-square" aria-hidden="true" style={{ fontSize: '0.7rem', color: '#e5bd65' }}></i>
-              </button>
+              <>
+                <span className="customer-service-separator" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="customer-dining-method-button"
+                  aria-label={`Metode pelayanan saat ini ${diningMethod === 'dine-in' ? 'Makan di Sini' : 'Bawa Pulang'}. Tekan untuk memilih metode lain`}
+                  title="Pilih metode pelayanan"
+                  onClick={() => setShowDiningModal(true)}
+                >
+                  {diningMethod === 'dine-in' ? <Utensils size={15} strokeWidth={2.2} /> : <ShoppingBag size={15} strokeWidth={2.2} />}
+                  <span className="customer-dining-method-label">
+                    {diningMethod === 'dine-in' ? 'Makan di Sini' : 'Bawa Pulang'}
+                  </span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -756,172 +931,56 @@ const Menu = () => {
       </div>
 
 
-      <div className="container-fluid px-3 pt-3">
-        <div className="row g-3">
-          {filteredProducts.map(product => {
-            const isAvailable = product.is_available;
-            const hasGrosir = product.price_type === 'grosir';
-
-            return (
-              <div
-                key={product.id}
-                className="col-6 col-md-4 col-lg-3"
-                onClick={() => isAvailable && openProductModal(product)}
-                style={{ cursor: isAvailable ? 'pointer' : 'default' }}
-              >
-                <div
-                  className="h-100 d-flex flex-column justify-content-between transition-all"
-                  style={{
-                    background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.08), transparent 60%), #171821',
-                    border: '1px solid rgba(216, 167, 68, 0.35)',
-                    borderRadius: '20px',
-                    overflow: 'hidden',
-                    opacity: isAvailable ? 1 : 0.6,
-                    padding: '12px',
-                    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45), 0 0 15px rgba(216, 167, 68, 0.04)'
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        height: '135px',
-                        overflow: 'hidden',
-                        position: 'relative',
-                        borderRadius: '14px',
-                        backgroundColor: '#12131a',
-                        border: '1px solid rgba(216, 167, 68, 0.2)'
-                      }}
-                    >
-                      {product.image_url ? (
-                        <img
-                          src={`${API_IMAGE_URL}/${product.image_url}`}
-                          className="w-100 h-100"
-                          style={{
-                            objectFit: 'cover',
-                            filter: !isAvailable ? 'grayscale(100%)' : 'none'
-                          }}
-                          alt={product.name}
-                        />
-                      ) : (
-                        <div
-                          className="d-flex flex-column align-items-center justify-content-center h-100"
-                          style={{ color: '#64748b', gap: '7px', background: 'linear-gradient(145deg, #191b25, #101116)' }}
-                        >
-                          <Coffee size={34} strokeWidth={1.4} color="#c9973b" />
-                          <span style={{ fontSize: '0.72rem', fontWeight: '600' }}>Foto belum tersedia</span>
-                        </div>
-                      )}
-
-                      {!isAvailable && (
-                        <div
-                          className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-                          style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}
-                        >
-                          <span
-                            className="badge"
-                            style={{
-                              backgroundColor: '#ef4444',
-                              color: '#fff',
-                              fontSize: '0.8rem',
-                              padding: '6px 14px',
-                              borderRadius: '8px',
-                              letterSpacing: '0.5px',
-                              fontWeight: '700'
-                            }}
-                          >
-                            HABIS
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-2 px-1">
-                      <h2
-                        className="mb-1 fw-bold"
-                        style={{
-                          fontSize: '0.98rem',
-                          fontFamily: "Georgia, 'Times New Roman', serif",
-                          color: isAvailable ? '#ffffff' : '#94a3b8',
-                          textDecoration: !isAvailable ? 'line-through' : 'none',
-                          display: '-webkit-box',
-                          WebkitBoxOrient: 'vertical',
-                          WebkitLineClamp: 2,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'normal',
-                          overflowWrap: 'anywhere',
-                          wordBreak: 'break-word',
-                          minWidth: 0,
-                          lineHeight: 1.35,
-                          minHeight: '2.7em'
-                        }}
-                        title={product.name}
-                      >
-                        {product.name}
-                      </h2>
-
-                      <div
-                        style={{
-                          color: '#e5bd65',
-                          fontWeight: '700',
-                          fontSize: '1.05rem',
-                          fontFamily: "Georgia, 'Times New Roman', serif",
-                          marginBottom: hasGrosir ? '2px' : '4px',
-                          minWidth: 0,
-                          maxWidth: '100%',
-                          overflowWrap: 'anywhere',
-                          wordBreak: 'break-word',
-                          lineHeight: 1.4
-                        }}
-                      >
-                        Rp {parseInt(product.base_price, 10).toLocaleString('id-ID')}
-                      </div>
-
-                      {hasGrosir && (
-                        <div
-                          style={{
-                            fontSize: '0.72rem',
-                            color: '#cbd5e1',
-                            fontWeight: '500',
-                            marginBottom: '6px',
-                            minWidth: 0,
-                            maxWidth: '100%',
-                            overflowWrap: 'anywhere',
-                            wordBreak: 'break-word',
-                            lineHeight: 1.45
-                          }}
-                        >
-                          Grosir: Rp {parseInt(product.grosir_price_per_unit, 10).toLocaleString('id-ID')} (min {product.grosir_min_qty} pcs)
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      className="w-100 border-0 fw-bold transition-all"
-                      style={{
-                        background: isAvailable
-                          ? 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)'
-                          : '#1c1d27',
-                        color: isAvailable ? '#141414' : '#64748b',
-                        padding: '9px 0',
-                        borderRadius: '999px',
-                        fontSize: '0.88rem',
-                        fontWeight: '700',
-                        cursor: isAvailable ? 'pointer' : 'not-allowed',
-                        boxShadow: isAvailable ? '0 4px 12px rgba(216, 167, 68, 0.25)' : 'none'
-                      }}
-                      disabled={!isAvailable}
-                    >
-                      {isAvailable ? 'Tambah' : 'Stok Habis'}
-                    </button>
-                  </div>
+      <div className="container-fluid px-3 pt-3 customer-menu-content">
+        {activeCategory === 'all' ? (
+          <>
+            {categorySections.map(section => (
+              <section className="customer-menu-category-section" key={section.id}>
+                <div className="customer-menu-category-heading">
+                  <span>{section.name}</span>
+                  <span className="customer-menu-category-line" />
                 </div>
+                {section.products.length > 0 ? (
+                  <div className="row g-3">
+                    {section.products.map(renderProductCard)}
+                  </div>
+                ) : (
+                  <div className="customer-menu-empty-category">
+                    Produk untuk kategori ini belum tersedia.
+                  </div>
+                )}
+              </section>
+            ))}
+
+            {uncategorizedProducts.length > 0 && (
+              <section className="customer-menu-category-section">
+                <div className="customer-menu-category-heading">
+                  <span>Lainnya</span>
+                  <span className="customer-menu-category-line" />
+                </div>
+                <div className="row g-3">
+                  {sortProductsByAvailability(uncategorizedProducts).map(renderProductCard)}
+                </div>
+              </section>
+            )}
+
+            {categorySections.length === 0 && uncategorizedProducts.length === 0 && (
+              <div className="customer-menu-empty-category">
+                Produk untuk kategori ini belum tersedia.
               </div>
-            );
-          })}
-        </div>
+            )}
+          </>
+        ) : (
+          sortedFilteredProducts.length > 0 ? (
+            <div className="row g-3">
+              {sortedFilteredProducts.map(renderProductCard)}
+            </div>
+          ) : (
+            <div className="customer-menu-empty-category">
+              Produk untuk kategori ini belum tersedia.
+            </div>
+          )
+        )}
       </div>
 
 
@@ -959,27 +1018,46 @@ const Menu = () => {
 
       {selectedProduct && (
         <div
-          className="modal show d-block"
+          className="modal show d-block customer-product-modal-overlay"
           style={{
+            position: 'fixed',
+            inset: 0,
             backgroundColor: 'rgba(0,0,0,0.85)',
             zIndex: 1050,
-            backdropFilter: 'blur(8px)'
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+            overflowY: 'auto',
+            padding: '12px 0',
+            boxSizing: 'border-box'
           }}
         >
-          <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable" style={{ maxWidth: '440px' }}>
+          <div
+            className="modal-dialog customer-product-modal-dialog"
+            style={{
+              maxWidth: '440px',
+              width: 'calc(100% - 24px)',
+              margin: 'auto'
+            }}
+          >
             <div
-              className="modal-content border-0"
+              className="modal-content border-0 customer-product-modal-content"
               style={{
                 background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.12), transparent 55%), #171821',
                 border: '1px solid rgba(216, 167, 68, 0.48)',
                 borderRadius: '24px',
                 color: '#f1f5f9',
                 overflow: 'hidden',
+                height: 'auto',
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
                 boxShadow: '0 25px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(216, 167, 68, 0.08)'
               }}
             >
-              <div className="modal-header border-0 pb-0 pt-4 px-4 d-flex justify-content-between align-items-center">
-                <h2 className="modal-title fw-bold" style={{ color: '#ffffff', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif", minWidth: 0, flex: 1, overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal', paddingRight: '12px' }}>
+              <div className="modal-header customer-product-modal-header border-0 pb-0 pt-4 px-4 d-flex justify-content-between align-items-start">
+                <h2 className="modal-title customer-product-modal-title fw-bold" style={{ color: '#ffffff', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif", minWidth: 0, flex: 1, overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal', paddingRight: '12px' }}>
                   {selectedProduct.name}
                 </h2>
 
@@ -990,28 +1068,28 @@ const Menu = () => {
                 />
               </div>
 
-              <div className="modal-body px-4 pt-3 pb-2">
-                {selectedProduct.image_url && (
-                  <img
-                    src={`${API_IMAGE_URL}/${selectedProduct.image_url}`}
-                    className="w-100 rounded mb-3"
-                    style={{ maxHeight: '200px', objectFit: 'cover', borderRadius: '16px', border: '1px solid rgba(216, 167, 68, 0.25)' }}
-                    alt="detail"
-                  />
-                )}
+              <div className="modal-body customer-product-modal-body px-4 pt-3 pb-2">
+                <ProductImage
+                  src={selectedProduct.image_url}
+                  className="w-100 rounded mb-3 customer-product-detail-image"
+                  style={{ height: '150px', maxHeight: '150px', objectFit: 'cover', objectPosition: 'center', borderRadius: '16px', border: '1px solid rgba(216, 167, 68, 0.25)' }}
+                  alt={selectedProduct.name}
+                />
 
                 {selectedProduct.description && (
-                  <p style={{
-                    color: '#cbd5e1',
-                    fontSize: '0.88rem',
-                    lineHeight: '1.6',
-                    marginBottom: '16px',
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                    overflowWrap: 'anywhere'
-                  }}>
-                    {selectedProduct.description}
-                  </p>
+                  <div className="customer-product-description">
+                    <p style={{
+                      color: '#cbd5e1',
+                      fontSize: '0.88rem',
+                      lineHeight: '1.6',
+                      margin: 0,
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      overflowWrap: 'anywhere'
+                    }}>
+                      {selectedProduct.description}
+                    </p>
+                  </div>
                 )}
 
                 {selectedProduct.price_type === 'grosir' && (
@@ -1184,7 +1262,7 @@ const Menu = () => {
                 </div>
               </div>
 
-              <div className="modal-footer border-0 p-4 pt-2">
+              <div className="modal-footer customer-product-modal-footer border-0 p-4 pt-2">
                 <button
                   type="button"
                   className="w-100 border-0 fw-bold py-3 transition-all"
@@ -1245,7 +1323,7 @@ const Menu = () => {
               <div className="modal-body dining-modal-body">
 
                 <div className="dining-modal-brand-icon">
-                  <Coffee size={25} strokeWidth={1.6} />
+                  <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
                 </div>
 
                 <p className="dining-eyebrow">WELCOME TO</p>
@@ -1370,7 +1448,7 @@ const Menu = () => {
             <header className="about-modal-header">
               <div className="about-modal-header-title">
                 <span className="about-modal-header-icon">
-                  <Coffee size={18} />
+                  <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
                 </span>
 
                 <div>
@@ -1543,7 +1621,7 @@ const Menu = () => {
           </div>
 
           <style>{`
-            /* OVERLAY: background tetap terlihat samar dan blur */
+            
             .about-modal-overlay {
               position: fixed;
               inset: 0;
@@ -1558,7 +1636,7 @@ const Menu = () => {
               -webkit-backdrop-filter: blur(8px);
             }
 
-            /* POPUP: ukuran lebih kecil dan benar-benar mengambang */
+            
             .about-modal-dialog {
               display: flex;
               flex-direction: column;
@@ -1614,10 +1692,18 @@ const Menu = () => {
               display: flex;
               align-items: center;
               justify-content: center;
-              color: #e3bd69;
               border: 1px solid rgba(216,167,68,0.35);
               border-radius: 11px;
-              background: rgba(216,167,68,0.09);
+              background: #090a0e;
+              overflow: hidden;
+            }
+
+            .about-modal-header-icon img {
+              width: 100%;
+              height: 100%;
+              display: block;
+              object-fit: contain;
+              mix-blend-mode: screen;
             }
 
             .about-modal-header h5 {
@@ -2203,6 +2289,138 @@ const Menu = () => {
       )}
 
       <style>{`
+        .customer-menu-content {
+          min-width: 0;
+          max-width: 100%;
+          overflow-x: clip;
+        }
+
+        .customer-menu-category-section {
+          margin: 0 0 26px;
+          min-width: 0;
+        }
+
+        .customer-menu-category-heading {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin: 4px 0 14px;
+          color: #e5bd65;
+          font-family: Georgia, 'Times New Roman', serif;
+          font-size: 1.05rem;
+          font-weight: 700;
+          letter-spacing: 0.2px;
+          text-transform: capitalize;
+        }
+
+        .customer-menu-category-line {
+          height: 1px;
+          flex: 1;
+          min-width: 12px;
+          background: linear-gradient(90deg, rgba(216, 167, 68, 0.55), transparent);
+        }
+
+        .customer-menu-empty-category {
+          width: 100%;
+          min-width: 0;
+          padding: 18px 16px;
+          border: 1px dashed rgba(216, 167, 68, 0.28);
+          border-radius: 14px;
+          background: rgba(23, 24, 33, 0.72);
+          color: #94a3b8;
+          font-size: 0.86rem;
+          line-height: 1.5;
+          text-align: center;
+          overflow-wrap: anywhere;
+        }
+
+
+        .customer-service-meta {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 9px;
+          min-width: 0;
+        }
+
+        .customer-table-badge {
+          min-height: 32px;
+          padding: 6px 11px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid #343746;
+          border-radius: 8px;
+          background: #22242f;
+          color: #b8bfce;
+          font-size: 0.74rem;
+          font-weight: 600;
+          line-height: 1.2;
+          white-space: nowrap;
+          flex: 0 0 auto;
+        }
+
+        .customer-service-separator {
+          width: 1px;
+          height: 24px;
+          margin: 0 2px;
+          flex: 0 0 1px;
+          background: linear-gradient(180deg, transparent, rgba(216, 167, 68, 0.8), transparent);
+        }
+
+        .customer-dining-method-button {
+          min-height: 36px;
+          max-width: 100%;
+          padding: 7px 11px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          border: 1px solid #e7bd62;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #e8c36f 0%, #d8a744 100%);
+          color: #191711;
+          font-size: 0.76rem;
+          font-weight: 800;
+          line-height: 1.2;
+          cursor: pointer;
+          box-shadow: 0 3px 10px rgba(216, 167, 68, 0.2);
+          transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+        }
+
+        .customer-dining-method-button:hover {
+          background: linear-gradient(135deg, #f0d184 0%, #e2b34f 100%);
+          box-shadow: 0 5px 14px rgba(216, 167, 68, 0.3);
+          transform: translateY(-1px);
+        }
+
+        .customer-dining-method-button:focus-visible {
+          outline: 3px solid rgba(232, 195, 111, 0.45);
+          outline-offset: 3px;
+        }
+
+        .customer-dining-method-button:active {
+          transform: translateY(0);
+          box-shadow: 0 2px 6px rgba(216, 167, 68, 0.2);
+        }
+
+        .customer-dining-method-label {
+          white-space: nowrap;
+        }
+
+        @media (max-width: 360px) {
+          .customer-service-meta {
+            gap: 7px;
+          }
+
+          .customer-dining-method-button {
+            padding: 7px 9px;
+            gap: 5px;
+            font-size: 0.72rem;
+          }
+
+        }
+
         .status-top-divider {
           display: flex;
           align-items: center;
@@ -2228,6 +2446,83 @@ const Menu = () => {
           border-radius: 50%;
           background: #e5bd65;
           box-shadow: 0 0 10px rgba(229, 189, 101, 0.65);
+        }
+
+        .customer-product-modal-dialog {
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+        }
+
+        .customer-product-modal-content {
+          display: flex;
+          flex-direction: column;
+          height: auto;
+          min-height: 0;
+        }
+
+        .customer-product-modal-header {
+          flex: 0 0 auto;
+          gap: 12px;
+        }
+
+        .customer-product-modal-title {
+          max-height: none;
+          overflow: visible;
+          line-height: 1.35;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+
+        .customer-product-modal-body {
+          flex: 0 0 auto;
+          min-height: 0;
+          overflow: visible;
+        }
+
+        .customer-product-description {
+          display: block;
+          max-height: none;
+          margin: 0 0 16px;
+          padding: 9px 11px;
+          overflow: visible;
+          border: 1px solid rgba(216, 167, 68, 0.18);
+          border-radius: 11px;
+          background: rgba(12, 13, 18, 0.48);
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+
+        .customer-product-modal-footer {
+          flex: 0 0 auto;
+          position: relative;
+          z-index: 2;
+          margin-top: 0;
+          background: #171821;
+          padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+
+        @media (max-width: 480px) {
+          .customer-product-modal-dialog {
+            width: calc(100% - 16px) !important;
+          }
+
+          .customer-product-modal-header {
+            padding: 16px 18px 0 !important;
+          }
+
+          .customer-product-modal-body {
+            padding: 12px 18px 8px !important;
+          }
+
+          .customer-product-modal-footer {
+            padding: 10px 18px max(14px, env(safe-area-inset-bottom)) !important;
+          }
+
+          .customer-product-detail-image {
+            height: 138px !important;
+          }
         }
       `}</style>
 

@@ -132,7 +132,7 @@ const Welcome = () => {
 
           <a href="#home" className="welcome-brand" onClick={handleBackToTop}>
             <span className="welcome-brand-icon">
-              <img src="/images/billion-cafe-logo.svg" alt="Logo Billion Cafe" />
+              <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
             </span>
 
             <span className="welcome-brand-name">
@@ -816,7 +816,7 @@ const Welcome = () => {
           <div className="welcome-footer-main">
             <a href="#home" className="welcome-brand" onClick={handleBackToTop}>
               <span className="welcome-brand-icon">
-                <img src="/images/billion-cafe-logo.svg" alt="Logo Billion Cafe" />
+                <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
               </span>
 
               <span className="welcome-brand-name">

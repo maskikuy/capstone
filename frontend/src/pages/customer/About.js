@@ -18,7 +18,7 @@ const About = () => {
       paddingBottom: '40px'
     }}>
 
-      {/* Header */}
+      
       <header
         className="sticky-top d-flex align-items-center gap-3 p-3"
         style={{
@@ -62,6 +62,12 @@ const About = () => {
           </svg>
         </button>
 
+        <img
+          src="/images/bilion-cafe-logo.png"
+          alt="Logo Billion Cafe"
+          style={{ width: '42px', height: '42px', objectFit: 'contain', flexShrink: 0, mixBlendMode: 'screen' }}
+        />
+
         <h5 className="mb-0 fw-bold" style={{
           color: '#f1f5f9',
           fontSize: '1.1rem'
@@ -72,7 +78,7 @@ const About = () => {
 
       <main className="container py-4" style={{ maxWidth: '850px' }}>
 
-        {/* Identitas Universitas */}
+        
         <section
           className="text-center p-4 p-md-5 mb-4"
           style={{
@@ -147,7 +153,7 @@ const About = () => {
           </p>
         </section>
 
-        {/* Foto Bersama Tim */}
+        
         <section className="mb-4">
 
           <div className="text-center mb-4">
@@ -198,7 +204,7 @@ const About = () => {
 
         </section>
 
-        {/* Hubungi Tim Kami */}
+        
         <section
           className="p-4 mb-4 text-center"
           style={{
@@ -236,7 +242,7 @@ const About = () => {
           </a>
         </section>
 
-        {/* Ucapan Terima Kasih */}
+        
         <section
           className="p-4 p-md-5 text-center"
           style={{
@@ -247,7 +253,7 @@ const About = () => {
           }}
         >
 
-          {/* Ilustrasi Tangan dan Hati */}
+          
           <div style={{
             width: '66px',
             height: '66px',
@@ -356,7 +362,7 @@ const About = () => {
 
         </section>
 
-        {/* Footer */}
+        
         <footer className="text-center mt-4">
           <p className="mb-1" style={{
             color: '#64748b',

@@ -4,57 +4,52 @@ import baseLogger from '../utils/logger.js';
 
 const logger = baseLogger.child({ context: 'ProductController' });
 
+const formatProductAvailability = (product) => {
+    if (!product) return product;
+    const { effective_is_available, ...data } = product;
+    return {
+        ...data,
+        manual_is_available: Number(data.is_available) === 1 ? 1 : 0,
+        is_available: Number(effective_is_available) === 1 ? 1 : 0
+    };
+};
+
 export const getAllProducts = async (req, res) => {
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         const products = await productsModel.getAllProducts(conn);
-        logger.debug('Fetching all products');
-        res.status(200).json(products);
+        res.status(200).json(products.map(formatProductAvailability));
     } catch (error) {
         logger.error(`Error fetching all products: ${error.message}`);
         res.status(500).json({ error: 'Internal Server Error' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
 export const getProductById = async (req, res) => {
     const productId = req.params.id;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         const product = await productsModel.getProductById(conn, productId);
-        if (!product) {
-            logger.warn(`Product not found with ID: ${productId}`);
-            return res.status(404).json({ error: 'Product Not Found' });
-        }
-        logger.debug(`Product fetched with ID: ${productId}`);
-        res.status(200).json(product);
+        if (!product) return res.status(404).json({ error: 'Product Not Found' });
+        res.status(200).json(formatProductAvailability(product));
     } catch (error) {
         logger.error(`Error fetching product by ID ${productId}: ${error.message}`);
         res.status(500).json({ error: 'Internal Server Error' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
 export const createProduct = async (req, res) => {
     const productData = req.body;
-    console.log(JSON.stringify(productData));
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
-        if (req.file) {
-            productData.image_url = req.file.filename;
-            logger.debug('Product image file processed');
-        }
+        if (req.file) productData.image_url = req.file.filename;
         const productId = await productsModel.createProduct(conn, productData);
         await conn.commit();
-        logger.debug(`Product created with ID: ${productId}`);
         res.status(201).json({ id: productId });
     } catch (error) {
         await conn.rollback();
@@ -62,7 +57,6 @@ export const createProduct = async (req, res) => {
         res.status(500).json({ error: 'Internal Server Error' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
@@ -70,21 +64,15 @@ export const updateProduct = async (req, res) => {
     const productId = req.params.id;
     const productData = req.body;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
-        if (req.file) {
-            productData.image_url = req.file.filename;
-            logger.debug('Product image file processed for update');
-        }
+        if (req.file) productData.image_url = req.file.filename;
         const updated = await productsModel.updateProduct(conn, productId, productData);
         if (!updated) {
-            logger.warn(`Product not found for update with ID: ${productId}`);
             await conn.rollback();
             return res.status(404).json({ error: 'Product Not Found' });
         }
         await conn.commit();
-        logger.debug(`Product updated with ID: ${productId}`);
         res.status(200).json({ message: 'Product Updated Successfully' });
     } catch (error) {
         await conn.rollback();
@@ -92,24 +80,20 @@ export const updateProduct = async (req, res) => {
         res.status(500).json({ error: 'Internal Server Error' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
 export const deleteProduct = async (req, res) => {
     const productId = req.params.id;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
         const deleted = await productsModel.deleteProduct(conn, productId);
         if (!deleted) {
-            logger.warn(`Product not found for deletion with ID: ${productId}`);
             await conn.rollback();
             return res.status(404).json({ error: 'Product Not Found' });
         }
         await conn.commit();
-        logger.debug(`Product deleted with ID: ${productId}`);
         res.status(200).json({ message: 'Product Deleted Successfully' });
     } catch (error) {
         await conn.rollback();
@@ -117,7 +101,6 @@ export const deleteProduct = async (req, res) => {
         res.status(500).json({ error: 'Internal Server Error' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };
 
@@ -125,37 +108,48 @@ export const updateProductAvailability = async (req, res) => {
     const productId = req.params.id;
     const { is_available } = req.body;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
-        const wantsAvailable = is_available === true || is_available === 1 || is_available === '1' || is_available === 'true';
-        if (wantsAvailable) {
-            const [[product]] = await conn.execute(
-                `SELECT p.id, c.name AS category_name
-                 FROM products p
-                 LEFT JOIN categories c ON c.id = p.category_id
-                 WHERE p.id = ?`,
-                [productId]
-            );
-            if (product && String(product.category_name || '').trim().toLowerCase() !== 'bahan baku') {
-                const [[recipeSummary]] = await conn.execute(
-                    'SELECT COUNT(*) AS total FROM product_recipes WHERE product_id = ? AND inventory_id IS NOT NULL AND quantity_required > 0',
-                    [productId]
-                );
-                if (Number(recipeSummary?.total || 0) === 0) {
-                    await conn.rollback();
-                    return res.status(400).json({ error: 'Menu harus memiliki minimal satu komposisi bahan baku dengan jumlah lebih dari 0 sebelum dapat tersedia.' });
-                }
-            }
-        }
-        const updated = await productsModel.updateProductAvailability(conn, productId, is_available);
-        if (!updated) {
-            logger.warn(`Product not found for availability update with ID: ${productId}`);
+        const [[product]] = await conn.execute('SELECT id FROM products WHERE id = ?', [productId]);
+        if (!product) {
             await conn.rollback();
             return res.status(404).json({ error: 'Product Not Found' });
         }
+
+        const wantsAvailable = is_available === true || is_available === 1 || is_available === '1' || is_available === 'true';
+        if (wantsAvailable) {
+            const [[recipeSummary]] = await conn.execute(
+                `SELECT COUNT(*) AS total,
+                        SUM(CASE
+                            WHEN requirements.inventory_id IS NULL
+                              OR requirements.required_quantity <= 0
+                              OR i.id IS NULL
+                              OR COALESCE(i.is_available, 0) <> 1
+                              OR COALESCE(i.stock_available, 0) < requirements.required_quantity
+                            THEN 1 ELSE 0
+                        END) AS unavailable
+                 FROM (
+                    SELECT inventory_id, SUM(quantity_required) AS required_quantity
+                    FROM product_recipes
+                    WHERE product_id = ?
+                    GROUP BY inventory_id
+                 ) requirements
+                 LEFT JOIN inventories i ON i.id = requirements.inventory_id`,
+                [productId]
+            );
+
+            if (Number(recipeSummary?.total || 0) === 0) {
+                await conn.rollback();
+                return res.status(400).json({ error: 'Menu belum bisa tersedia karena belum memiliki komposisi bahan baku.' });
+            }
+            if (Number(recipeSummary?.unavailable || 0) > 0) {
+                await conn.rollback();
+                return res.status(400).json({ error: 'Menu belum bisa tersedia karena ada bahan baku yang tidak aktif atau stoknya belum mencukupi.' });
+            }
+        }
+
+        await productsModel.updateProductAvailability(conn, productId, wantsAvailable ? 1 : 0);
         await conn.commit();
-        logger.debug(`Product availability updated with ID: ${productId}`);
         res.status(200).json({ message: 'Product Availability Updated Successfully' });
     } catch (error) {
         await conn.rollback();
@@ -163,6 +157,5 @@ export const updateProductAvailability = async (req, res) => {
         res.status(500).json({ error: 'Internal Server Error' });
     } finally {
         if (conn) conn.release();
-        logger.debug('Database connection released');
     }
 };

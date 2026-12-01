@@ -13,11 +13,7 @@ import {
   FlaskConical,
   ShoppingBag,
   Boxes,
-  Tag,
   Package,
-  CheckCircle2,
-  XCircle,
-  Layers,
   AlertTriangle
 } from 'lucide-react';
 
@@ -161,6 +157,16 @@ const Inventory = () => {
     return matchTab && matchSearch;
   });
 
+  const stockPriority = item => {
+    const stock = Number(item.stock_available || 0);
+    const threshold = Number(item.low_stock_threshold || 0);
+    if (stock <= 0) return 0;
+    if (stock <= threshold) return 1;
+    return 2;
+  };
+
+  filteredItems.sort((a, b) => stockPriority(a) - stockPriority(b));
+
   return (
     <div
       style={{
@@ -251,11 +257,7 @@ const Inventory = () => {
                     Peringatan Stok Rendah ({lowStockItems.length} Item Membutuhkan Perhatian)
                   </div>
                   <div style={{ fontSize: '12.5px', color: '#f87171' }}>
-                    Stok item berikut berada pada atau di bawah ambang batas minimum:{' '}
-                    <strong style={{ color: '#fff' }}>
-                      {lowStockItems.slice(0, 3).map(i => i.name).join(', ')}
-                      {lowStockItems.length > 3 ? `, dan ${lowStockItems.length - 3} item lainnya` : ''}
-                    </strong>. Harap segera lakukan restock!
+                    Harap segera lakukan restock!
                   </div>
                 </div>
               </div>
@@ -478,7 +480,7 @@ const Inventory = () => {
                       Status
                     </th>
 
-                    <th style={thStyle({ width: '175px', textAlign: 'center' })}>
+                    <th style={thStyle({ width: '120px', textAlign: 'center' })}>
                       Aksi
                     </th>
                   </tr>
@@ -582,33 +584,7 @@ const Inventory = () => {
                               whiteSpace: 'normal'
                             })}
                           >
-                            <div className="d-flex align-items-center gap-2" style={{ flexWrap: 'wrap' }}>
-                              <Package
-                                size={15}
-                                color="#d8a744"
-                                style={{ flexShrink: 0 }}
-                              />
-
-                              <span style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{it.name}</span>
-
-                              {(itemType === 'retail' || itemType === 'grosir') && (
-                                <span
-                                  title="Otomatis terdaftar di Menu Penjualan"
-                                  style={{
-                                    fontSize: '10px',
-                                    backgroundColor: 'rgba(216,167,68,0.15)',
-                                    color: '#e5a83b',
-                                    border: '1px solid rgba(216,167,68,0.3)',
-                                    borderRadius: '4px',
-                                    padding: '2px 6px',
-                                    fontWeight: '600',
-                                    whiteSpace: 'nowrap'
-                                  }}
-                                >
-                                  Di Penjualan
-                                </span>
-                              )}
-                            </div>
+                            <span style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{it.name}</span>
                           </td>
 
                           
@@ -618,14 +594,7 @@ const Inventory = () => {
                               fontSize: '13px'
                             })}
                           >
-                            <div className="d-flex align-items-center gap-2">
-                              <Tag
-                                size={13}
-                                color="#64748b"
-                                style={{ flexShrink: 0 }}
-                              />
-                              {categoryName}
-                            </div>
+                            <span style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{categoryName}</span>
                           </td>
 
                           
@@ -679,49 +648,17 @@ const Inventory = () => {
                             })}
                           >
                             <div className="d-flex flex-column gap-1">
-                              <div className="d-flex align-items-center gap-2">
-                                <Layers
-                                  size={14}
-                                  color={isLowStock ? (isOutOfStock ? '#ef4444' : '#f59e0b') : '#64748b'}
-                                  style={{ flexShrink: 0 }}
-                                />
-                                <span
-                                  style={{
-                                    fontWeight: isLowStock ? '700' : '500',
-                                    color: isOutOfStock ? '#f87171' : isLowStock ? '#fbbf24' : '#f1f5f9'
-                                  }}
-                                >
-                                  {it.stock_unit === 'gram'
-                                    ? `${Math.round(stock)} gram`
-                                    : `${parseInt(stock, 10)} pcs`
-                                  }
-                                </span>
-                              </div>
-                              <div style={{ fontSize: '11px', color: '#64748b', paddingLeft: '22px' }}>
+                              <span
+                                style={{
+                                  fontWeight: '700',
+                                  color: isOutOfStock ? '#f87171' : isLowStock ? '#fbbf24' : '#f1f5f9'
+                                }}
+                              >
+                                Stok: {it.stock_unit === 'gram' ? `${Math.round(stock)} gram` : `${parseInt(stock, 10)} pcs`}
+                              </span>
+                              <span style={{ fontSize: '11px', color: '#64748b' }}>
                                 Ambang: {it.stock_unit === 'gram' ? `${Math.round(threshold)} gram` : `${parseInt(threshold, 10)} pcs`}
-                              </div>
-                              {isLowStock && (
-                                <div style={{ paddingLeft: '22px' }}>
-                                  <span
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                      fontSize: '10.5px',
-                                      fontWeight: '600',
-                                      color: isOutOfStock ? '#f87171' : '#fbbf24',
-                                      backgroundColor: isOutOfStock ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                                      border: `1px solid ${isOutOfStock ? 'rgba(239, 68, 68, 0.3)' : 'rgba(245, 158, 11, 0.35)'}`,
-                                      borderRadius: '4px',
-                                      padding: '2px 6px',
-                                      whiteSpace: 'nowrap'
-                                    }}
-                                  >
-                                    <AlertTriangle size={10} />
-                                    {isOutOfStock ? 'Stok Habis!' : 'Stok Rendah!'}
-                                  </span>
-                                </div>
-                              )}
+                              </span>
                             </div>
                           </td>
 
@@ -731,64 +668,22 @@ const Inventory = () => {
                               textAlign: 'center'
                             })}
                           >
-                            {isOutOfStock ? (
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '5px',
-                                  padding: '5px 10px',
-                                  borderRadius: '9999px',
-                                  fontSize: '11px',
-                                  fontWeight: '600',
-                                  backgroundColor: 'rgba(239,68,68,0.12)',
-                                  color: '#f87171',
-                                  border: '1px solid rgba(239,68,68,0.3)'
-                                }}
-                              >
-                                <XCircle size={12} />
-                                Habis
-                              </span>
-                            ) : isLowStock ? (
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '5px',
-                                  padding: '5px 10px',
-                                  borderRadius: '9999px',
-                                  fontSize: '11px',
-                                  fontWeight: '600',
-                                  backgroundColor: 'rgba(245,158,11,0.15)',
-                                  color: '#fbbf24',
-                                  border: '1px solid rgba(245,158,11,0.35)'
-                                }}
-                              >
-                                <AlertTriangle size={12} />
-                                Menipis
-                              </span>
-                            ) : (
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  gap: '5px',
-                                  padding: '5px 10px',
-                                  borderRadius: '9999px',
-                                  fontSize: '11px',
-                                  fontWeight: '600',
-                                  backgroundColor: 'rgba(34,197,94,0.12)',
-                                  color: '#4ade80',
-                                  border: '1px solid rgba(34,197,94,0.3)'
-                                }}
-                              >
-                                <CheckCircle2 size={12} />
-                                Tersedia
-                              </span>
-                            )}
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '5px 12px',
+                                borderRadius: '9999px',
+                                fontSize: '11px',
+                                fontWeight: '600',
+                                backgroundColor: isOutOfStock ? 'rgba(239,68,68,0.12)' : isLowStock ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.12)',
+                                color: isOutOfStock ? '#f87171' : isLowStock ? '#fbbf24' : '#4ade80',
+                                border: `1px solid ${isOutOfStock ? 'rgba(239,68,68,0.3)' : isLowStock ? 'rgba(245,158,11,0.35)' : 'rgba(34,197,94,0.3)'}`
+                              }}
+                            >
+                              {isOutOfStock ? 'Habis' : isLowStock ? 'Menipis' : 'Tersedia'}
+                            </span>
                           </td>
 
                           
@@ -797,29 +692,28 @@ const Inventory = () => {
                               textAlign: 'center'
                             })}
                           >
-                            <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap">
-
+                            <div className="d-flex align-items-center justify-content-center gap-2 flex-nowrap">
                               <button
                                 type="button"
                                 onClick={() => handleEdit(it)}
-                                style={editButtonStyle}
+                                title="Edit inventori"
+                                aria-label={`Edit ${it.name}`}
+                                style={editIconButtonStyle}
                                 onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor = '#c9973b';
-                                  e.currentTarget.style.color = '#fff';
+                                  e.currentTarget.style.backgroundColor = 'rgba(216, 167, 68, 0.14)';
                                 }}
                                 onMouseLeave={(e) => {
                                   e.currentTarget.style.backgroundColor = 'transparent';
-                                  e.currentTarget.style.color = '#c9973b';
                                 }}
                               >
-                                <SquarePen size={13} />
-                                Edit
+                                <SquarePen size={17} />
                               </button>
-
                               <button
                                 type="button"
                                 onClick={() => handleDelete(it.id)}
-                                style={deleteButtonStyle}
+                                title="Hapus inventori"
+                                aria-label={`Hapus ${it.name}`}
+                                style={deleteIconButtonStyle}
                                 onMouseEnter={(e) => {
                                   e.currentTarget.style.backgroundColor = '#991b1b';
                                 }}
@@ -827,10 +721,8 @@ const Inventory = () => {
                                   e.currentTarget.style.backgroundColor = '#7f1d1d';
                                 }}
                               >
-                                <Trash2 size={13} />
-                                Hapus
+                                <Trash2 size={17} />
                               </button>
-
                             </div>
                           </td>
                         </tr>
@@ -915,35 +807,35 @@ const addButtonStyle = {
   whiteSpace: 'nowrap'
 };
 
-const editButtonStyle = {
+const editIconButtonStyle = {
+  width: '38px',
+  height: '38px',
+  padding: 0,
   backgroundColor: 'transparent',
   border: '1.5px solid #c9973b',
-  color: '#c9973b',
-  borderRadius: '7px',
-  padding: '5px 12px',
-  fontSize: '12.5px',
-  fontWeight: '600',
+  color: '#d8a744',
+  borderRadius: '8px',
   cursor: 'pointer',
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: '5px',
+  flexShrink: 0,
   transition: 'all 0.15s ease'
 };
 
-const deleteButtonStyle = {
+const deleteIconButtonStyle = {
+  width: '38px',
+  height: '38px',
+  padding: 0,
   backgroundColor: '#7f1d1d',
-  border: 'none',
+  border: '1px solid #991b1b',
   color: '#fca5a5',
-  borderRadius: '7px',
-  padding: '5px 12px',
-  fontSize: '12.5px',
-  fontWeight: '600',
+  borderRadius: '8px',
   cursor: 'pointer',
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: '5px',
+  flexShrink: 0,
   transition: 'background-color 0.15s ease'
 };
 

@@ -83,7 +83,7 @@
   mask-image: linear-gradient(to bottom, black, transparent 80%);
 }
 
-/* ================= NAVBAR ================= */
+
 
 .welcome-navbar {
   position: sticky;
@@ -112,8 +112,8 @@
 }
 
 .welcome-brand-icon {
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -129,7 +129,8 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 3px;
+  padding: 0;
+  mix-blend-mode: screen;
 }
 
 .welcome-brand-name {
@@ -204,7 +205,7 @@
   display: none;
 }
 
-/* ================= HERO ================= */
+
 
 .welcome-hero {
   position: relative;
@@ -336,7 +337,7 @@
   font-size: 10px;
 }
 
-/* ================= MOCKUP AREA ================= */
+
 
 .welcome-hero-mockup {
   position: relative;
@@ -356,7 +357,7 @@
   pointer-events: none;
 }
 
-/* LAPTOP FRAME */
+
 
 .welcome-laptop {
   position: relative;
@@ -419,7 +420,7 @@
   border-radius: 0 0 5px 5px;
 }
 
-/* MOCKUP SIDEBAR */
+
 
 .welcome-mockup-sidebar {
   width: 42px;
@@ -463,7 +464,7 @@
   border-radius: 6px;
 }
 
-/* MOCKUP DASHBOARD */
+
 
 .welcome-mockup-dashboard {
   flex: 1;
@@ -578,7 +579,7 @@
   font-size: 7px;
 }
 
-/* MOCKUP ORDER LIST */
+
 
 .welcome-mockup-orders {
   margin-top: 9px;
@@ -646,7 +647,7 @@
   box-shadow: 0 10px 20px rgba(0,0,0,.35);
 }
 
-/* PHONE MOCKUP */
+
 
 .welcome-phone {
   position: absolute;
@@ -821,7 +822,7 @@
   border-radius: 5px;
 }
 
-/* FLOATING LABELS */
+
 
 .welcome-floating-card {
   position: absolute;
@@ -892,7 +893,7 @@
   background: linear-gradient(90deg, transparent, #a27b3c, transparent);
 }
 
-/* ================= ABOUT ================= */
+
 
 .welcome-about {
   padding: 105px 0;
@@ -951,7 +952,7 @@
   color: #f3d995;
 }
 
-/* ================= FEATURES ================= */
+
 
 .welcome-features {
   padding: 110px 0;
@@ -1077,7 +1078,7 @@
   transform: translate(2px,-2px);
 }
 
-/* ================= PROCESS ================= */
+
 
 .welcome-process {
   padding: 95px 0;
@@ -1140,7 +1141,7 @@
   color: #987338;
 }
 
-/* ================= UNIVERSITY ================= */
+
 
 .welcome-university {
   padding: 95px 0 35px;
@@ -1211,7 +1212,7 @@
   line-height: 1.8;
 }
 
-/* ================= TEAM ================= */
+
 
 .welcome-team {
   padding: 95px 0;
@@ -1293,7 +1294,7 @@
   font-weight: 600;
 }
 
-/* ================= CTA ================= */
+
 
 .welcome-cta {
   padding: 35px 0 100px;
@@ -1337,7 +1338,7 @@
   line-height: 1.8;
 }
 
-/* ================= FOOTER ================= */
+
 
 .welcome-footer {
   padding: 35px 0 20px;
@@ -1374,7 +1375,7 @@
   font-size: 10px;
 }
 
-/* ================= TABLET ================= */
+
 
 @media (max-width: 1050px) {
   .welcome-hero {
@@ -1409,7 +1410,7 @@
   }
 }
 
-/* ================= MOBILE ================= */
+
 
 @media (max-width: 760px) {
   .welcome-container {
@@ -1673,7 +1674,7 @@
   }
 }
 
-/* ================= SMALL MOBILE ================= */
+
 
 @media (max-width: 420px) {
   .welcome-container {
@@ -1832,7 +1833,7 @@
   }
 }
 
-/* REDUCED MOTION */
+
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-page *,
@@ -1849,9 +1850,7 @@ html {
   scroll-behavior: smooth;
 }
 
-/* =====================================
-   DEVELOPMENT TEAM - INTERACTIVE SHOWCASE
-   ===================================== */
+
 
 .welcome-team .welcome-team-grid {
   display: grid;
@@ -2202,7 +2201,7 @@ html {
   }
 }
 
-/* FIX: let the project label sit below the team photo, not on top of it */
+
 .welcome-team-photo-wrap {
   padding-bottom: 0;
 }

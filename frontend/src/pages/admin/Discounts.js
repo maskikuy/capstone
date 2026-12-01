@@ -172,19 +172,14 @@ const Discounts = () => {
     <div style={{ backgroundColor: '#0d0d12', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 48px', boxSizing: 'border-box' }}>
 
 
-      <div className="pt-3 pb-3 mb-2">
-        <h3 style={{
-          color: '#f1f5f9',
-          fontWeight: '700',
-          fontSize: '1.45rem',
-          margin: 0
-        }}>
-          Manajemen Diskon & Promo
-        </h3>
-        <small style={{ color: '#94a3b8', fontSize: '0.82rem' }}>
-          Atur promo persentase (%) atau potongan nominal (Rp) yang dapat dipilih kasir di aplikasi POS
-        </small>
-      </div>
+      <h3 style={{
+        color: '#f1f5f9',
+        fontWeight: '700',
+        fontSize: '1.45rem',
+        margin: '0 0 20px'
+      }}>
+        Manajemen Diskon & Promo
+      </h3>
 
 
       <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
@@ -350,17 +345,26 @@ const Discounts = () => {
         <div className="table-responsive" style={{ margin: 0 }}>
           <table style={{
             width: '100%',
+            minWidth: '920px',
+            tableLayout: 'fixed',
             borderCollapse: 'collapse',
             backgroundColor: '#161720',
             color: '#cbd5e1'
           }}>
+            <colgroup>
+              <col style={{ width: '5%' }} />
+              <col style={{ width: '51%' }} />
+              <col style={{ width: '17%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '13%' }} />
+            </colgroup>
             <thead>
               <tr style={{ borderBottom: '1px solid #23253a' }}>
-                <th style={thStyle({ width: '65px', textAlign: 'center' })}>No</th>
+                <th style={thStyle({ textAlign: 'center' })}>No</th>
                 <th style={thStyle({})}>Nama Diskon</th>
-                <th style={thStyle({ width: '180px' })}>Besar Potongan</th>
-                <th style={thStyle({ width: '140px', textAlign: 'center' })}>Status</th>
-                <th style={thStyle({ width: '180px', textAlign: 'center' })}>Aksi</th>
+                <th style={thStyle({})}>Besar Potongan</th>
+                <th style={thStyle({ textAlign: 'center' })}>Status</th>
+                <th style={thStyle({ textAlign: 'center' })}>Aksi</th>
               </tr>
             </thead>
 
@@ -398,46 +402,21 @@ const Discounts = () => {
                       </td>
 
 
-                      <td style={tdStyle({ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px' })}>
-                        <div className="d-flex align-items-center gap-2" style={{ minWidth: 0, maxWidth: '100%' }}>
-                          <Tag size={15} color="#d8a744" style={{ flexShrink: 0 }} />
-                          <span style={{ minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{discount.name}</span>
-                        </div>
+                      <td style={tdStyle({ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' })}>
+                        <span style={{ display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{discount.name}</span>
                       </td>
 
 
-                      <td style={tdStyle({})}>
+                      <td style={tdStyle({ minWidth: 0, overflowWrap: 'anywhere' })}>
                         {isPercent ? (
-                          <span style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 10px',
-                            borderRadius: '6px',
-                            backgroundColor: 'rgba(56, 189, 248, 0.12)',
-                            color: '#38bdf8',
-                            border: '1px solid rgba(56, 189, 248, 0.25)',
-                            fontSize: '12.5px',
-                            fontWeight: '700'
-                          }}>
-                            <Percent size={13} />
-                            {parseFloat(discount.value)}%
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.25)', fontSize: '12.5px', fontWeight: '700', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                            <Percent size={13} style={{ flexShrink: 0 }} />
+                            <span>{parseFloat(discount.value)}%</span>
                           </span>
                         ) : (
-                          <span style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            padding: '4px 10px',
-                            borderRadius: '6px',
-                            backgroundColor: 'rgba(216, 167, 68, 0.12)',
-                            color: '#d8a744',
-                            border: '1px solid rgba(216, 167, 68, 0.25)',
-                            fontSize: '12.5px',
-                            fontWeight: '700'
-                          }}>
-                            <Coins size={13} />
-                            Rp {parseFloat(discount.value).toLocaleString('id-ID')}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'rgba(216, 167, 68, 0.12)', color: '#d8a744', border: '1px solid rgba(216, 167, 68, 0.25)', fontSize: '12.5px', fontWeight: '700', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                            <Coins size={13} style={{ flexShrink: 0 }} />
+                            <span>Rp {parseFloat(discount.value).toLocaleString('id-ID')}</span>
                           </span>
                         )}
                       </td>
@@ -469,64 +448,13 @@ const Discounts = () => {
                       </td>
 
 
-                      <td style={tdStyle({ textAlign: 'center' })}>
-                        <div className="d-flex align-items-center justify-content-center gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(discount)}
-                            style={{
-                              backgroundColor: 'transparent',
-                              color: '#c9973b',
-                              border: '1.5px solid #c9973b',
-                              borderRadius: '7px',
-                              padding: '5px 12px',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.backgroundColor = 'rgba(201, 151, 59, 0.15)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.backgroundColor = 'transparent';
-                            }}
-                          >
-                            <SquarePen size={13} />
-                            Edit
+                      <td style={tdStyle({ textAlign: 'center', whiteSpace: 'nowrap' })}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', flexWrap: 'nowrap' }}>
+                          <button type="button" onClick={() => handleOpenEditModal(discount)} title="Edit diskon" aria-label={`Edit diskon ${discount.name}`} style={actionIconStyle}>
+                            <SquarePen size={16} />
                           </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(discount)}
-                            style={{
-                              backgroundColor: 'transparent',
-                              color: '#ef4444',
-                              border: '1.5px solid rgba(239, 68, 68, 0.4)',
-                              borderRadius: '7px',
-                              padding: '5px 12px',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
-                              e.currentTarget.style.borderColor = '#ef4444';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.backgroundColor = 'transparent';
-                              e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.4)';
-                            }}
-                          >
-                            <Trash2 size={13} />
-                            Hapus
+                          <button type="button" onClick={() => handleDelete(discount)} title="Hapus diskon" aria-label={`Hapus diskon ${discount.name}`} style={{ ...actionIconStyle, color: '#fca5a5', backgroundColor: 'rgba(127,29,29,0.72)', borderColor: 'rgba(239,68,68,0.35)' }}>
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       </td>
@@ -834,7 +762,7 @@ const tdStyle = (extra = {}) => ({
   backgroundColor: '#161720',
   color: '#cbd5e1',
   fontSize: '13.5px',
-  padding: '16px 18px',
+  padding: '16px 14px',
   verticalAlign: 'middle',
   borderTop: 'none',
   borderLeft: 'none',
@@ -842,5 +770,7 @@ const tdStyle = (extra = {}) => ({
   transition: 'background-color 0.15s',
   ...extra
 });
+
+const actionIconStyle = { width: '38px', height: '38px', backgroundColor: 'transparent', color: '#d8a744', border: '1px solid #a87928', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s ease' };
 
 export default Discounts;

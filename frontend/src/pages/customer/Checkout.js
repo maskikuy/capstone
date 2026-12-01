@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import api from '../../utils/api';
+import api, { API_IMAGE_URL } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { notifyError, showAlert } from '../../utils/notify';
-
-// Shopee-style quantity selector with direct numeric input support
 const CartItemQuantity = ({ quantity, onChange, onRemove }) => {
   const [localQty, setLocalQty] = useState(quantity.toString());
 
@@ -123,10 +121,8 @@ const Checkout = () => {
   const navigate = useNavigate();
   const [cart, setCart] = useState([]);
   const [tableNumber, setTableNumber] = useState('');
-  
-  // Form Customer
   const [customerName, setCustomerName] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('qris'); // default QRIS
+  const [paymentMethod, setPaymentMethod] = useState('qris');
   const [diningMethod, setDiningMethod] = useState('dine-in');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -184,6 +180,12 @@ const Checkout = () => {
     localStorage.setItem('wow_cart', JSON.stringify(newCart));
   };
 
+  const handleUpdateNotes = (tempId, notes) => {
+    const updatedCart = cart.map(item => item.tempId === tempId ? { ...item, notes } : item);
+    setCart(updatedCart);
+    localStorage.setItem('wow_cart', JSON.stringify(updatedCart));
+  };
+
   const handleSubmitOrder = async () => {
     if (!customerName.trim()) {
       showAlert('Mohon isi nama Anda terlebih dahulu');
@@ -202,7 +204,7 @@ const Checkout = () => {
         product_id: item.product.id,
         quantity: item.quantity,
         price_at_order: item.unitPrice !== undefined ? item.unitPrice : item.product.base_price,
-        notes: item.notes || null,
+        notes: String(item.notes || '').trim() || null,
         itemVariants: (item.variants || []).map(v => ({
           variant_name: v.name,
           variant_price: v.extra_price
@@ -227,23 +229,6 @@ const Checkout = () => {
       localStorage.removeItem('wow_location');
       sessionStorage.removeItem('wow_location');
       sessionStorage.removeItem('wow_table');
-
-      try {
-        const existingHistory = localStorage.getItem('wow_order_history');
-        const history = existingHistory ? JSON.parse(existingHistory) : [];
-        if (!history.some(h => h.orderId === newOrderId)) {
-          history.push({
-            orderId: newOrderId,
-            customerName: customerName,
-            tableNumber: tableNumber,
-            totalAmount: payload.total_amount,
-            date: new Date().toISOString()
-          });
-          localStorage.setItem('wow_order_history', JSON.stringify(history));
-        }
-      } catch (err) {
-        console.error('Gagal menyimpan riwayat pesanan:', err);
-      }
 
       if (paymentMethod === 'qris') {
         navigate('/customer/payment-qris', { 
@@ -285,16 +270,14 @@ const Checkout = () => {
 
   return (
     <div className="billion-checkout-page">
-      {/* Ornamen Garis Emas Atas */}
-      <div className="status-top-divider">
+<div className="status-top-divider">
         <span />
         <span className="status-divider-dot" />
         <span />
       </div>
 
       <div className="checkout-main-wrapper">
-        {/* Header Judul */}
-        <div className="text-center mb-4">
+<div className="text-center mb-4">
           <h1 className="status-table-title" style={{ fontSize: '28px' }}>
             Konfirmasi Pesanan
           </h1>
@@ -302,9 +285,7 @@ const Checkout = () => {
             Ringkasan menu dan metode pelayanan pesanan Anda
           </p>
         </div>
-
-        {/* Ringkasan Item Card */}
-        <div className="status-luxury-card mb-4" style={{ textAlign: 'left', padding: '0', overflow: 'hidden' }}>
+<div className="status-luxury-card mb-4" style={{ textAlign: 'left', padding: '0', overflow: 'hidden' }}>
           <div
             className="p-3 px-4 d-flex justify-content-between align-items-center"
             style={{
@@ -320,62 +301,62 @@ const Checkout = () => {
             </span>
           </div>
 
-          <ul className="list-group list-group-flush" style={{ backgroundColor: 'transparent' }}>
-            {cart.map((item) => (
-              <li
-                key={item.tempId}
-                className="list-group-item py-3 px-4"
-                style={{
-                  backgroundColor: 'transparent',
-                  borderBottom: '1px solid rgba(216, 167, 68, 0.15)',
-                  color: '#f1f5f9'
-                }}
-              >
-                <div className="d-flex justify-content-between align-items-center">
-                  <div style={{ maxWidth: '56%' }}>
-                    <h3 className="mb-1 fw-bold text-truncate" style={{ color: '#ffffff', fontSize: '0.98rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                      {item.product.name}
-                    </h3>
-                    {item.variants.length > 0 && (
-                      <small style={{ color: '#94a3b8', display: 'block', fontSize: '0.75rem', marginBottom: '2px' }}>
-                        + {item.variants.map(v => v.name).join(', ')}
-                      </small>
-                    )}
-                    {item.notes && (
-                      <small style={{ color: '#e5bd65', display: 'block', fontSize: '0.75rem', fontStyle: 'italic' }}>
-                        "{item.notes}"
-                      </small>
-                    )}
+          <div className="checkout-items">
+            {cart.map((item) => {
+              const imageSource = item.product.image_url
+                ? (/^(https?:\/\/|data:image\/|blob:)/i.test(item.product.image_url) ? item.product.image_url : `${API_IMAGE_URL}/${String(item.product.image_url).replace(/^\/+/, '')}`)
+                : '/images/productplaceholder.png';
+
+              return (
+                <div key={item.tempId} className="checkout-item">
+                  <div className="checkout-item-image-wrap">
+                    <img
+                      src={imageSource}
+                      alt={item.product.name}
+                      className="checkout-item-image"
+                      onError={(event) => {
+                        if (event.currentTarget.src.endsWith('/images/productplaceholder.png')) return;
+                        event.currentTarget.src = '/images/productplaceholder.png';
+                      }}
+                    />
                   </div>
-                  <div className="text-end">
-                    <div className="fw-bold mb-2" style={{ color: '#e5bd65', fontSize: '0.98rem' }}>
-                      Rp {item.totalPrice.toLocaleString('id-ID')}
+                  <div className="checkout-item-content">
+                    <div className="checkout-item-top">
+                      <div className="checkout-item-info">
+                        <h3>{item.product.name}</h3>
+                        {(item.variants || []).length > 0 && <span>+ {(item.variants || []).map(variant => variant.name).join(', ')}</span>}
+                      </div>
+                      <strong className="checkout-item-price">Rp {Number(item.totalPrice || 0).toLocaleString('id-ID')}</strong>
                     </div>
-                    <div className="d-flex align-items-center justify-content-end gap-2">
-                      <CartItemQuantity
-                        quantity={item.quantity}
-                        onChange={(newQty) => handleUpdateQuantity(item.tempId, newQty)}
-                        onRemove={() => handleRemoveItem(item.tempId)}
+                    <div className="checkout-item-note-editor">
+                      <label htmlFor={`checkout-note-${item.tempId}`}>Catatan tambahan</label>
+                      <textarea
+                        id={`checkout-note-${item.tempId}`}
+                        className="checkout-item-note-input"
+                        rows={2}
+                        value={item.notes || ''}
+                        onChange={event => handleUpdateNotes(item.tempId, event.target.value)}
+                        placeholder="Contoh: Less sugar, tanpa es, saus dipisah"
+                        aria-label={`Catatan tambahan untuk ${item.product.name}`}
                       />
-                      <button
-                        type="button"
-                        className="btn-item-delete"
-                        onClick={() => handleRemoveItem(item.tempId)}
-                        title="Hapus"
-                      >
-                        ✕
-                      </button>
+                    </div>
+                    <div className="checkout-item-bottom">
+                      <span className="checkout-item-unit">{item.quantity} × Rp {Number(item.unitPrice || item.product.base_price || 0).toLocaleString('id-ID')}</span>
+                      <div className="checkout-item-controls">
+                        <CartItemQuantity
+                          quantity={item.quantity}
+                          onChange={(newQty) => handleUpdateQuantity(item.tempId, newQty)}
+                          onRemove={() => handleRemoveItem(item.tempId)}
+                        />
+                        <button type="button" className="btn-item-delete" onClick={() => handleRemoveItem(item.tempId)} title="Hapus" aria-label={`Hapus ${item.product.name}`}>✕</button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </li>
-            ))}
-            {cart.length === 0 && (
-              <li className="list-group-item text-center py-4" style={{ backgroundColor: 'transparent', color: '#94a3b8' }}>
-                Keranjang Kosong
-              </li>
-            )}
-          </ul>
+              );
+            })}
+            {cart.length === 0 && <div className="checkout-empty">Keranjang Kosong</div>}
+          </div>
 
           <div
             className="d-flex justify-content-between align-items-center py-3 px-4"
@@ -390,9 +371,7 @@ const Checkout = () => {
             </span>
           </div>
         </div>
-
-        {/* Form Data Diri Card */}
-        <div className="status-luxury-card mb-4" style={{ textAlign: 'left', padding: '24px' }}>
+<div className="status-luxury-card mb-4" style={{ textAlign: 'left', padding: '24px' }}>
           <div className="mb-3">
             <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.88rem', marginBottom: '8px', display: 'block' }}>
               Nama Pemesan <span style={{ color: '#ef4444' }}>*</span>
@@ -467,9 +446,7 @@ const Checkout = () => {
             </select>
           </div>
         </div>
-
-        {/* Tombol Aksi */}
-        <div className="status-actions-group">
+<div className="status-actions-group">
           <button
             type="button"
             className="btn-billion-gold"
@@ -537,6 +514,194 @@ const Checkout = () => {
           border-radius: 50%;
           background: #e5bd65;
           box-shadow: 0 0 10px rgba(229, 189, 101, 0.65);
+        }
+
+        .checkout-items {
+          background: transparent;
+        }
+
+        .checkout-item {
+          display: grid;
+          grid-template-columns: 64px minmax(0, 1fr);
+          gap: 14px;
+          padding: 16px 18px;
+          border-bottom: 1px solid rgba(216, 167, 68, 0.15);
+        }
+
+        .checkout-item-image-wrap {
+          width: 64px;
+          height: 64px;
+          border-radius: 12px;
+          overflow: hidden;
+          background: #11121a;
+          border: 1px solid rgba(216, 167, 68, 0.2);
+          flex-shrink: 0;
+        }
+
+        .checkout-item-image {
+          width: 100%;
+          height: 100%;
+          display: block;
+          object-fit: cover;
+        }
+
+        .checkout-item-content {
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
+        }
+
+        .checkout-item-top {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 12px;
+          align-items: start;
+        }
+
+        .checkout-item-info {
+          min-width: 0;
+        }
+
+        .checkout-item-info h3 {
+          color: #ffffff;
+          font-size: 0.96rem;
+          font-family: Georgia, 'Times New Roman', serif;
+          font-weight: 700;
+          line-height: 1.35;
+          margin: 0;
+          overflow-wrap: anywhere;
+        }
+
+        .checkout-item-info span {
+          display: block;
+          color: #94a3b8;
+          font-size: 0.74rem;
+          line-height: 1.45;
+          margin-top: 3px;
+          overflow-wrap: anywhere;
+        }
+
+        .checkout-item-note-editor {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          width: 100%;
+          min-width: 0;
+        }
+
+        .checkout-item-note-editor label {
+          color: #94a3b8;
+          font-size: 0.7rem;
+          font-weight: 600;
+        }
+
+        .checkout-item-note-input {
+          display: block;
+          width: 100%;
+          min-width: 0;
+          min-height: 54px;
+          max-height: 100px;
+          padding: 9px 11px;
+          resize: vertical;
+          overflow-y: auto;
+          border: 1px solid rgba(216, 167, 68, 0.25);
+          border-radius: 10px;
+          outline: none;
+          background: #12131a;
+          color: #f1f5f9;
+          font: inherit;
+          font-size: 0.78rem;
+          line-height: 1.45;
+          overflow-wrap: anywhere;
+          box-sizing: border-box;
+        }
+
+        .checkout-item-note-input::placeholder {
+          color: #64748b;
+        }
+
+        .checkout-item-note-input:focus {
+          border-color: #d8a744;
+          box-shadow: 0 0 0 2px rgba(216, 167, 68, 0.1);
+        }
+
+        .checkout-item-price {
+          max-width: 42%;
+          color: #e5bd65;
+          font-size: 0.88rem;
+          line-height: 1.3;
+          text-align: right;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+
+        .checkout-item-bottom {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          min-width: 0;
+        }
+
+        .checkout-item-unit {
+          color: #64748b;
+          font-size: 0.7rem;
+          overflow-wrap: anywhere;
+        }
+
+        .checkout-item-controls {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+
+        .checkout-empty {
+          padding: 24px 18px;
+          text-align: center;
+          color: #94a3b8;
+        }
+
+        .btn-item-delete {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          border: 1px solid rgba(239, 68, 68, 0.55);
+          background: rgba(239, 68, 68, 0.08);
+          color: #ef4444;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          cursor: pointer;
+        }
+
+        @media (max-width: 380px) {
+          .checkout-item {
+            grid-template-columns: 56px minmax(0, 1fr);
+            gap: 11px;
+            padding: 14px 14px;
+          }
+
+          .checkout-item-image-wrap {
+            width: 56px;
+            height: 56px;
+          }
+
+          .checkout-item-top {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 5px;
+          }
+
+          .checkout-item-price {
+            text-align: left;
+          }
+
+          .checkout-item-bottom {
+            align-items: flex-end;
+          }
         }
 
         .status-table-title {
