@@ -622,6 +622,16 @@ const KasirPOS = () => {
         .pos-checkout .pos-input-field { min-height: 46px; padding: 9px 11px; font-size: .86rem; font-weight: 600; }
         .pos-checkout .pos-input-hint { color: #d5a94c; font-size: .64rem; font-weight: 700; }
         .pos-dining-button { min-height: 50px; padding: 10px 12px !important; border-radius: 9px !important; font-size: .84rem !important; font-weight: 750 !important; }
+        .pos-action-card { width: 100%; min-height: 74px; padding: 12px 13px !important; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-radius: 10px; text-align: left; color: #e2e8f0; background: #1c1f2a; border: 1px solid #303447; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+        .pos-action-card:hover { background: #222634; border-color: #465168; }
+        .pos-action-card:focus-visible { outline: 2px solid #d8a744; outline-offset: 2px; }
+        .pos-action-card.is-selected { background: rgba(216,167,68,.10); border-color: rgba(216,167,68,.65); }
+        .pos-action-card-icon { width: 36px; height: 36px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; color: #d8a744; background: rgba(216,167,68,.14); }
+        .pos-action-card-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .pos-action-card-title { min-width: 0; color: #f1f5f9; font-size: .82rem; font-weight: 800; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pos-action-card-description { min-width: 0; color: #94a3b8; font-size: .69rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pos-action-card-action { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; color: #d8a744; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+        .pos-checkout-section { padding-top: 11px; margin-top: 11px; border-top: 1px solid #2a2e3e; }
         .pos-modal-title { min-width: 0; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
         .pos-variant-option { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(88px, 34%); align-items: center; gap: 12px; width: 100%; min-width: 0; margin: 0 0 8px !important; padding: 11px 12px !important; box-sizing: border-box; background: #1c1f2a; border: 1px solid #303447; border-radius: 10px; }
         .pos-variant-detail { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
@@ -878,21 +888,21 @@ const KasirPOS = () => {
                 <button
                   type="button"
                   onClick={() => setShowOrderModal(true)}
-                  className="w-100 d-flex align-items-center justify-content-between gap-2 text-start"
-                  style={{ padding: '12px 13px', borderRadius: '10px', background: '#1c1f2a', border: `1px solid ${borderColor}`, color: '#e2e8f0', minWidth: 0 }}
+                  className="pos-action-card"
+                  aria-label="Lihat daftar pesanan pelanggan"
                 >
-                  <span className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
-                    <span style={{ width: '36px', height: '36px', flex: '0 0 36px', borderRadius: '9px', background: 'rgba(216,167,68,0.14)', color: goldColor, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span className="d-flex align-items-center gap-2" style={{ minWidth: 0, flex: '1 1 auto' }}>
+                    <span className="pos-action-card-icon">
                       <ShoppingCart size={17} />
                     </span>
-                    <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                      <strong style={{ fontSize: '0.82rem' }}>Lihat pesanan pelanggan</strong>
-                      <small style={{ color: '#94a3b8', fontSize: '0.69rem', lineHeight: 1.35 }}>
+                    <span className="pos-action-card-copy">
+                      <strong className="pos-action-card-title">Lihat pesanan pelanggan</strong>
+                      <small className="pos-action-card-description">
                         {cart.length} jenis menu · {cart.reduce((sum, item) => sum + item.quantity, 0)} item · Periksa foto dan catatan
                       </small>
                     </span>
                   </span>
-                  <span style={{ color: goldColor, fontSize: '0.76rem', fontWeight: 800, flex: '0 0 auto' }}>Lihat</span>
+                  <span className="pos-action-card-action">Lihat</span>
                 </button>
               </div>
             )}
@@ -955,14 +965,21 @@ const KasirPOS = () => {
               </div>
 
 
-              <div className="mb-2">
-                <div className="d-flex gap-1">
+              <div className="pos-checkout-section mb-2">
+                <div className="d-flex align-items-center gap-2 mb-2">
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>02</span>
+                  <div>
+                    <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Jenis Layanan</div>
+                  </div>
+                </div>
+                <div className="d-flex gap-2">
                   {[{ val: 'dine-in', label: 'Makan di Sini' }, { val: 'takeaway', label: 'Bawa Pulang' }].map(opt => (
                     <button
                       key={opt.val}
                       type="button"
                       onClick={() => setDiningMethod(opt.val)}
                       className="btn flex-fill pos-dining-button"
+                      aria-pressed={diningMethod === opt.val}
                       style={{
                         backgroundColor: diningMethod === opt.val ? 'rgba(216,167,68,0.18)' : '#202635',
                         border: diningMethod === opt.val ? `1.5px solid ${goldColor}` : '1px solid #465168',
@@ -979,7 +996,7 @@ const KasirPOS = () => {
 
               <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>02</span>
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>03</span>
                   <div>
                     <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Pembayaran</div>
                   </div>
@@ -1018,7 +1035,7 @@ const KasirPOS = () => {
               <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex justify-content-between align-items-center mb-2">
                   <div className="d-flex align-items-center gap-2">
-                    <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>03</span>
+                    <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>04</span>
                     <div>
                       <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Promo</div>
                     </div>
@@ -1034,37 +1051,25 @@ const KasirPOS = () => {
                     setDiscountSearch('');
                     setShowDiscountModal(true);
                   }}
-                  className="w-100 d-flex align-items-center justify-content-between gap-2 text-start"
-                  style={{
-                    background: selectedDiscount ? 'rgba(216,167,68,0.10)' : '#1c1f2a',
-                    border: selectedDiscount ? '1px solid rgba(216,167,68,0.65)' : `1px solid ${borderColor}`,
-                    borderRadius: '9px',
-                    padding: '9px 11px',
-                    color: '#e2e8f0',
-                    minWidth: 0
-                  }}
+                  className={`pos-action-card ${selectedDiscount ? 'is-selected' : ''}`}
+                  aria-label={selectedDiscount ? `Ganti promo ${selectedDiscount.name}` : 'Pilih diskon atau promo'}
                 >
-                  <span className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
-                    <span style={{
-                      width: '30px', height: '30px', flex: '0 0 30px', borderRadius: '8px',
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                      background: selectedDiscount ? 'rgba(216,167,68,0.18)' : '#282c3a',
-                      color: goldColor
-                    }}>
-                      <Tag size={14} />
+                  <span className="d-flex align-items-center gap-2" style={{ minWidth: 0, flex: '1 1 auto' }}>
+                    <span className="pos-action-card-icon">
+                      <Tag size={17} />
                     </span>
-                    <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <strong style={{ fontSize: '0.78rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span className="pos-action-card-copy">
+                      <strong className="pos-action-card-title">
                         {selectedDiscount ? selectedDiscount.name : 'Pilih diskon atau promo'}
                       </strong>
-                      <small style={{ color: '#94a3b8', fontSize: '0.67rem' }}>
+                      <small className="pos-action-card-description">
                         {selectedDiscount
                           ? `${selectedDiscount.type === 'percentage' ? `${toNumber(selectedDiscount.value)}%` : formatRupiah(selectedDiscount.value)}${toNumber(selectedDiscount.min_order) > 0 ? ` · Min. ${formatRupiah(selectedDiscount.min_order)}` : ''}`
                           : activeDiscountCount > 0 ? 'Lihat daftar promo yang tersedia' : 'Belum ada promo aktif'}
                       </small>
                     </span>
                   </span>
-                  <span className="d-flex align-items-center gap-1" style={{ flex: '0 0 auto', color: goldColor, fontSize: '0.7rem', fontWeight: 700 }}>
+                  <span className="pos-action-card-action">
                     {selectedDiscount ? 'Ganti' : 'Pilih'} <ChevronDown size={14} />
                   </span>
                 </button>
@@ -1079,7 +1084,7 @@ const KasirPOS = () => {
 
               <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>04</span>
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>05</span>
                   <div>
                     <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Ringkasan pembayaran</div>
                   </div>

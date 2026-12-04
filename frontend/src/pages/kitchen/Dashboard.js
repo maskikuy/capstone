@@ -62,9 +62,6 @@ const KitchenDashboard = () => {
           <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>Dashboard Kasir & Dapur</span>
           </h3>
-          <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>
-            Antrean pesanan aktif yang siap disiapkan dan disajikan
-          </p>
         </div>
         <div className="d-flex align-items-center gap-2">
           <span
