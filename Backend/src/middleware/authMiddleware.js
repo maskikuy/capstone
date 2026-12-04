@@ -14,11 +14,20 @@ export const verifyToken = (req, res, next) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded; 
+        req.user = decoded;
         logger.info(`Token verified for user ID: ${decoded.id}`);
         next();
     } catch (error) {
         logger.warn(`Invalid or expired token. IP: ${req.ip}`);
         return res.status(403).json({ error: 'Token tidak valid atau kadaluarsa.' });
     }
+};
+
+export const requireAdmin = (req, res, next) => {
+    if (String(req.user?.role || '').toLowerCase() !== 'admin') {
+        logger.warn(`User ${req.user?.id || 'unknown'} attempted to access admin-only user management`);
+        return res.status(403).json({ error: 'Akses ditolak. Hanya Super Admin yang dapat mengelola pengguna.' });
+    }
+
+    next();
 };

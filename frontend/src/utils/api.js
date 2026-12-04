@@ -26,7 +26,7 @@ api.interceptors.response.use(
     const isLoginPage = pathname === '/login';
     const hasSession = Boolean(localStorage.getItem('token'));
 
-    if ((status === 401 || status === 403) && hasSession && !isLoginRequest && !isLoginPage) {
+    if (status === 401 && hasSession && !isLoginRequest && !isLoginPage) {
       localStorage.removeItem('token');
       localStorage.removeItem('role');
       localStorage.removeItem('username');
