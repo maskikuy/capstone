@@ -50,7 +50,12 @@ export const ensureInventoryTable = async () => {
 
     const conn = await db.getConnection();
     try {
+        await safeQuery(conn, "ALTER TABLE categories ADD COLUMN type ENUM('menu','inventory') NOT NULL DEFAULT 'menu'");
         await conn.query(createSql);
+        await safeQuery(conn, `UPDATE categories c
+            SET c.type = 'inventory'
+            WHERE EXISTS (SELECT 1 FROM inventories i WHERE i.category_id = c.id)
+              AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id)`);
         await safeQuery(conn, "ALTER TABLE inventories ADD COLUMN image_url VARCHAR(255) NULL");
         await conn.query("ALTER TABLE inventories MODIFY COLUMN price_type ENUM('retail','grosir','bahan_baku') DEFAULT 'bahan_baku'");
         await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN selling_price DECIMAL(18,2) DEFAULT 0.00");

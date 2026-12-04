@@ -8,11 +8,15 @@ import {
   Tag, Percent, Coins, CheckCircle2, Gift
 } from 'lucide-react';
 
+const isProductAvailable = value => value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
+const formatRupiah = value => `Rp ${(Number(value) || 0).toLocaleString('id-ID')}`;
+
 const KasirPOS = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [productVariants, setProductVariants] = useState([]);
   const [discounts, setDiscounts] = useState([]);
+  const [productLoadError, setProductLoadError] = useState(false);
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -54,27 +58,54 @@ const KasirPOS = () => {
   }, []);
 
   const fetchData = async () => {
-    try {
-      const [prodRes, catRes, varRes, discRes] = await Promise.all([
-        api.get('/product'),
-        api.get('/categories?type=menu'),
-        api.get('/product-variant'),
-        api.get('/discounts?active=true')
-      ]);
-      setProducts(prodRes.data || []);
-      setCategories(catRes.data || []);
-      setProductVariants(varRes.data || []);
-      setDiscounts(discRes.data || []);
-    } catch (err) {
-      console.error('Gagal memuat data menu / diskon', err);
+    const results = await Promise.allSettled([
+      api.get('/product'),
+      api.get('/categories?type=menu'),
+      api.get('/product-variant'),
+      api.get('/discounts?active=true')
+    ]);
+
+    const [productResult, categoryResult, variantResult, discountResult] = results;
+
+    if (productResult.status === 'fulfilled') {
+      setProducts(Array.isArray(productResult.value.data) ? productResult.value.data : []);
+      setProductLoadError(false);
+    } else {
+      console.error('Gagal memuat produk POS', productResult.reason);
+      setProductLoadError(true);
+    }
+
+    if (categoryResult.status === 'fulfilled') {
+      setCategories(Array.isArray(categoryResult.value.data) ? categoryResult.value.data : []);
+    } else {
+      console.error('Gagal memuat kategori menu POS', categoryResult.reason);
+    }
+
+    if (variantResult.status === 'fulfilled') {
+      setProductVariants(Array.isArray(variantResult.value.data) ? variantResult.value.data : []);
+    } else {
+      console.error('Gagal memuat varian produk POS', variantResult.reason);
+      setProductVariants([]);
+    }
+
+    if (discountResult.status === 'fulfilled') {
+      setDiscounts(Array.isArray(discountResult.value.data) ? discountResult.value.data : []);
+    } else {
+      console.error('Gagal memuat diskon POS', discountResult.reason);
+      setDiscounts([]);
     }
   };
 
-  const filteredProducts = products.filter(p => {
-    const matchCat = activeCategory === 'all' || p.category_id === parseInt(activeCategory);
-    const matchSearch = !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCat && matchSearch;
-  });
+  const sortedCategories = useMemo(() => [...categories].sort((a, b) =>
+    String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true })
+  ), [categories]);
+
+  const filteredProducts = useMemo(() => products.filter(product => {
+    const matchCategory = activeCategory === 'all' || String(product.category_id ?? '') === String(activeCategory);
+    const productName = String(product.name || '');
+    const matchSearch = !searchQuery || productName.toLocaleLowerCase('id').includes(searchQuery.trim().toLocaleLowerCase('id'));
+    return matchCategory && matchSearch;
+  }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true })), [products, activeCategory, searchQuery]);
 
   const getProductUnitPrice = (product, qty) => {
     if (product.price_type === 'grosir' && qty >= product.grosir_min_qty) {
@@ -84,11 +115,11 @@ const KasirPOS = () => {
   };
 
   const hasVariants = (productId) => {
-    return productVariants.some(v => v.product_id === productId);
+    return productVariants.some(v => Number(v.product_id) === Number(productId));
   };
 
   const openCustomModal = (product) => {
-    if (!product.is_available) return;
+    if (!isProductAvailable(product.is_available)) return;
     setSelectedProduct(product);
     setOrderQty(1);
     setOrderNotes('');
@@ -96,7 +127,7 @@ const KasirPOS = () => {
   };
 
   const handleProductCardClick = (product) => {
-    if (!product.is_available) return;
+    if (!isProductAvailable(product.is_available)) return;
     if (hasVariants(product.id)) {
       openCustomModal(product);
     } else {
@@ -325,14 +356,43 @@ const KasirPOS = () => {
   const goldColor = '#d8a744';
 
   return (
-    <div className="row g-3 mt-1" style={{ minHeight: 'calc(100vh - 80px)' }}>
-
+    <div className="row g-3 mt-1 pos-layout" style={{ minHeight: 'calc(100vh - 80px)' }}>
+      <style>{`
+        .pos-layout { --pos-bg: #101116; --pos-panel: #171923; --pos-field: #202330; --pos-line: #2a2e3e; }
+        .pos-searchbar { min-width: 0; }
+        .pos-search-input { min-height: 44px; transition: border-color .18s ease, box-shadow .18s ease; }
+        .pos-search-input:focus { border-color: #d8a744 !important; box-shadow: 0 0 0 3px rgba(216,167,68,.12); }
+        .pos-category-list { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 1px 1px 9px; scrollbar-width: thin; scrollbar-color: #3b4052 transparent; }
+        .pos-category-chip { flex: 0 0 auto; max-width: 230px; min-height: 36px; padding: 7px 15px; border-radius: 999px; font-size: .78rem; font-weight: 650; transition: all .18s ease; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pos-category-chip:not(.active) { background: #1b1e29 !important; border: 1px solid #303447 !important; color: #aab4c7 !important; }
+        .pos-category-chip.active { background: #d8a744 !important; border: 1px solid #d8a744 !important; color: #15151a !important; box-shadow: 0 3px 10px rgba(216,167,68,.15); }
+        .pos-product-card { background: #171923; border: 1px solid #2a2e3e; border-radius: 13px; overflow: hidden; min-width: 0; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+        .pos-product-card.is-available { cursor: pointer; }
+        .pos-product-card.is-available:hover { transform: translateY(-2px); border-color: rgba(216,167,68,.7) !important; box-shadow: 0 8px 22px rgba(0,0,0,.22); }
+        .pos-product-image { height: 126px; background: #222533; overflow: hidden; position: relative; }
+        .pos-product-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .pos-product-info { padding: 10px 11px 8px; min-width: 0; }
+        .pos-product-name { color: #eef1f7; font-size: .84rem; font-weight: 700; line-height: 1.35; min-height: 2.3em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; }
+        .pos-product-price { margin-top: 5px; color: #e4b94e; font-size: .92rem; font-weight: 800; overflow-wrap: anywhere; }
+        .pos-product-footer { padding: 0 10px 10px; }
+        .pos-cart-panel { background: #171923; border: 1px solid #2a2e3e; border-radius: 15px; position: sticky; top: 76px; max-height: calc(100vh - 92px); min-height: 320px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+        .pos-cart-items { flex: 1; overflow-y: auto; max-height: 285px; padding: 0 13px; scrollbar-width: thin; scrollbar-color: #3b4052 transparent; }
+        .pos-cart-item { display: flex; align-items: center; gap: 9px; padding: 11px 1px; border-bottom: 1px solid #292d3c; min-width: 0; }
+        .pos-cart-item-name { color: #f1f5f9; font-size: .82rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+        .pos-checkout { padding: 14px; border-top: 1px solid #2a2e3e; background: #14161f; }
+        .pos-section-label { color: #a5afc0; font-size: .72rem; font-weight: 700; letter-spacing: .02em; margin-bottom: 6px; }
+        .pos-checkout .form-control { min-width: 0; background: #1c1f2a; border: 1px solid #303447; color: #f1f5f9; border-radius: 8px; }
+        .pos-checkout .form-control:focus { border-color: #d8a744; box-shadow: 0 0 0 3px rgba(216,167,68,.1); }
+        .pos-modal-title { min-width: 0; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
+        @media (max-width: 991.98px) { .pos-cart-panel { position: static; max-height: none; } .pos-cart-items { max-height: 300px; } }
+        @media (max-width: 575.98px) { .pos-layout { margin-left: 0; margin-right: 0; } .pos-product-image { height: 112px; } .pos-product-info { padding: 9px; } .pos-product-footer { padding: 0 9px 9px; } .pos-searchbar { align-items: stretch !important; } .pos-refresh-button { flex: 0 0 auto; } .pos-cart-panel { border-radius: 12px; } }
+      `}</style>
 
       <div className="col-lg-8">
 
         <div className="mb-3">
-          <div className="d-flex align-items-center gap-2 mb-3">
-            <div className="position-relative flex-grow-1">
+          <div className="d-flex align-items-center gap-2 mb-3 pos-searchbar">
+            <div className="position-relative flex-grow-1" style={{ minWidth: 0 }}>
               <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
               <input
                 ref={searchRef}
@@ -340,7 +400,7 @@ const KasirPOS = () => {
                 placeholder='Cari menu... (tekan "/" untuk mencari cepat)'
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="form-control"
+                className="form-control pos-search-input"
                 style={{
                   backgroundColor: '#1c1d27',
                   border: `1px solid ${borderColor}`,
@@ -353,7 +413,7 @@ const KasirPOS = () => {
             </div>
             <button
               onClick={fetchData}
-              className="btn d-flex align-items-center gap-1"
+              className="btn d-flex align-items-center gap-1 pos-refresh-button"
               style={{
                 backgroundColor: '#222433',
                 border: `1px solid ${borderColor}`,
@@ -369,38 +429,21 @@ const KasirPOS = () => {
           </div>
 
 
-          <div className="d-flex flex-wrap gap-2">
+          <div className="pos-category-list" aria-label="Filter kategori menu">
             <button
-              className="border-0 transition-all"
-              style={{
-                borderRadius: '20px',
-                padding: '6px 16px',
-                fontSize: '0.82rem',
-                fontWeight: '700',
-                backgroundColor: activeCategory === 'all' ? goldColor : '#222433',
-                color: activeCategory === 'all' ? '#101116' : '#94a3b8',
-                border: activeCategory === 'all' ? 'none' : `1px solid ${borderColor}`,
-                cursor: 'pointer'
-              }}
+              type="button"
+              className={`btn border-0 pos-category-chip ${activeCategory === 'all' ? 'active' : ''}`}
               onClick={() => setActiveCategory('all')}
             >
               Semua Menu
             </button>
-            {categories.map(cat => (
+            {sortedCategories.map(cat => (
               <button
                 key={cat.id}
-                className="border-0 transition-all"
-                style={{
-                  borderRadius: '20px',
-                  padding: '6px 16px',
-                  fontSize: '0.82rem',
-                  fontWeight: '700',
-                  backgroundColor: activeCategory === cat.id ? goldColor : '#222433',
-                  color: activeCategory === cat.id ? '#101116' : '#94a3b8',
-                  border: activeCategory === cat.id ? 'none' : `1px solid ${borderColor}`,
-                  cursor: 'pointer'
-                }}
-                onClick={() => setActiveCategory(cat.id)}
+                type="button"
+                className={`btn border-0 pos-category-chip ${String(activeCategory) === String(cat.id) ? 'active' : ''}`}
+                onClick={() => setActiveCategory(String(cat.id))}
+                title={cat.name}
               >
                 {cat.name}
               </button>
@@ -408,15 +451,17 @@ const KasirPOS = () => {
           </div>
         </div>
 
-
         <div className="row g-2">
           {filteredProducts.length === 0 && (
-            <div className="col-12 text-center py-5" style={{ color: '#64748b' }}>
-              Tidak ada menu ditemukan
+            <div className="col-12 text-center py-5" style={{ color: '#7f8ba3', background: '#171923', border: '1px dashed #303447', borderRadius: '13px' }}>
+              <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>{productLoadError ? '!' : '⌕'}</div>
+              <div style={{ fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>{productLoadError ? 'Menu gagal dimuat' : 'Menu tidak ditemukan'}</div>
+              <div style={{ fontSize: '.8rem' }}>{productLoadError ? 'Periksa koneksi server lalu muat ulang menu.' : 'Coba kata pencarian atau kategori lainnya.'}</div>
+              {productLoadError && <button type="button" onClick={fetchData} className="btn btn-sm mt-3" style={{ background: goldColor, color: '#15151a', fontWeight: 700 }}>Coba Muat Ulang</button>}
             </div>
           )}
           {filteredProducts.map(product => {
-            const available = product.is_available;
+            const available = isProductAvailable(product.is_available);
             const hasGrosir = product.price_type === 'grosir';
             const cartQty = cart.filter(i => i.product.id === product.id).reduce((s, i) => s + i.quantity, 0);
             const withVariants = hasVariants(product.id);
@@ -426,17 +471,12 @@ const KasirPOS = () => {
                 <div
                   onClick={() => handleProductCardClick(product)}
                   style={{
-                    backgroundColor: cardBg,
-                    border: `1px solid ${cartQty > 0 ? goldColor : borderColor}`,
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    cursor: available ? 'pointer' : 'default',
-                    opacity: available ? 1 : 0.5,
+                    borderColor: cartQty > 0 ? goldColor : borderColor,
+                    opacity: available ? 1 : 0.68,
                     position: 'relative',
-                    transition: 'all 0.15s ease',
-                    boxShadow: cartQty > 0 ? '0 2px 10px rgba(216, 167, 68, 0.2)' : 'none'
+                    boxShadow: cartQty > 0 ? '0 6px 18px rgba(216, 167, 68, 0.14)' : 'none'
                   }}
-                  className="h-100 d-flex flex-column justify-content-between"
+                  className={`pos-product-card h-100 d-flex flex-column justify-content-between ${available ? 'is-available' : ''}`}
                 >
 
                   {cartQty > 0 && (
@@ -454,7 +494,7 @@ const KasirPOS = () => {
 
 
                   <div>
-                    <div style={{ height: '110px', backgroundColor: '#222433', overflow: 'hidden', position: 'relative' }}>
+                    <div className="pos-product-image">
                       <ProductImage
                         src={product.image_url}
                         className="w-100 h-100"
@@ -492,23 +532,19 @@ const KasirPOS = () => {
                     </div>
 
 
-                    <div style={{ padding: '8px 10px' }}>
-                      <div className="fw-bold text-truncate" style={{ fontSize: '0.85rem', color: '#f1f5f9' }} title={product.name}>
-                        {product.name}
-                      </div>
-                      <div style={{ color: goldColor, fontWeight: '700', fontSize: '0.92rem' }}>
-                        Rp {parseInt(product.base_price, 10).toLocaleString('id-ID')}
-                      </div>
+                    <div className="pos-product-info">
+                      <div className="pos-product-name" title={product.name}>{product.name}</div>
+                      <div className="pos-product-price">{formatRupiah(product.base_price)}</div>
                       {hasGrosir && (
-                        <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
-                          Grosir: Rp {parseInt(product.grosir_price_per_unit, 10).toLocaleString('id-ID')} (min {product.grosir_min_qty} pcs)
+                        <div style={{ fontSize: '0.68rem', color: '#9aa5b8', marginTop: '4px', lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+                          Grosir {formatRupiah(product.grosir_price_per_unit)} · min {product.grosir_min_qty} pcs
                         </div>
                       )}
                     </div>
                   </div>
 
 
-                  <div style={{ padding: '0 10px 8px 10px' }}>
+                  <div className="pos-product-footer">
                     <div className="d-flex gap-1">
                       <button
                         type="button"
@@ -555,16 +591,7 @@ const KasirPOS = () => {
 
 
       <div className="col-lg-4">
-        <div style={{
-          backgroundColor: cardBg,
-          border: `1px solid ${borderColor}`,
-          borderRadius: '14px',
-          position: 'sticky',
-          top: '70px',
-          maxHeight: 'calc(100vh - 80px)',
-          display: 'flex',
-          flexDirection: 'column'
-        }}>
+        <div className="pos-cart-panel">
 
           <div className="d-flex justify-content-between align-items-center px-3 pt-3 pb-2"
             style={{ borderBottom: `1px solid ${borderColor}` }}>
@@ -595,7 +622,7 @@ const KasirPOS = () => {
           </div>
 
 
-          <div style={{ flex: 1, overflowY: 'auto', maxHeight: '250px', padding: '0 12px' }}>
+          <div className="pos-cart-items">
             {cart.length === 0 ? (
               <div className="text-center py-5" style={{ color: '#4a4d5e', fontSize: '0.85rem' }}>
                 <ShoppingCart size={32} style={{ opacity: 0.3, marginBottom: '8px', display: 'block', margin: '0 auto 8px' }} />
@@ -603,10 +630,9 @@ const KasirPOS = () => {
               </div>
             ) : (
               cart.map(item => (
-                <div key={item.tempId} className="d-flex align-items-center gap-2 py-2"
-                  style={{ borderBottom: `1px solid ${borderColor}` }}>
+                <div key={item.tempId} className="pos-cart-item">
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="fw-bold text-truncate" style={{ fontSize: '0.82rem', color: '#f1f5f9' }}>
+                    <div className="pos-cart-item-name">
                       {item.product.name}
                     </div>
                     {item.variants?.length > 0 && (
@@ -658,13 +684,13 @@ const KasirPOS = () => {
 
 
           {cart.length > 0 && (
-            <div style={{ padding: '12px', borderTop: `1px solid ${borderColor}`, backgroundColor: '#14151d' }}>
+            <div className="pos-checkout">
 
               <div className="d-flex gap-2 mb-2">
                 <div className="flex-grow-1">
                   <div className="d-flex align-items-center gap-1 mb-1">
                     <User size={12} style={{ color: '#94a3b8' }} />
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: '600' }}>Nama Pelanggan</span>
+                    <span className="pos-section-label">Nama Pelanggan</span>
                   </div>
                   <input
                     type="text"
@@ -681,7 +707,7 @@ const KasirPOS = () => {
                 <div style={{ width: '80px' }}>
                   <div className="d-flex align-items-center gap-1 mb-1">
                     <MapPin size={12} style={{ color: '#94a3b8' }} />
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: '600' }}>No Meja</span>
+                    <span className="pos-section-label">No Meja</span>
                   </div>
                   <input
                     type="number"
@@ -724,7 +750,7 @@ const KasirPOS = () => {
                 <div className="d-flex justify-content-between align-items-center mb-1">
                   <div className="d-flex align-items-center gap-1">
                     <Tag size={12} style={{ color: goldColor }} />
-                    <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: '600' }}>Pilih Diskon / Promo:</span>
+                    <span className="pos-section-label">Pilih Diskon / Promo</span>
                   </div>
                   {selectedDiscount && (
                     <button
@@ -832,7 +858,7 @@ const KasirPOS = () => {
               <div className="mb-2">
                 <div className="d-flex align-items-center gap-1 mb-1">
                   <CreditCard size={12} style={{ color: '#94a3b8' }} />
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: '600' }}>Metode Pembayaran Kasir</span>
+                  <span className="pos-section-label">Metode Pembayaran</span>
                 </div>
                 <div className="d-flex gap-1">
                   <button
@@ -970,7 +996,7 @@ const KasirPOS = () => {
             <div className="modal-content border-0 shadow-lg"
               style={{ backgroundColor: cardBg, border: `1px solid ${borderColor}`, borderRadius: '16px', color: '#f1f5f9' }}>
               <div className="modal-header border-0 pb-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                <h6 className="modal-title fw-bold" style={{ color: '#f1f5f9' }}>{selectedProduct.name}</h6>
+                <h6 className="modal-title fw-bold pos-modal-title" style={{ color: '#f1f5f9', flex: 1, marginRight: '12px' }}>{selectedProduct.name}</h6>
                 <button type="button" className="btn-close btn-close-white" onClick={() => setSelectedProduct(null)} />
               </div>
               <div className="modal-body px-4 pt-2 pb-3">
@@ -1009,12 +1035,12 @@ const KasirPOS = () => {
                 )}
 
 
-                {productVariants.filter(v => v.product_id === selectedProduct.id).length > 0 && (
+                {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).length > 0 && (
                   <div className="mb-3">
                     <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
                       Opsi / Varian Tambahan:
                     </label>
-                    {productVariants.filter(v => v.product_id === selectedProduct.id).map(v => (
+                    {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).map(v => (
                       <div key={v.id}
                         className="form-check d-flex justify-content-between align-items-center p-2 rounded mb-1"
                         style={{ backgroundColor: '#1c1d27', border: `1px solid ${borderColor}` }}>
