@@ -19,11 +19,7 @@ const OrderHistory = () => {
     id: '',
     customer_name: '',
     table_number: '',
-    order_status: '',
-    payment_status: '',
-    location: '',
-    payment_method: '',
-    total_amount: ''
+    order_status: ''
   });
 
   useEffect(() => {
@@ -80,21 +76,19 @@ const OrderHistory = () => {
     }
   };
 
-  const updatePaymentStatus = async (orderId, currentStatus) => {
-    const newStatus = currentStatus === 'paid' ? 'pending' : 'paid';
-
+  const updatePaymentStatus = async (orderId) => {
     const isConfirmed = await confirmAction(
-      'Ubah Status Pembayaran?',
-      `Ubah status menjadi ${newStatus.toUpperCase()}?`
+      'Konfirmasi Pembayaran Tunai?',
+      'Pastikan uang tunai sudah diterima sesuai total tagihan sebelum mengonfirmasi.'
     );
 
     if (isConfirmed) {
       try {
-        await api.put(`/order/${orderId}/updatePayment`, { payment_status: newStatus });
-        fetchOrders();
-        notifySuccess(`Pembayaran berhasil diubah ke ${newStatus}`);
+        await api.put(`/order/${orderId}/updatePayment`, { payment_status: 'paid' });
+        await fetchOrders();
+        notifySuccess('Pembayaran berhasil dikonfirmasi lunas.');
       } catch (err) {
-        notifyError('Gagal update pembayaran');
+        notifyError(err.response?.data?.error || 'Gagal mengonfirmasi pembayaran.');
       }
     }
   };
@@ -120,11 +114,7 @@ const OrderHistory = () => {
       id: order.id,
       customer_name: order.customer_name,
       table_number: order.table_number,
-      order_status: order.order_status,
-      payment_status: order.payment_status,
-      location: order.location,
-      payment_method: order.payment_method,
-      total_amount: order.total_amount
+      order_status: order.order_status
     });
     setShowEditModal(true);
   };
@@ -142,7 +132,11 @@ const OrderHistory = () => {
       return;
     }
     try {
-      await api.put(`/order/${editFormData.id}`, editFormData);
+      await api.put(`/order/${editFormData.id}`, {
+        customer_name: editFormData.customer_name,
+        table_number: editFormData.table_number,
+        order_status: editFormData.order_status
+      });
       notifySuccess("Data pesanan berhasil diperbarui!");
       setShowEditModal(false);
       fetchOrders();
@@ -347,26 +341,51 @@ const OrderHistory = () => {
 
                       <td style={tdStyle({})}>
                         <div className="d-flex flex-column align-items-start gap-1">
-                          <button
-                            type="button"
-                            onClick={() => updatePaymentStatus(order.id, order.payment_status)}
-                            title="Klik untuk ubah status pembayaran"
-                            style={{
-                              backgroundColor: isPaid ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                              border: `1px solid ${isPaid ? '#166534' : '#7f1d1d'}`,
-                              color: isPaid ? '#4ade80' : '#f87171',
+                          {isPaid ? (
+                            <span style={{
+                              backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                              border: '1px solid #166534',
+                              color: '#4ade80',
                               fontSize: '11px',
                               fontWeight: '600',
                               borderRadius: '9999px',
                               padding: '3px 10px',
-                              cursor: 'pointer',
                               display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px'
-                            }}
-                          >
-                            <span>{isPaid ? '✓ LUNAS' : '○ PENDING'}</span>
-                          </button>
+                              alignItems: 'center'
+                            }}>
+                              ✓ LUNAS
+                            </span>
+                          ) : order.payment_method === 'cash' ? (
+                            <button
+                              type="button"
+                              onClick={() => updatePaymentStatus(order.id)}
+                              title="Konfirmasi setelah uang tunai diterima"
+                              style={{
+                                backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                                border: '1px solid #7f1d1d',
+                                color: '#f87171',
+                                fontSize: '11px',
+                                fontWeight: '600',
+                                borderRadius: '9999px',
+                                padding: '3px 10px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              ○ KONFIRMASI TUNAI
+                            </button>
+                          ) : (
+                            <span style={{
+                              backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                              border: '1px solid #7f1d1d',
+                              color: '#f87171',
+                              fontSize: '11px',
+                              fontWeight: '600',
+                              borderRadius: '9999px',
+                              padding: '3px 10px'
+                            }}>
+                              MENUNGGU QRIS
+                            </span>
+                          )}
                           <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase' }}>
                             via {order.payment_method}
                           </span>
@@ -771,19 +790,8 @@ const OrderHistory = () => {
                 </select>
               </div>
 
-              <div className="mb-4">
-                <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
-                  Status Pembayaran
-                </label>
-                <select
-                  name="payment_status"
-                  value={editFormData.payment_status}
-                  onChange={handleEditChange}
-                  style={inputStyle}
-                >
-                  <option value="pending">Belum Bayar (Pending)</option>
-                  <option value="paid">Lunas (Paid)</option>
-                </select>
+              <div className="mb-4" style={{ color: '#94a3b8', fontSize: '12px' }}>
+                Status pembayaran hanya dapat dikonfirmasi melalui tombol konfirmasi pembayaran, bukan dari form edit pesanan.
               </div>
 
               <div className="d-flex justify-content-end gap-2">

@@ -74,6 +74,7 @@ const KasirPOS = () => {
   const [completedOrder, setCompletedOrder] = useState(null);
 
   const searchRef = useRef(null);
+  const submitLockRef = useRef(false);
 
   useEffect(() => {
     fetchData();
@@ -463,6 +464,7 @@ const KasirPOS = () => {
   const isPayDisabled = isSubmitting || cart.length === 0 || isCashInsufficient;
 
   const handleSubmitOrder = async () => {
+    if (submitLockRef.current) return;
     if (cart.length === 0) {
       showAlert('Keranjang belanja masih kosong');
       return;
@@ -473,6 +475,7 @@ const KasirPOS = () => {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       const itemsPayload = cart.map(item => ({
@@ -496,13 +499,29 @@ const KasirPOS = () => {
         discount_amount: discountAmount,
         total_amount: cartTotal,
         payment_method: paymentMethod,
+        cash_received: paymentMethod === 'cash' ? numericCashReceived : null,
         payment_status: 'paid',
         order_status: 'pending',
         items: itemsPayload
       };
 
-      const res = await api.post('/order', payload);
+      const fingerprint = JSON.stringify(payload);
+      let storedRequest = null;
+      try { storedRequest = JSON.parse(sessionStorage.getItem('pos_order_idempotency') || 'null'); } catch (error) { storedRequest = null; }
+      const idempotencyKey = storedRequest?.fingerprint === fingerprint
+        ? storedRequest.key
+        : (window.crypto?.randomUUID?.() || `pos-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      sessionStorage.setItem('pos_order_idempotency', JSON.stringify({ fingerprint, key: idempotencyKey }));
+      const res = await api.post('/order', payload, { headers: { 'Idempotency-Key': idempotencyKey } });
+      sessionStorage.removeItem('pos_order_idempotency');
       const newOrderId = res.data.id;
+      const serverTotal = Number(res.data.total_amount ?? cartTotal);
+      if (paymentMethod === 'cash' && numericCashReceived < serverTotal) {
+        showAlert(`Total transaksi terbaru adalah Rp ${serverTotal.toLocaleString('id-ID')}. Uang diterima belum mencukupi; periksa harga dan ulangi transaksi.`);
+        setCashReceived('');
+        setSelectedDiscount(null);
+        return;
+      }
 
       const orderSummary = {
         orderId: newOrderId,
@@ -512,12 +531,12 @@ const KasirPOS = () => {
         paymentMethod,
         paymentStatus: 'paid',
         items: [...cart],
-        subtotal: cartSubtotal,
+        subtotal: Number(res.data.subtotal ?? cartSubtotal),
         discountName: selectedDiscount ? selectedDiscount.name : null,
-        discountAmount: discountAmount,
-        totalAmount: cartTotal,
-        cashReceived: paymentMethod === 'cash' ? numericCashReceived : cartTotal,
-        cashChange: paymentMethod === 'cash' ? cashChange : 0,
+        discountAmount: Number(res.data.discount_amount ?? discountAmount),
+        totalAmount: serverTotal,
+        cashReceived: paymentMethod === 'cash' ? numericCashReceived : serverTotal,
+        cashChange: paymentMethod === 'cash' ? Math.max(0, numericCashReceived - serverTotal) : 0,
         date: new Date()
       };
 
@@ -532,8 +551,9 @@ const KasirPOS = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      notifyError('Gagal memproses transaksi kasir.');
+      notifyError(err?.response?.data?.error || 'Gagal memproses transaksi kasir.');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -1100,7 +1120,6 @@ const KasirPOS = () => {
                   <div className="p-2 mt-2 rounded" style={{ backgroundColor: '#1b2230', border: '1px solid #536078' }}>
                     <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
                       <span style={{ fontSize: '0.78rem', color: '#e2e8f0', fontWeight: '750' }}>Uang Diterima</span>
-                      <span className="pos-input-hint" style={{ color: '#f0bd55' }}>Wajib untuk tunai</span>
                       <button
                         type="button"
                         onClick={() => setCashReceived(cartTotal.toString())}

@@ -140,6 +140,8 @@ export const ensureInventoryTable = async () => {
             `);
         }
 
+        // table_number is optional for QR-table customers; make legacy numeric columns string-safe.
+        await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN table_number VARCHAR(10) NOT NULL DEFAULT ''");
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN total_amount DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN midtrans_order_id VARCHAR(100) NULL");
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN midtrans_transaction_id VARCHAR(100) NULL");
@@ -162,6 +164,18 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN subtotal DECIMAL(18,2) NULL");
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN subtotal DECIMAL(18,2) NULL");
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN total_amount DECIMAL(18,2) NOT NULL DEFAULT 0.00");
+        await safeQuery(conn, "ALTER TABLE orders ADD COLUMN updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)");
+        await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)");
+        await safeQuery(conn, "ALTER TABLE orders ADD COLUMN idempotency_key VARCHAR(100) NULL");
+        await safeQuery(conn, "ALTER TABLE orders ADD COLUMN request_hash CHAR(64) NULL");
+        const [idempotencyIndexes] = await conn.query("SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND INDEX_NAME = 'uq_orders_idempotency_key'");
+        if (!idempotencyIndexes.length) {
+            await conn.query("CREATE UNIQUE INDEX uq_orders_idempotency_key ON orders (idempotency_key)");
+        }
+        const [notificationIndexes] = await conn.query("SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND INDEX_NAME = 'idx_orders_updated_at_id'");
+        if (!notificationIndexes.length) {
+            await conn.query("CREATE INDEX idx_orders_updated_at_id ON orders (updated_at, id)");
+        }
         await safeQuery(conn, "ALTER TABLE order_items MODIFY COLUMN price_at_order DECIMAL(18,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE order_item_variants MODIFY COLUMN variant_price DECIMAL(18,2) DEFAULT 0.00");
         logger.info('Ensured orders columns exist');

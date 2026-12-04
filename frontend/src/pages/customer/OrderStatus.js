@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Hourglass, ChefHat, Check, X, HelpCircle, Star } from 'lucide-react';
-import api from '../../utils/api';
+import api, { getCustomerOrderHeaders } from '../../utils/api';
 import html2canvas from 'html2canvas';
 import { CustomerReceipt } from '../../components/CustomerReceipt';
-import { confirmAction, notifyError, notifySuccess } from '../../utils/notify';
 
 const OrderStatus = () => {
   const location = useLocation();
@@ -37,7 +36,7 @@ const OrderStatus = () => {
 
     const fetchFullDetails = async () => {
       try {
-        const res = await api.get(`/order/${orderId}`);
+        const res = await api.get(`/order/${orderId}`, { headers: getCustomerOrderHeaders(orderId) });
         const orderData = Array.isArray(res.data) ? res.data[0] : res.data;
         if (!orderData) return;
 
@@ -52,7 +51,7 @@ const OrderStatus = () => {
 
     const fetchStatus = async () => {
       try {
-        const res = await api.get(`/order/${orderId}/getStatus`);
+        const res = await api.get(`/order/${orderId}/getStatus`, { headers: getCustomerOrderHeaders(orderId) });
         const newStatus = res.data.order_status;
         setStatus(newStatus);
         if (res.data.payment_status === 'paid') {
@@ -103,29 +102,6 @@ const OrderStatus = () => {
     }
   };
 
-  const handleCancelOrder = async () => {
-    if (!fullOrder || fullOrder.payment_status === 'paid' || fullOrder.order_status === 'cancelled') return;
-
-    const confirmed = await confirmAction(
-      'Batalkan Pesanan?',
-      'Pesanan yang belum dibayar akan dibatalkan dan tidak diteruskan ke kasir atau dapur.',
-      'Ya, Batalkan'
-    );
-
-    if (!confirmed) return;
-
-    try {
-      await api.post(`/order/${orderId}/cancel`, {
-        customer_name: fullOrder.customer_name || customerName,
-        table_number: fullOrder.table_number ?? tableNumber
-      });
-      setStatus('cancelled');
-      setFullOrder(prev => prev ? { ...prev, order_status: 'cancelled' } : prev);
-      notifySuccess('Pesanan berhasil dibatalkan.');
-    } catch (error) {
-      notifyError(error.response?.data?.error || 'Pesanan tidak dapat dibatalkan.');
-    }
-  };
 
   const handleDownloadReceipt = async () => {
     if (receiptRef.current) {
@@ -361,11 +337,6 @@ const OrderStatus = () => {
             </>
           )}
 
-          {fullOrder?.payment_status !== 'paid' && status !== 'cancelled' && (
-            <button type="button" className="btn-cancel-order" onClick={handleCancelOrder}>
-              Batalkan Pesanan
-            </button>
-          )}
         </div>
       </div>
 

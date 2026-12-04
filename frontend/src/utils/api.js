@@ -3,6 +3,16 @@ import axios from 'axios';
 const hostname = window.location.hostname;
 export const API_IMAGE_URL = `http://${hostname}:5000/uploads`;
 
+export const getCustomerOrderHeaders = (orderId) => {
+  if (orderId === null || orderId === undefined || String(orderId).trim() === '') return {};
+  try {
+    const token = sessionStorage.getItem(`billion_order_access_${String(orderId)}`);
+    return token ? { 'X-Order-Access-Token': token } : {};
+  } catch (error) {
+    return {};
+  }
+};
+
 const api = axios.create({
   baseURL: `http://${hostname}:5000/api`,
 });

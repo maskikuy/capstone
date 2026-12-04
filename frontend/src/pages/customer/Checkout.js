@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import api, { API_IMAGE_URL } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { notifyError, showAlert } from '../../utils/notify';
@@ -125,6 +125,7 @@ const Checkout = () => {
   const [paymentMethod, setPaymentMethod] = useState('qris');
   const [diningMethod, setDiningMethod] = useState('dine-in');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
   useEffect(() => {
     const savedCart = localStorage.getItem('wow_cart');
@@ -187,6 +188,7 @@ const Checkout = () => {
   };
 
   const handleSubmitOrder = async () => {
+    if (submitLockRef.current) return;
     if (!customerName.trim()) {
       showAlert('Mohon isi nama Anda terlebih dahulu');
       return;
@@ -197,6 +199,7 @@ const Checkout = () => {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -222,8 +225,19 @@ const Checkout = () => {
         items: itemsPayload
       };
 
-      const res = await api.post('/order', payload);
+      const fingerprint = JSON.stringify(payload);
+      let storedRequest = null;
+      try { storedRequest = JSON.parse(sessionStorage.getItem('wow_checkout_idempotency') || 'null'); } catch (error) { storedRequest = null; }
+      const idempotencyKey = storedRequest?.fingerprint === fingerprint
+        ? storedRequest.key
+        : (window.crypto?.randomUUID?.() || `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      sessionStorage.setItem('wow_checkout_idempotency', JSON.stringify({ fingerprint, key: idempotencyKey }));
+      const res = await api.post('/order', payload, { headers: { 'Idempotency-Key': idempotencyKey } });
       const newOrderId = res.data.id;
+      if (res.data.customer_access_token) {
+        sessionStorage.setItem(`billion_order_access_${String(newOrderId)}`, res.data.customer_access_token);
+      }
+      sessionStorage.removeItem('wow_checkout_idempotency');
 
       localStorage.removeItem('wow_cart');
       localStorage.removeItem('wow_location');
@@ -234,7 +248,7 @@ const Checkout = () => {
         navigate('/customer/payment-qris', { 
             state: { 
                 orderId: newOrderId, 
-                totalAmount: payload.total_amount,
+                totalAmount: res.data.total_amount ?? payload.total_amount,
                 qris_image: res.data.qris_image,
                 payment_link_url: res.data.payment_link_url,
                 customerName, 
@@ -255,6 +269,7 @@ const Checkout = () => {
       console.error(err);
       notifyError('Gagal membuat pesanan. Silakan coba lagi.');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

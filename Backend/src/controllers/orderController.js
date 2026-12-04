@@ -1,4 +1,6 @@
 import db from '../config/database.js';
+import jwt from 'jsonwebtoken';
+import { createHash } from 'node:crypto';
 import * as orderModel from '../models/orderModel.js';
 import * as orderItemModel from '../models/orderItemModel.js';
 import * as orderItemVariantModel from '../models/orderItemVariantModel.js';
@@ -8,6 +10,60 @@ import { createSumopodPayment, checkSumopodPaymentStatus, verifySumopodWebhook }
 import * as productRecipeModel from '../models/productRecipeModel.js';
 
 const logger = baseLogger.child({ context: 'OrderController' });
+
+export const getOrderNotifications = async (req, res) => {
+    const afterMs = Number(req.query.after_ms ?? 0);
+    const afterId = Number(req.query.after_id ?? 0);
+    const untilMs = Number(req.query.until_ms ?? 0);
+    if (![afterMs, afterId, untilMs].every(Number.isFinite) || afterMs < 0 || afterId < 0 || untilMs < 0) {
+        return res.status(400).json({ error: 'Cursor notifikasi tidak valid.' });
+    }
+
+    const conn = await db.getConnection();
+    try {
+        const result = await orderModel.getOrderNotificationChanges(conn, afterMs, afterId, untilMs, 200);
+        return res.status(200).json(result);
+    } catch (error) {
+        logger.error(`Error fetching order notification changes: ${error.message}`);
+        return res.status(500).json({ error: 'Gagal mengambil notifikasi pesanan.' });
+    } finally {
+        conn.release();
+    }
+};
+
+const createCustomerOrderAccessToken = (orderId) => jwt.sign(
+    { tokenType: 'customer_order', purpose: 'read_order', orderId: String(orderId) },
+    process.env.JWT_SECRET,
+    { expiresIn: '7d' }
+);
+
+export const rejectCustomerCancellation = (req, res) => res.status(410).json({
+    error: 'Pembatalan pesanan tidak tersedia. Silakan hubungi kasir.'
+});
+
+const stableSerialize = (value) => {
+    if (Array.isArray(value)) return `[${value.map(stableSerialize).join(',')}]`;
+    if (value && typeof value === 'object') {
+        return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableSerialize(value[key])}`).join(',')}}`;
+    }
+    return JSON.stringify(value);
+};
+
+const sendIdempotentReplay = (res, order, requestHash) => {
+    if (order.request_hash !== requestHash) {
+        return res.status(409).json({ error: 'Idempotency key sudah digunakan untuk data transaksi yang berbeda.' });
+    }
+    return res.status(200).json({
+        id: order.id,
+        subtotal: Number(order.subtotal || 0),
+        discount_amount: Number(order.discount_amount || 0),
+        total_amount: Number(order.total_amount || 0),
+        qris_image: order.qris_image || '',
+        payment_link_url: order.payment_link_url || '',
+        customer_access_token: createCustomerOrderAccessToken(order.id),
+        idempotent_replay: true
+    });
+};
 
 export const getAllOrders = async (req, res) => {
     const conn = await db.getConnection();
@@ -31,12 +87,12 @@ export const getOrderById = async (req, res) => {
     logger.debug('Database connection established');
     try {
         const order = await orderModel.getOrderById(conn, orderId);
-        if (!order) {
+        if (!Array.isArray(order) || order.length === 0) {
             logger.warn(`Order not found with ID: ${orderId}`);
             return res.status(404).json({ error: 'Order Not Found' });
         }
         logger.debug(`Order fetched with ID: ${orderId}`);
-        res.status(200).json(order);
+        res.status(200).json(order[0]);
     } catch (error) {
         logger.error(`Error fetching order by ID ${orderId}: ${error.message}`);
         res.status(500).json({ error: 'Internal Server Error' });
@@ -47,49 +103,192 @@ export const getOrderById = async (req, res) => {
 };
 
 export const createOrder = async (req, res) => {
-    const orderData = req.body;
-    const requestedStatus = orderData.order_status;
-    if (requestedStatus && !['pending', 'processing', 'completed'].includes(requestedStatus)) {
-        return res.status(400).json({ error: 'Status pesanan tidak valid.' });
+    const orderData = req.body || {};
+    const idempotencyKey = String(req.get('Idempotency-Key') || orderData.idempotency_key || '').trim();
+    if (!idempotencyKey || idempotencyKey.length > 100) {
+        return res.status(400).json({ error: 'Idempotency-Key wajib dikirim dan maksimal 100 karakter.' });
     }
+    if (!Array.isArray(orderData.items) || orderData.items.length === 0) {
+        return res.status(400).json({ error: 'Pesanan harus memiliki minimal satu item.' });
+    }
+    const invalidItem = orderData.items.find(item =>
+        !Number.isInteger(Number(item.product_id)) || Number(item.product_id) <= 0 ||
+        !Number.isInteger(Number(item.quantity)) || Number(item.quantity) <= 0 ||
+        (item.itemVariants !== undefined && !Array.isArray(item.itemVariants))
+    );
+    if (invalidItem) return res.status(400).json({ error: 'Data item pesanan tidak valid.' });
+
+    const requestHash = createHash('sha256').update(stableSerialize(orderData)).digest('hex');
+    const method = String(orderData.payment_method || 'cash').toLowerCase();
+    if (!['cash', 'qris'].includes(method)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
+
+    const isStaffRequest = Boolean(req.user && ['admin', 'kitchen', 'kasir', 'cashier'].includes(String(req.user.role || '').toLowerCase()));
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
+    let transactionStarted = false;
     try {
-        const {items, ...orderInfo} = orderData;
+        const existing = await orderModel.getOrderByIdempotencyKey(conn, idempotencyKey);
+        if (existing) return sendIdempotentReplay(res, existing, requestHash);
+
         await conn.beginTransaction();
-        const orderId = await orderModel.createOrder(conn, orderInfo);
-        const orderItems = items || [];
-        for (const item of orderItems) {
-            const itemData = {
+        transactionStarted = true;
+
+        // Never trust prices sent by a browser. Recalculate menu and variant prices from DB.
+        const validatedItems = [];
+        let serverSubtotal = 0;
+        for (const requestedItem of orderData.items) {
+            const productId = Number(requestedItem.product_id);
+            const quantity = Number(requestedItem.quantity);
+            const [productRows] = await conn.execute(
+                'SELECT id, name, base_price, price_type, grosir_price_per_unit, grosir_min_qty, is_available FROM products WHERE id = ? FOR UPDATE',
+                [productId]
+            );
+            if (!productRows.length) {
+                const error = new Error(`Produk dengan ID ${productId} tidak ditemukan.`);
+                error.code = 'ORDER_PRODUCT_NOT_FOUND';
+                throw error;
+            }
+            const product = productRows[0];
+            if (Number(product.is_available) !== 1) {
+                const error = new Error(`Menu ${product.name} sedang tidak tersedia.`);
+                error.code = 'ORDER_PRODUCT_UNAVAILABLE';
+                throw error;
+            }
+
+            const baseUnitPrice = product.price_type === 'grosir' && quantity >= Number(product.grosir_min_qty || 0)
+                ? Number(product.grosir_price_per_unit || 0)
+                : Number(product.base_price || 0);
+            if (!Number.isFinite(baseUnitPrice) || baseUnitPrice < 0) {
+                const error = new Error(`Harga menu ${product.name} tidak valid.`);
+                error.code = 'ORDER_INVALID_PRICE';
+                throw error;
+            }
+
+            const [availableVariants] = await conn.execute(
+                'SELECT name, extra_price FROM product_variants WHERE product_id = ?',
+                [productId]
+            );
+            const requestedVariants = Array.isArray(requestedItem.itemVariants) ? requestedItem.itemVariants : [];
+            const validatedVariants = [];
+            const usedVariantNames = new Set();
+            let variantUnitTotal = 0;
+
+            for (const requestedVariant of requestedVariants) {
+                const requestedName = String(requestedVariant.variant_name || '').trim();
+                const variant = availableVariants.find(row => String(row.name).trim().toLocaleLowerCase('id') === requestedName.toLocaleLowerCase('id'));
+                if (!requestedName || !variant || usedVariantNames.has(requestedName.toLocaleLowerCase('id'))) {
+                    const error = new Error(`Varian menu ${product.name} tidak valid atau sudah tidak tersedia.`);
+                    error.code = 'ORDER_INVALID_VARIANT';
+                    throw error;
+                }
+                usedVariantNames.add(requestedName.toLocaleLowerCase('id'));
+                const variantPrice = Math.max(0, Number(variant.extra_price) || 0);
+                variantUnitTotal += variantPrice;
+                validatedVariants.push({ variant_name: variant.name, variant_price: variantPrice });
+            }
+
+            serverSubtotal += (baseUnitPrice + variantUnitTotal) * quantity;
+            validatedItems.push({
+                product_id: productId,
+                quantity,
+                price_at_order: baseUnitPrice,
+                notes: requestedItem.notes == null ? null : String(requestedItem.notes).slice(0, 255),
+                itemVariants: validatedVariants
+            });
+        }
+
+        // Discounts are available to authenticated cashier/admin POS transactions only.
+        let discountId = null;
+        let discountName = null;
+        let discountAmount = 0;
+        if (isStaffRequest && orderData.discount_id !== null && orderData.discount_id !== undefined && String(orderData.discount_id).trim() !== '') {
+            const [discountRows] = await conn.execute(
+                'SELECT id, name, type, value, min_order, max_discount, is_active FROM discounts WHERE id = ? FOR UPDATE',
+                [orderData.discount_id]
+            );
+            if (!discountRows.length || Number(discountRows[0].is_active) !== 1) {
+                const error = new Error('Diskon tidak ditemukan atau sudah tidak aktif.');
+                error.code = 'ORDER_INVALID_DISCOUNT';
+                throw error;
+            }
+            const discount = discountRows[0];
+            const minimumOrder = Math.max(0, Number(discount.min_order) || 0);
+            if (serverSubtotal < minimumOrder) {
+                const error = new Error(`Minimal belanja untuk diskon ini adalah Rp ${minimumOrder.toLocaleString('id-ID')}.`);
+                error.code = 'ORDER_MINIMUM_NOT_MET';
+                throw error;
+            }
+            const discountValue = Math.max(0, Number(discount.value) || 0);
+            discountAmount = discount.type === 'percentage'
+                ? (serverSubtotal * discountValue) / 100
+                : discountValue;
+            const maximumDiscount = Math.max(0, Number(discount.max_discount) || 0);
+            if (maximumDiscount > 0) discountAmount = Math.min(discountAmount, maximumDiscount);
+            discountAmount = Math.min(Math.max(0, Math.round(discountAmount)), serverSubtotal);
+            discountId = discount.id;
+            discountName = discount.name;
+        }
+
+        const totalAmount = Math.max(0, serverSubtotal - discountAmount);
+        const staffMarksPaid = isStaffRequest && String(orderData.payment_status).toLowerCase() === 'paid';
+        if (staffMarksPaid) {
+            const submittedTotal = Number(orderData.total_amount);
+            const submittedCents = Number.isFinite(submittedTotal) ? Math.round(submittedTotal * 100) : -1;
+            const serverCents = Math.round(totalAmount * 100);
+            if (submittedCents !== serverCents) {
+                const error = new Error('Total transaksi berubah. Muat ulang menu/keranjang lalu periksa kembali tagihan sebelum menyelesaikan pembayaran.');
+                error.code = 'ORDER_AMOUNT_CHANGED';
+                throw error;
+            }
+        }
+        if (staffMarksPaid && method === 'cash') {
+            const cashReceived = Number(orderData.cash_received);
+            if (!Number.isFinite(cashReceived) || cashReceived < totalAmount) {
+                const error = new Error('Uang tunai yang diterima kurang dari total transaksi berdasarkan harga server.');
+                error.code = 'ORDER_CASH_INSUFFICIENT';
+                throw error;
+            }
+        }
+        const orderInfo = {
+            table_number: orderData.table_number == null ? '' : String(orderData.table_number).slice(0, 10),
+            customer_name: String(orderData.customer_name || 'Pelanggan').trim().slice(0, 50),
+            location: ['dine-in', 'takeaway', 'delivery'].includes(orderData.location) ? orderData.location : 'dine-in',
+            subtotal: serverSubtotal,
+            discount_id: discountId,
+            discount_name: discountName,
+            discount_amount: discountAmount,
+            total_amount: totalAmount,
+            payment_method: method,
+            // Public customers can never mark their own order as paid.
+            payment_status: staffMarksPaid ? 'paid' : 'pending',
+            order_status: 'pending'
+        };
+
+        const orderId = await orderModel.createOrder(conn, orderInfo, idempotencyKey, requestHash);
+        for (const item of validatedItems) {
+            const createdItem = await orderItemModel.createOrderItem(conn, {
                 order_id: orderId,
                 product_id: item.product_id,
                 quantity: item.quantity,
                 price_at_order: item.price_at_order,
                 notes: item.notes
-            };
-            const orderItemId = await orderItemModel.createOrderItem(conn, itemData);
-            logger.debug(`Order item created for order ID: ${orderId}`);
-
+            });
             await productRecipeModel.deductInventoryStockForProduct(conn, item.product_id, item.quantity);
-
-            const orderItemVariants = item.itemVariants || [];
-            for (const variant of orderItemVariants) {
-                const variantData = {
-                    order_item_id: orderItemId.id,
+            for (const variant of item.itemVariants) {
+                await orderItemVariantModel.createOrderItemVariant(conn, {
+                    order_item_id: createdItem.id,
                     variant_name: variant.variant_name,
                     variant_price: variant.variant_price
-                };
-                await orderItemVariantModel.createOrderItemVariant(conn, variantData);
-                logger.debug(`Order item variant created for order item ID: ${orderItemId}`);
+                });
             }
         }
+
         await conn.commit();
+        transactionStarted = false;
 
         let qrisImage = '';
         let paymentLinkUrl = '';
         if (orderInfo.payment_method === 'qris' && orderInfo.payment_status !== 'paid') {
             const sumopodOrderId = `order-${orderId}-${Date.now()}`;
-            logger.info(`Calling SumoPod QRIS for order ID: ${orderId}`);
             try {
                 const sumopodData = await createSumopodPayment({
                     orderId: sumopodOrderId,
@@ -97,18 +296,11 @@ export const createOrder = async (req, res) => {
                     paymentMethod: 'QRIS',
                     customerName: orderInfo.customer_name || 'Customer'
                 });
-                qrisImage = sumopodData.qr_image;
-                paymentLinkUrl = sumopodData.payment_link_url;
-                await orderModel.saveSumopodInfo(
-                    conn,
-                    orderId,
-                    sumopodData.payment_id || sumopodOrderId,
-                    qrisImage,
-                    paymentLinkUrl
-                );
-                logger.info(`SumoPod QRIS generated for order ID: ${orderId}`);
-            } catch (spErr) {
-                logger.error(`SumoPod payment error: ${spErr.message}. Fallback to Midtrans.`);
+                qrisImage = sumopodData.qr_image || '';
+                paymentLinkUrl = sumopodData.payment_link_url || '';
+                await orderModel.saveSumopodInfo(conn, orderId, sumopodData.payment_id || sumopodOrderId, qrisImage, paymentLinkUrl);
+            } catch (sumopodError) {
+                logger.error(`SumoPod payment error for order ${orderId}: ${sumopodError.message}`);
                 try {
                     const midtransOrderId = `order-${orderId}`;
                     const qrisData = await createQrisCharge({
@@ -116,77 +308,41 @@ export const createOrder = async (req, res) => {
                         grossAmount: orderInfo.total_amount,
                         customerName: orderInfo.customer_name || 'Customer'
                     });
-                    qrisImage = qrisData.qr_image;
+                    qrisImage = qrisData.qr_image || '';
                     await orderModel.saveMidtransInfo(conn, orderId, midtransOrderId, qrisData.transaction_id, qrisImage);
-                } catch (mtErr) {
-                    logger.error(`Fallback to Midtrans also failed: ${mtErr.message}`);
+                } catch (midtransError) {
+                    logger.error(`Midtrans fallback failed for order ${orderId}: ${midtransError.message}`);
                 }
             }
         }
 
-        logger.debug(`Order created with ID: ${orderId}`);
-        res.status(201).json({ id: orderId, qris_image: qrisImage, payment_link_url: paymentLinkUrl });
+        return res.status(201).json({
+            id: orderId,
+            subtotal: serverSubtotal,
+            discount_amount: discountAmount,
+            total_amount: totalAmount,
+            qris_image: qrisImage,
+            payment_link_url: paymentLinkUrl,
+            customer_access_token: createCustomerOrderAccessToken(orderId),
+            idempotent_replay: false
+        });
     } catch (error) {
-        await conn.rollback();
+        if (transactionStarted) {
+            try { await conn.rollback(); } catch (rollbackError) { logger.error(`Order rollback failed: ${rollbackError.message}`); }
+        }
+        if (error.code === 'ER_DUP_ENTRY') {
+            try {
+                const existing = await orderModel.getOrderByIdempotencyKey(conn, idempotencyKey);
+                if (existing) return sendIdempotentReplay(res, existing, requestHash);
+            } catch (lookupError) {
+                logger.error(`Idempotency replay lookup failed: ${lookupError.message}`);
+            }
+        }
         logger.error(`Error creating order: ${error.message}`);
-        const validationError = String(error.code || '').startsWith('RECIPE_');
-        res.status(validationError ? 400 : 500).json({ error: validationError ? error.message : 'Internal Server Error' });
-    } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
-    }
-};
-
-export const cancelOrder = async (req, res) => {
-    const orderId = req.params.id;
-    const { customer_name, table_number } = req.body || {};
-    const conn = await db.getConnection();
-    try {
-        await conn.beginTransaction();
-        const [orders] = await conn.execute(
-            'SELECT id, customer_name, table_number, payment_method, payment_status, order_status FROM orders WHERE id = ? FOR UPDATE',
-            [orderId]
-        );
-
-        if (!orders.length) {
-            await conn.rollback();
-            return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
-        }
-
-        const order = orders[0];
-        if (customer_name && String(order.customer_name || '').trim() !== String(customer_name).trim()) {
-            await conn.rollback();
-            return res.status(403).json({ error: 'Data pesanan tidak sesuai.' });
-        }
-        if (table_number !== undefined && String(order.table_number ?? '') !== String(table_number ?? '')) {
-            await conn.rollback();
-            return res.status(403).json({ error: 'Data pesanan tidak sesuai.' });
-        }
-        if (order.payment_status === 'paid') {
-            await conn.rollback();
-            return res.status(400).json({ error: 'Pesanan yang sudah dibayar tidak dapat dibatalkan.' });
-        }
-        if (order.order_status === 'cancelled') {
-            await conn.rollback();
-            return res.status(400).json({ error: 'Pesanan sudah dibatalkan.' });
-        }
-        if (order.order_status !== 'pending') {
-            await conn.rollback();
-            return res.status(400).json({ error: 'Pesanan sudah diproses dan tidak dapat dibatalkan.' });
-        }
-
-        const [items] = await conn.execute('SELECT product_id, quantity FROM order_items WHERE order_id = ?', [orderId]);
-        for (const item of items) {
-            await productRecipeModel.restoreInventoryStockForProduct(conn, item.product_id, item.quantity);
-        }
-
-        await conn.execute("UPDATE orders SET order_status = 'cancelled' WHERE id = ?", [orderId]);
-        await conn.commit();
-        res.status(200).json({ message: 'Pesanan berhasil dibatalkan.', order_status: 'cancelled', payment_status: order.payment_status });
-    } catch (error) {
-        await conn.rollback();
-        logger.error(`Error cancelling order ${orderId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        const validationError = String(error.code || '').startsWith('RECIPE_') || String(error.code || '').startsWith('ORDER_');
+        return res.status(validationError ? 400 : (error.statusCode || 500)).json({
+            error: validationError ? error.message : (error.statusCode ? error.message : 'Internal Server Error')
+        });
     } finally {
         conn.release();
     }
@@ -194,55 +350,75 @@ export const cancelOrder = async (req, res) => {
 
 export const updateOrder = async (req, res) => {
     const orderId = req.params.id;
+    const body = req.body || {};
+    const forbiddenFields = ['items', 'payment_status', 'payment_method', 'total_amount', 'subtotal', 'discount_id', 'discount_name', 'discount_amount'];
+    const attemptedForbiddenField = forbiddenFields.find(field => Object.prototype.hasOwnProperty.call(body, field));
+    if (attemptedForbiddenField) {
+        return res.status(400).json({ error: 'Informasi harga, item, promo, dan pembayaran tidak dapat diubah melalui edit pesanan.' });
+    }
+
+    const customerName = body.customer_name === undefined ? undefined : String(body.customer_name).trim().slice(0, 50);
+    const tableNumber = body.table_number === undefined ? undefined : String(body.table_number ?? '').trim().slice(0, 10);
+    const orderStatus = body.order_status === undefined ? undefined : String(body.order_status).trim().toLowerCase();
+
+    if (customerName !== undefined && !customerName) {
+        return res.status(400).json({ error: 'Nama pelanggan tidak boleh kosong.' });
+    }
+    if (orderStatus !== undefined && !['pending', 'processing', 'completed'].includes(orderStatus)) {
+        return res.status(400).json({ error: 'Status pesanan tidak valid.' });
+    }
+    if (tableNumber !== undefined && tableNumber !== '' && !/^\d{1,10}$/.test(tableNumber)) {
+        return res.status(400).json({ error: 'Nomor meja harus berupa angka.' });
+    }
+    if (customerName === undefined && tableNumber === undefined && orderStatus === undefined) {
+        return res.status(400).json({ error: 'Tidak ada perubahan pesanan yang dikirim.' });
+    }
+
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
+    let transactionStarted = false;
     try {
-        const { items, ...orderInfo } = req.body;
-        if (orderInfo.order_status && !['pending', 'processing', 'completed'].includes(orderInfo.order_status)) {
-            return res.status(400).json({ error: 'Status pesanan tidak valid. Status Dibatalkan tidak tersedia.' });
-        }
         await conn.beginTransaction();
-        if (orderInfo.order_status === 'completed') {
-            orderInfo.payment_status = 'paid';
-        }
-        const updated = await orderModel.updateOrder(conn, orderId, orderInfo);
-        if (!updated) {
-            logger.warn(`Order not found for update with ID: ${orderId}`);
+        transactionStarted = true;
+        const [currentRows] = await conn.execute(
+            'SELECT id, payment_status, order_status FROM orders WHERE id = ? FOR UPDATE',
+            [orderId]
+        );
+        if (!currentRows.length) {
             await conn.rollback();
+            transactionStarted = false;
             return res.status(404).json({ error: 'Order Not Found' });
         }
-        await orderItemModel.deleteOrderItem(conn, orderId);
-        const orderItems = items || [];
-        for (const item of orderItems) {
-            const itemData = {
-                order_id: orderId,
-                product_id: item.product_id,
-                quantity: item.quantity,
-                price_at_order: item.price_at_order,
-                notes: item.notes
-            };
-            const newItemId = await orderItemModel.createOrderItem(conn, itemData);
-            logger.debug(`Order item updated for order ID: ${orderId}`);
-            const orderItemVariants = item.itemVariants || [];
-            for (const variant of orderItemVariants) {
-                const variantData = {
-                    order_item_id: newItemId.id,
-                    variant_name: variant.variant_name,
-                    variant_price: variant.variant_price
-                };
-                await orderItemVariantModel.createOrderItemVariant(conn, variantData);
-            }
+        if (currentRows[0].order_status === 'cancelled') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan yang dibatalkan tidak dapat diedit.' });
         }
+        if (orderStatus === 'completed' && currentRows[0].payment_status !== 'paid') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan belum lunas dan tidak dapat diselesaikan.' });
+        }
+
+        const updated = await orderModel.updateOrder(conn, orderId, {
+            customer_name: customerName,
+            table_number: tableNumber,
+            order_status: orderStatus
+        });
+        if (!updated) {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(404).json({ error: 'Order Not Found' });
+        }
+
         await conn.commit();
-        logger.debug(`Order updated with ID: ${orderId}`);
-        res.status(200).json({ message: 'Order updated successfully' });
+        transactionStarted = false;
+        return res.status(200).json({ message: 'Order updated successfully' });
     } catch (error) {
-        await conn.rollback();
+        if (transactionStarted) await conn.rollback();
         logger.error(`Error updating order with ID ${orderId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(500).json({ error: 'Internal Server Error' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };
 
@@ -273,93 +449,127 @@ export const deleteOrder = async (req, res) => {
 
 export const updateOrderStatus = async (req, res) => {
     const orderId = req.params.id;
-    const { order_status } = req.body;
+    const { order_status } = req.body || {};
     if (!['pending', 'processing', 'completed'].includes(order_status)) {
-        return res.status(400).json({ error: 'Status pesanan tidak valid. Status Dibatalkan tidak tersedia.' });
+        return res.status(400).json({ error: 'Status pesanan tidak valid.' });
     }
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
+    let transactionStarted = false;
     try {
         await conn.beginTransaction();
-        const updated = await orderModel.updateOrderStatus(conn, orderId, order_status);
-        if (!updated) {
-            logger.warn(`Order not found for status update with ID: ${orderId}`);
+        transactionStarted = true;
+        const [rows] = await conn.execute('SELECT payment_status, order_status FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+        if (!rows.length) {
             await conn.rollback();
+            transactionStarted = false;
             return res.status(404).json({ error: 'Order Not Found' });
         }
-
-        if (order_status === 'completed') {
-            await orderModel.updatePaymentStatus(conn, orderId, 'paid');
-            logger.debug(`Payment status automatically updated to paid for completed order ID: ${orderId}`);
+        if (rows[0].order_status === 'cancelled') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan yang dibatalkan tidak dapat diubah.' });
         }
-
+        if (order_status === 'completed' && rows[0].payment_status !== 'paid') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan belum lunas dan tidak dapat diselesaikan.' });
+        }
+        await orderModel.updateOrderStatus(conn, orderId, order_status);
         await conn.commit();
-        logger.debug(`Order status updated for ID: ${orderId}`);
-        res.status(200).json({ message: 'Order status updated successfully' });
+        transactionStarted = false;
+        return res.status(200).json({ message: 'Order status updated successfully' });
     } catch (error) {
-        await conn.rollback();
+        if (transactionStarted) await conn.rollback();
         logger.error(`Error updating order status for ID ${orderId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(500).json({ error: 'Internal Server Error' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };
 
 export const updatePaymentStatus = async (req, res) => {
     const orderId = req.params.id;
-    const { payment_status } = req.body;
+    const requestedStatus = String(req.body?.payment_status || '').toLowerCase();
+    if (requestedStatus !== 'paid') return res.status(400).json({ error: 'Pembayaran hanya dapat dikonfirmasi menjadi lunas.' });
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
+    let transactionStarted = false;
     try {
-        const updated = await orderModel.updatePaymentStatus(conn, orderId, payment_status);
-        if (!updated) {
-            logger.warn(`Order not found for payment status update with ID: ${orderId}`);
+        await conn.beginTransaction();
+        transactionStarted = true;
+        const [rows] = await conn.execute('SELECT payment_method, payment_status, order_status FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+        if (!rows.length) {
+            await conn.rollback();
+            transactionStarted = false;
             return res.status(404).json({ error: 'Order Not Found' });
         }
-        logger.debug(`Payment status updated for ID: ${orderId}`);
-        res.status(200).json({ message: 'Payment status updated successfully' });
+        const order = rows[0];
+        if (order.order_status === 'cancelled') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan yang dibatalkan tidak dapat dikonfirmasi pembayarannya.' });
+        }
+        if (order.payment_status === 'paid') {
+            await conn.commit();
+            transactionStarted = false;
+            return res.status(200).json({ message: 'Pembayaran sudah lunas.', payment_status: 'paid' });
+        }
+        if (order.payment_method === 'qris') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pembayaran QRIS hanya dikonfirmasi oleh payment gateway.' });
+        }
+        await orderModel.updatePaymentStatus(conn, orderId, 'paid');
+        await conn.commit();
+        transactionStarted = false;
+        return res.status(200).json({ message: 'Pembayaran berhasil dikonfirmasi.', payment_status: 'paid' });
     } catch (error) {
+        if (transactionStarted) await conn.rollback();
         logger.error(`Error updating payment status for ID ${orderId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(500).json({ error: 'Internal Server Error' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };
 
 export const completeTransaction = async (req, res) => {
     const orderId = req.params.id;
     const conn = await db.getConnection();
-    logger.debug('Database connection established for completeTransaction');
+    let transactionStarted = false;
     try {
-        const [orders] = await conn.execute(
-            'SELECT id, payment_method, payment_status, order_status FROM orders WHERE id = ?',
-            [orderId]
-        );
-        if (!orders.length) {
+        await conn.beginTransaction();
+        transactionStarted = true;
+        const [rows] = await conn.execute('SELECT payment_method, payment_status, order_status FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+        if (!rows.length) {
+            await conn.rollback();
+            transactionStarted = false;
             return res.status(404).json({ error: 'Order Not Found' });
         }
-
-        const order = orders[0];
-
-        if (order.payment_method === 'qris' && order.payment_status !== 'paid') {
-            logger.warn(`Rejected manual complete transaction for unpaid QRIS order ID: ${orderId}`);
-            return res.status(400).json({
-                error: 'Pembayaran QRIS belum terkonfirmasi oleh payment gateway. Silakan selesaikan pembayaran terlebih dahulu.',
-                payment_status: 'pending'
-            });
+        const order = rows[0];
+        if (order.order_status === 'cancelled') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan dibatalkan dan tidak dapat dibayar.' });
         }
-
-        await conn.execute("UPDATE orders SET payment_status = 'paid' WHERE id = ?", [orderId]);
-        logger.info(`Transaction confirmed as paid for order ID: ${orderId}`);
-        res.status(200).json({ message: 'Transaction completed successfully', payment_status: 'paid' });
+        if (order.payment_status === 'paid') {
+            await conn.commit();
+            transactionStarted = false;
+            return res.status(200).json({ message: 'Pembayaran sudah lunas.', payment_status: 'paid' });
+        }
+        if (order.payment_method !== 'cash') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pembayaran non-tunai hanya dapat dikonfirmasi oleh payment gateway.', payment_status: 'pending' });
+        }
+        await orderModel.updatePaymentStatus(conn, orderId, 'paid');
+        await conn.commit();
+        transactionStarted = false;
+        return res.status(200).json({ message: 'Transaction completed successfully', payment_status: 'paid' });
     } catch (error) {
+        if (transactionStarted) await conn.rollback();
         logger.error(`Error completing transaction for ID ${orderId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        return res.status(500).json({ error: 'Internal Server Error' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };
 
@@ -445,7 +655,7 @@ export const handleSumopodWebhook = async (req, res) => {
     try {
         const headers = req.headers;
         const body = req.body;
-        logger.info(`SumoPod webhook received: ${JSON.stringify(body)}`);
+        logger.info('SumoPod webhook received.');
 
         const isValid = verifySumopodWebhook(headers, body);
         if (!isValid) {

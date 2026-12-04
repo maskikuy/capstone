@@ -4,7 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import * as inventoryController from '../controllers/inventoryController.js';
-import { verifyToken } from '../middleware/authMiddleware.js';
+import { verifyToken, requireAdmin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -39,11 +39,11 @@ const upload = multer({
     }
 });
 
-router.get('/inventory', inventoryController.getAllInventories);
-router.get('/inventory/low-stock', inventoryController.getLowStock);
-router.get('/inventory/:id', inventoryController.getInventoryById);
-router.post('/inventory', verifyToken, upload.single('image'), inventoryController.createInventory);
-router.put('/inventory/:id', verifyToken, upload.single('image'), inventoryController.updateInventory);
-router.delete('/inventory/:id', verifyToken, inventoryController.deleteInventory);
+router.get('/inventory', verifyToken, requireAdmin, inventoryController.getAllInventories);
+router.get('/inventory/low-stock', verifyToken, requireAdmin, inventoryController.getLowStock);
+router.get('/inventory/:id', verifyToken, requireAdmin, inventoryController.getInventoryById);
+router.post('/inventory', verifyToken, requireAdmin, upload.single('image'), inventoryController.createInventory);
+router.put('/inventory/:id', verifyToken, requireAdmin, upload.single('image'), inventoryController.updateInventory);
+router.delete('/inventory/:id', verifyToken, requireAdmin, inventoryController.deleteInventory);
 
 export default router;

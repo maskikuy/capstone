@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import api, { API_IMAGE_URL } from '../../utils/api';
+import api, { API_IMAGE_URL, getCustomerOrderHeaders } from '../../utils/api';
 import { showAlert } from '../../utils/notify';
 
 const PaymentQris = () => {
@@ -23,7 +23,7 @@ const PaymentQris = () => {
     }
 
     if (!qrisImage) {
-      api.get(`/order/${orderId}`)
+      api.get(`/order/${orderId}`, { headers: getCustomerOrderHeaders(orderId) })
         .then(res => {
           if (res.data && res.data.qris_image) {
             setQrisImage(res.data.qris_image);
@@ -38,7 +38,7 @@ const PaymentQris = () => {
 
     pollingRef.current = setInterval(async () => {
       try {
-        const response = await api.get(`/order/${orderId}/payment-status`);
+        const response = await api.get(`/order/${orderId}/payment-status`, { headers: getCustomerOrderHeaders(orderId) });
         if (response.data && response.data.payment_status === 'paid') {
           clearInterval(pollingRef.current);
           setPaymentVerified(true);
@@ -63,7 +63,7 @@ const PaymentQris = () => {
     if (isCompleting) return;
     setIsCompleting(true);
     try {
-      const res = await api.get(`/order/${orderId}/payment-status`);
+      const res = await api.get(`/order/${orderId}/payment-status`, { headers: getCustomerOrderHeaders(orderId) });
 
       if (res.data && res.data.payment_status === 'paid') {
         setPaymentVerified(true);

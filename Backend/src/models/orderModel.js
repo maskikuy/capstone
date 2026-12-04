@@ -88,6 +88,69 @@ export const getAllOrders = async (conn) => {
     return result;
 }
 
+
+export const getOrderNotificationChanges = async (conn, afterMs, afterId, untilMs, pageSize = 200) => {
+    const [clockRows] = await conn.query("SELECT CAST(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000 AS UNSIGNED) AS server_now_ms");
+    const serverNowMs = Number(clockRows?.[0]?.server_now_ms || Date.now());
+    const upperBoundMs = untilMs > 0 ? Math.min(untilMs, serverNowMs) : serverNowMs;
+    const requestedAfterMs = Math.max(0, Number(afterMs) || 0);
+    const safeAfterMs = requestedAfterMs > 0 ? Math.min(requestedAfterMs, serverNowMs) : serverNowMs;
+    const safeAfterId = Math.max(0, Number(afterId) || 0);
+    const safePageSize = Math.min(500, Math.max(1, Number(pageSize) || 200));
+
+    const sql = `
+        SELECT
+            id,
+            payment_method,
+            payment_status,
+            order_status,
+            CAST(UNIX_TIMESTAMP(updated_at) * 1000 AS UNSIGNED) AS updated_at_ms
+        FROM orders
+        WHERE (
+            updated_at > FROM_UNIXTIME(? / 1000)
+            OR (updated_at = FROM_UNIXTIME(? / 1000) AND id > ?)
+        )
+          AND updated_at <= FROM_UNIXTIME(? / 1000)
+          AND order_status IN ('pending', 'processing')
+          AND (COALESCE(payment_method, 'cash') <> 'qris' OR payment_status = 'paid')
+        ORDER BY updated_at ASC, id ASC
+        LIMIT ?
+    `;
+    const [rows] = await conn.execute(sql, [safeAfterMs, safeAfterMs, safeAfterId, upperBoundMs, safePageSize + 1]);
+    const hasMore = rows.length > safePageSize;
+    const pageRows = hasMore ? rows.slice(0, safePageSize) : rows;
+    let nextAfterMs = upperBoundMs;
+    let nextAfterId = 0;
+
+    if (hasMore && pageRows.length) {
+        const lastRow = pageRows[pageRows.length - 1];
+        nextAfterMs = Number(lastRow.updated_at_ms);
+        nextAfterId = Number(lastRow.id);
+    }
+
+    return {
+        orders: pageRows.map(row => ({
+            id: row.id,
+            payment_method: row.payment_method,
+            payment_status: row.payment_status,
+            order_status: row.order_status,
+            updated_at_ms: Number(row.updated_at_ms)
+        })),
+        until_ms: upperBoundMs,
+        next_after_ms: nextAfterMs,
+        next_after_id: nextAfterId,
+        has_more: hasMore
+    };
+};
+
+export const getOrderByIdempotencyKey = async (conn, idempotencyKey) => {
+    const [rows] = await conn.execute(
+        'SELECT id, request_hash, subtotal, discount_amount, total_amount, qris_image, payment_link_url FROM orders WHERE idempotency_key = ? LIMIT 1',
+        [idempotencyKey]
+    );
+    return rows[0] || null;
+};
+
 export const getOrderById = async (conn, orderId) => {
     logger.debug(`Fetching order with ID: ${orderId}`);
     const sql = `
@@ -173,50 +236,60 @@ export const getOrderById = async (conn, orderId) => {
         }
     }
     const result = Array.from(ordersMap.values());
-    logger.info(`Order found: ${JSON.stringify(result[0])}`);
+    logger.info(`Order detail query completed. Found: ${result.length > 0}`);
     return result;
 }
 
-export const createOrder = async (conn, orderData) => {
-    logger.debug(`Creating new order with data: ${JSON.stringify(orderData)}`);
+export const createOrder = async (conn, orderData, idempotencyKey, requestHash) => {
     const sql = `
         INSERT INTO orders (
-            table_number, customer_name, location, 
-            subtotal, discount_id, discount_name, discount_amount, total_amount, 
-            payment_method, payment_status, order_status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            table_number, customer_name, location,
+            subtotal, discount_id, discount_name, discount_amount, total_amount,
+            payment_method, payment_status, order_status, idempotency_key, request_hash
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const subtotal = orderData.subtotal !== undefined && orderData.subtotal !== null ? orderData.subtotal : (orderData.total_amount || 0);
-    const discountId = orderData.discount_id || null;
-    const discountName = orderData.discount_name || null;
-    const discountAmount = parseFloat(orderData.discount_amount) || 0;
-    const paymentStatus = orderData.payment_status || (orderData.payment_method === 'qris' ? 'pending' : 'pending');
-    const orderStatus = orderData.order_status || 'pending';
-
     const [result] = await conn.execute(sql, [
-        orderData.table_number ?? null, 
-        orderData.customer_name ?? 'Pelanggan', 
-        orderData.location ?? 'dine-in', 
+        orderData.table_number ?? '',
+        orderData.customer_name ?? 'Pelanggan',
+        orderData.location ?? 'dine-in',
         subtotal,
-        discountId,
-        discountName,
-        discountAmount,
-        orderData.total_amount || 0, 
-        orderData.payment_method ?? 'cash', 
-        paymentStatus, 
-        orderStatus
+        orderData.discount_id || null,
+        orderData.discount_name || null,
+        Number(orderData.discount_amount) || 0,
+        Number(orderData.total_amount) || 0,
+        orderData.payment_method ?? 'cash',
+        orderData.payment_status || 'pending',
+        orderData.order_status || 'pending',
+        idempotencyKey,
+        requestHash
     ]);
     logger.info(`Order created with ID: ${result.insertId}`);
     return result.insertId;
 };
 
 export const updateOrder = async (conn, orderId, orderData) => {
-    logger.debug(`Updating order with ID: ${orderId} with data: ${JSON.stringify(orderData)}`);
-    const sql = 'UPDATE orders SET table_number = ?, customer_name = ?, location = ?, total_amount = ?, payment_method = ?, payment_status = ?, order_status = ? WHERE id = ?';
-    const [result] = await conn.execute(sql, [orderData.table_number, orderData.customer_name, orderData.location, orderData.total_amount, orderData.payment_method, orderData.payment_status, orderData.order_status, orderId]);
+    logger.debug(`Updating customer/table/status fields for order ID: ${orderId}`);
+    const sql = `
+        UPDATE orders
+        SET customer_name = COALESCE(?, customer_name),
+            table_number = COALESCE(?, table_number),
+            order_status = COALESCE(?, order_status),
+            updated_at = CURRENT_TIMESTAMP(3)
+        WHERE id = ?
+    `;
+    const [result] = await conn.execute(sql, [
+        orderData.customer_name ?? null,
+        orderData.table_number ?? null,
+        orderData.order_status ?? null,
+        orderId
+    ]);
     if (result.affectedRows === 0) {
-        logger.warn(`No order found to update with ID: ${orderId}`);
-        return false;
+        const [rows] = await conn.execute('SELECT id FROM orders WHERE id = ?', [orderId]);
+        if (!rows.length) {
+            logger.warn(`No order found to update with ID: ${orderId}`);
+            return false;
+        }
     }
     logger.info(`Order with ID: ${orderId} updated successfully`);
     return true;

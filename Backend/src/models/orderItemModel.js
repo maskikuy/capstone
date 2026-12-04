@@ -23,7 +23,7 @@ export const getOrderItemById = async (conn, id) => {
 }
 
 export const createOrderItem = async (conn, orderItem) => {
-    logger.debug(`Creating a new order item with data: ${JSON.stringify(orderItem)}`);
+    logger.debug(`Creating order item for order ID: ${orderItem.order_id}`);
     const sql = 'INSERT INTO order_items (order_id, product_id, quantity, price_at_order, notes) VALUES (?, ?, ?, ?, ?)';
     const [result] = await conn.execute(sql, [
         orderItem.order_id, 
@@ -37,7 +37,7 @@ export const createOrderItem = async (conn, orderItem) => {
 }
 
 export const updateOrderItem = async (conn, id, orderItem) => {
-    logger.debug(`Updating order item with ID: ${id} with data: ${JSON.stringify(orderItem)}`);
+    logger.debug(`Updating order item with ID: ${id}`);
     const sql = 'UPDATE order_items SET order_id = ?, product_id = ?, quantity = ?, price_at_order = ?, notes = ? WHERE id = ?';
     const [result] = await conn.execute(sql, [orderItem.order_id, orderItem.product_id, orderItem.quantity, orderItem.price_at_order, orderItem.notes, id]);
     if (result.affectedRows === 0) {
