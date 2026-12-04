@@ -8,14 +8,18 @@ export const getAllCategories = async (conn, type) => {
     let params = [];
     if (type === 'menu') {
         sql = `
-            SELECT DISTINCT c.* 
+            SELECT c.*
             FROM categories c
-            LEFT JOIN products p ON c.id = p.category_id
-            WHERE c.type = 'menu' OR (p.id IS NOT NULL AND p.is_available = 1)
+            WHERE c.type = 'menu'
+               OR EXISTS (
+                    SELECT 1
+                    FROM products p
+                    WHERE p.category_id = c.id
+               )
             ORDER BY c.name ASC
         `;
         const [result] = await conn.execute(sql);
-        logger.info(`Fetched ${result.length} categories`);
+        logger.info(`Fetched ${result.length} menu categories`);
         return result;
     }
     if (type) {

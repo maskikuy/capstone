@@ -8,7 +8,23 @@ import {
   Tag, Percent, Coins, CheckCircle2, Gift
 } from 'lucide-react';
 
-const isProductAvailable = value => value === true || value === 1 || value === '1' || String(value).toLowerCase() === 'true';
+const isProductAvailable = value => value === true || value === 1 || value === '1' || String(value).trim().toLowerCase() === 'true';
+const isDiscountActive = value => {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0 || value == null) return false;
+  return ['1', 'true', 'yes', 'aktif', 'active', 'on', 'enabled'].includes(String(value).trim().toLowerCase());
+};
+const getRows = response => {
+  const data = response?.data;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.rows)) return data.rows;
+  return [];
+};
+const toNumber = value => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
+};
 const formatRupiah = value => `Rp ${(Number(value) || 0).toLocaleString('id-ID')}`;
 
 const KasirPOS = () => {
@@ -60,45 +76,89 @@ const KasirPOS = () => {
   const fetchData = async () => {
     const results = await Promise.allSettled([
       api.get('/product'),
-      api.get('/categories?type=menu'),
+      api.get('/categories'),
       api.get('/product-variant'),
-      api.get('/discounts?active=true')
+      api.get('/discounts')
     ]);
 
     const [productResult, categoryResult, variantResult, discountResult] = results;
+    let productData = [];
 
     if (productResult.status === 'fulfilled') {
-      setProducts(Array.isArray(productResult.value.data) ? productResult.value.data : []);
+      productData = getRows(productResult.value);
+      setProducts(productData);
       setProductLoadError(false);
     } else {
       console.error('Gagal memuat produk POS', productResult.reason);
+      setProducts([]);
       setProductLoadError(true);
     }
 
     if (categoryResult.status === 'fulfilled') {
-      setCategories(Array.isArray(categoryResult.value.data) ? categoryResult.value.data : []);
+      const categoryData = getRows(categoryResult.value);
+      const productCategoryIds = new Set(
+        productData
+          .map(product => product.category_id)
+          .filter(categoryId => categoryId != null)
+          .map(categoryId => String(categoryId))
+      );
+
+      const menuCategories = categoryData.filter(category => {
+        const categoryId = category?.id ?? category?.category_id;
+        const categoryType = String(category?.type ?? 'menu').trim().toLowerCase();
+        const isMenuCategory = !categoryType || categoryType === 'menu';
+        const isUsedByMenuProduct = categoryId != null && productCategoryIds.has(String(categoryId));
+        return categoryId != null && String(category.name || '').trim() && (isMenuCategory || isUsedByMenuProduct);
+      });
+
+      setCategories(menuCategories);
     } else {
       console.error('Gagal memuat kategori menu POS', categoryResult.reason);
+      setCategories([]);
     }
 
     if (variantResult.status === 'fulfilled') {
-      setProductVariants(Array.isArray(variantResult.value.data) ? variantResult.value.data : []);
+      setProductVariants(getRows(variantResult.value));
     } else {
       console.error('Gagal memuat varian produk POS', variantResult.reason);
       setProductVariants([]);
     }
 
     if (discountResult.status === 'fulfilled') {
-      setDiscounts(Array.isArray(discountResult.value.data) ? discountResult.value.data : []);
+      const discountData = getRows(discountResult.value);
+      setDiscounts(discountData.filter(discount => {
+        const activeValue = discount?.is_active ?? discount?.active ?? discount?.status;
+        return isDiscountActive(activeValue);
+      }));
     } else {
       console.error('Gagal memuat diskon POS', discountResult.reason);
       setDiscounts([]);
     }
   };
 
-  const sortedCategories = useMemo(() => [...categories].sort((a, b) =>
-    String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true })
-  ), [categories]);
+  const sortedCategories = useMemo(() => {
+    const uniqueCategories = new Map();
+    categories.forEach(category => {
+      if (category?.id != null && String(category.name || '').trim()) {
+        uniqueCategories.set(String(category.id), category);
+      }
+    });
+    return [...uniqueCategories.values()].sort((a, b) =>
+      String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true })
+    );
+  }, [categories]);
+
+  useEffect(() => {
+    if (activeCategory !== 'all' && !sortedCategories.some(category => String(category.id) === String(activeCategory))) {
+      setActiveCategory('all');
+    }
+  }, [activeCategory, sortedCategories]);
+
+  useEffect(() => {
+    if (selectedDiscount && !discounts.some(discount => String(discount.id) === String(selectedDiscount.id))) {
+      setSelectedDiscount(null);
+    }
+  }, [discounts, selectedDiscount]);
 
   const filteredProducts = useMemo(() => products.filter(product => {
     const matchCategory = activeCategory === 'all' || String(product.category_id ?? '') === String(activeCategory);
@@ -256,14 +316,21 @@ const KasirPOS = () => {
   const cartSubtotal = cart.reduce((s, i) => s + i.totalPrice, 0);
 
   const calculateDiscountAmount = (discount, subtotal) => {
-    if (!discount || subtotal <= 0) return 0;
-    let amount = 0;
-    if (discount.type === 'percentage') {
-      amount = (subtotal * parseFloat(discount.value)) / 100;
-    } else {
-      amount = parseFloat(discount.value) || 0;
-    }
-    return Math.min(amount, subtotal);
+    const safeSubtotal = Math.max(0, toNumber(subtotal));
+    if (!discount || safeSubtotal <= 0) return 0;
+
+    const minimumOrder = Math.max(0, toNumber(discount.min_order));
+    if (safeSubtotal < minimumOrder) return 0;
+
+    const discountValue = Math.max(0, toNumber(discount.value));
+    let amount = discount.type === 'percentage'
+      ? (safeSubtotal * discountValue) / 100
+      : discountValue;
+
+    const maximumDiscount = Math.max(0, toNumber(discount.max_discount));
+    if (maximumDiscount > 0) amount = Math.min(amount, maximumDiscount);
+
+    return Math.min(Math.max(0, Math.round(amount)), safeSubtotal);
   };
 
   const discountAmount = calculateDiscountAmount(selectedDiscount, cartSubtotal);
@@ -770,19 +837,24 @@ const KasirPOS = () => {
                     {discounts.map(disc => {
                       const isSelected = selectedDiscount?.id === disc.id;
                       const isPercent = disc.type === 'percentage';
-                      const badgeLabel = isPercent ? `${parseFloat(disc.value)}%` : `Rp ${parseFloat(disc.value).toLocaleString('id-ID')}`;
+                      const minimumOrder = Math.max(0, toNumber(disc.min_order));
+                      const minimumNotMet = cartSubtotal < minimumOrder;
+                      const badgeLabel = isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value);
 
                       return (
                         <button
                           key={disc.id}
                           type="button"
                           onClick={() => {
+                            if (minimumNotMet) return;
                             if (isSelected) {
                               setSelectedDiscount(null);
                             } else {
                               setSelectedDiscount(disc);
                             }
                           }}
+                          disabled={minimumNotMet}
+                          title={minimumNotMet ? `Minimal belanja ${formatRupiah(minimumOrder)}` : `Gunakan diskon ${disc.name}`}
                           className="btn btn-sm py-1 px-2 d-inline-flex align-items-center gap-1"
                           style={{
                             fontSize: '0.75rem',
@@ -791,7 +863,8 @@ const KasirPOS = () => {
                             backgroundColor: isSelected ? 'rgba(216, 167, 68, 0.22)' : '#1c1d27',
                             border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
                             color: isSelected ? goldColor : '#cbd5e1',
-                            cursor: 'pointer',
+                            cursor: minimumNotMet ? 'not-allowed' : 'pointer',
+                            opacity: minimumNotMet ? 0.48 : 1,
                             transition: 'all 0.15s ease',
                             minWidth: 0,
                             maxWidth: '100%',
@@ -814,6 +887,11 @@ const KasirPOS = () => {
                           }}>
                             {badgeLabel}
                           </span>
+                          {minimumNotMet && (
+                            <small style={{ width: '100%', color: '#f59e0b', fontSize: '0.65rem' }}>
+                              Min. belanja {formatRupiah(minimumOrder)}
+                            </small>
+                          )}
                         </button>
                       );
                     })}
@@ -824,6 +902,12 @@ const KasirPOS = () => {
                   </div>
                 )}
 
+
+                {selectedDiscount && cartSubtotal < toNumber(selectedDiscount.min_order) && (
+                  <div className="mt-1" style={{ color: '#f59e0b', fontSize: '0.7rem' }}>
+                    Minimal belanja {formatRupiah(selectedDiscount.min_order)} agar diskon dapat digunakan.
+                  </div>
+                )}
 
                 {selectedDiscount && (
                   <div
@@ -1184,23 +1268,28 @@ const KasirPOS = () => {
                   <div className="d-flex flex-column gap-2" style={{ maxHeight: '340px', overflowY: 'auto', paddingRight: '2px' }}>
                     {discounts.map((disc) => {
                       const isPercent = disc.type === 'percentage';
-                      const isSelected = selectedDiscount?.id === disc.id;
+                      const isSelected = String(selectedDiscount?.id) === String(disc.id);
+                      const minimumOrder = Math.max(0, toNumber(disc.min_order));
+                      const minimumNotMet = cartSubtotal < minimumOrder;
                       const estimatedPotongan = calculateDiscountAmount(disc, cartSubtotal);
 
                       return (
                         <div
                           key={disc.id}
                           onClick={() => {
+                            if (minimumNotMet) return;
                             setSelectedDiscount(disc);
                             setShowDiscountModal(false);
                             notifySuccess(`Promo "${disc.name}" berhasil diterapkan`);
                           }}
+                          aria-disabled={minimumNotMet}
                           style={{
                             padding: '12px 14px',
                             borderRadius: '12px',
                             backgroundColor: isSelected ? 'rgba(216, 167, 68, 0.18)' : '#1c1d27',
                             border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                            cursor: 'pointer',
+                            cursor: minimumNotMet ? 'not-allowed' : 'pointer',
+                            opacity: minimumNotMet ? 0.55 : 1,
                             transition: 'all 0.15s ease'
                           }}
                         >
@@ -1218,13 +1307,14 @@ const KasirPOS = () => {
                                 color: isPercent ? '#38bdf8' : goldColor
                               }}
                             >
-                              {isPercent ? `${parseFloat(disc.value)}%` : `Rp ${parseFloat(disc.value).toLocaleString('id-ID')}`}
+                              {isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}
                             </span>
                           </div>
 
                           <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 pt-1" style={{ fontSize: '0.75rem', minWidth: 0 }}>
                             <span style={{ color: '#94a3b8', minWidth: 0, flex: '1 1 110px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                              Potongan: {isPercent ? `${parseFloat(disc.value)}%` : `Rp ${parseFloat(disc.value).toLocaleString('id-ID')}`}
+                              Potongan: {isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}
+                              {minimumOrder > 0 && <span style={{ display: 'block', color: '#f59e0b' }}>Minimal belanja {formatRupiah(minimumOrder)}</span>}
                             </span>
                             <span style={{ color: '#22c55e', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                               Hemat Rp {estimatedPotongan.toLocaleString('id-ID')}

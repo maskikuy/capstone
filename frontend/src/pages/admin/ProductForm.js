@@ -46,7 +46,7 @@ const ProductForm = () => {
   const fetchCategories = useCallback(async () => {
     try {
       const res = await api.get('/categories?type=menu');
-      const menuCategories = (res.data || []).filter(c => !c.type || c.type === 'menu');
+      const menuCategories = Array.isArray(res.data) ? res.data : [];
       setCategories(menuCategories);
     } catch (err) {
       console.error("Gagal ambil kategori menu", err);

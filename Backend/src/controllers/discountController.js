@@ -8,7 +8,7 @@ export const getAllDiscounts = async (req, res) => {
     let conn;
     try {
         conn = await db.getConnection();
-        const activeOnly = String(req.query.active) === 'true';
+        const activeOnly = ['true', '1', 'yes', 'aktif'].includes(String(req.query.active || '').trim().toLowerCase());
         const discounts = await discountModel.getAllDiscounts(conn, activeOnly);
         res.status(200).json(discounts);
     } catch (error) {

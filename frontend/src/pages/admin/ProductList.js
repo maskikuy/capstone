@@ -34,7 +34,7 @@ const ProductList = () => {
     try {
       const response = await api.get('/categories?type=menu');
       const data = Array.isArray(response.data) ? response.data : [];
-      setCategories(data.filter(category => !category.type || category.type === 'menu').sort((a, b) => String(a.name).localeCompare(String(b.name), 'id')));
+      setCategories(data.sort((a, b) => String(a.name).localeCompare(String(b.name), 'id')));
     } catch (error) {
       console.error('Gagal mengambil kategori menu:', error);
     }

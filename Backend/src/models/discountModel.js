@@ -1,6 +1,7 @@
 import baseLogger from '../utils/logger.js';
 
 const logger = baseLogger.child({ context: 'DiscountModel' });
+const toMysqlBoolean = value => value === true || value === 1 || value === '1' || String(value).trim().toLowerCase() === 'true' ? 1 : 0;
 
 export const ensureDiscountsTable = async (conn) => {
     await conn.query(`CREATE TABLE IF NOT EXISTS discounts (
@@ -21,7 +22,7 @@ export const getAllDiscounts = async (conn, activeOnly = false) => {
     try {
         let sql = 'SELECT * FROM discounts';
         if (activeOnly) {
-            sql += ' WHERE is_active = 1';
+            sql += " WHERE is_active = 1 OR LOWER(TRIM(CAST(is_active AS CHAR))) IN ('true', 'yes', 'aktif')";
         }
         sql += ' ORDER BY created_at DESC';
 
@@ -34,7 +35,7 @@ export const getAllDiscounts = async (conn, activeOnly = false) => {
             await ensureDiscountsTable(conn);
             let sql = 'SELECT * FROM discounts';
             if (activeOnly) {
-                sql += ' WHERE is_active = 1';
+                sql += " WHERE is_active = 1 OR LOWER(TRIM(CAST(is_active AS CHAR))) IN ('true', 'yes', 'aktif')";
             }
             sql += ' ORDER BY created_at DESC';
             const [rows] = await conn.query(sql);
@@ -68,7 +69,7 @@ export const createDiscount = async (conn, data) => {
         parseFloat(data.value) || 0,
         parseFloat(data.min_order) || 0,
         parseFloat(data.max_discount) || 0,
-        data.is_active !== undefined ? (data.is_active ? 1 : 0) : 1
+        data.is_active !== undefined ? toMysqlBoolean(data.is_active) : 1
     ]);
     logger.info(`Discount created with ID: ${result.insertId}`);
     return result.insertId;
@@ -87,7 +88,7 @@ export const updateDiscount = async (conn, id, data) => {
         parseFloat(data.value) || 0,
         parseFloat(data.min_order) || 0,
         parseFloat(data.max_discount) || 0,
-        data.is_active !== undefined ? (data.is_active ? 1 : 0) : 1,
+        data.is_active !== undefined ? toMysqlBoolean(data.is_active) : 1,
         id
     ]);
     if (result.affectedRows === 0) {

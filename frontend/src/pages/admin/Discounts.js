@@ -6,6 +6,12 @@ import {
   Coins, X, CheckCircle2, AlertCircle, Save
 } from 'lucide-react';
 
+const isDiscountActive = value => {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0 || value == null) return false;
+  return ['1', 'true', 'yes', 'aktif', 'active', 'on', 'enabled'].includes(String(value).trim().toLowerCase());
+};
+
 const Discounts = () => {
   const [discounts, setDiscounts] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -63,7 +69,7 @@ const Discounts = () => {
       name: discount.name,
       type: discount.type,
       value: parseFloat(discount.value).toString(),
-      is_active: Boolean(discount.is_active)
+      is_active: isDiscountActive(discount.is_active)
     });
     setErrors({});
     setIsModalOpen(true);
@@ -132,9 +138,9 @@ const Discounts = () => {
     try {
       await api.patch(`/discounts/${discount.id}/toggle`);
       setDiscounts(prev =>
-        prev.map(d => d.id === discount.id ? { ...d, is_active: !d.is_active } : d)
+        prev.map(d => d.id === discount.id ? { ...d, is_active: !isDiscountActive(d.is_active) } : d)
       );
-      notifySuccess(`Diskon "${discount.name}" ${discount.is_active ? 'dinonaktifkan' : 'diaktifkan'}`);
+      notifySuccess(`Diskon "${discount.name}" ${isDiscountActive(discount.is_active) ? 'dinonaktifkan' : 'diaktifkan'}`);
     } catch (err) {
       console.error('Gagal mengubah status diskon:', err);
       notifyError('Gagal mengubah status aktif diskon');
@@ -163,8 +169,8 @@ const Discounts = () => {
     const matchSearch = d.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchStatus =
       statusFilter === 'all' ? true :
-      statusFilter === 'active' ? Boolean(d.is_active) :
-      !Boolean(d.is_active);
+      statusFilter === 'active' ? isDiscountActive(d.is_active) :
+      !isDiscountActive(d.is_active);
     return matchSearch && matchStatus;
   });
 
@@ -379,7 +385,7 @@ const Discounts = () => {
               ) : filteredDiscounts.length > 0 ? (
                 filteredDiscounts.map((discount, index) => {
                   const isPercent = discount.type === 'percentage';
-                  const isActive = Boolean(discount.is_active);
+                  const isActive = isDiscountActive(discount.is_active);
 
                   return (
                     <tr
