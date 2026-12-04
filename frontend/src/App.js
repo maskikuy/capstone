@@ -22,14 +22,17 @@ import CustomerAbout from './pages/customer/About';
 import NotFound from './pages/NotFound';
 import KasirPOS from './pages/kasir/POS';
 import Welcome from './pages/Welcome';
+import { KasirOrderNotificationProvider } from './components/KasirOrderNotifications';
 
 const DashboardLayout = () => (
-  <div style={{ minHeight: '100vh', backgroundColor: '#101116', color: '#f8fafc' }}>
-    <Navbar />
-    <div className="container-fluid px-3 px-md-4 pb-4">
-      <Outlet />
+  <KasirOrderNotificationProvider>
+    <div style={{ minHeight: '100vh', backgroundColor: '#101116', color: '#f8fafc' }}>
+      <Navbar />
+      <div className="container-fluid px-3 px-md-4 pb-4">
+        <Outlet />
+      </div>
     </div>
-  </div>
+  </KasirOrderNotificationProvider>
 );
 
 const ProtectedRoute = ({ allowedRole, children }) => {

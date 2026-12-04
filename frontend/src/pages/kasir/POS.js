@@ -5,7 +5,7 @@ import { notifyError, notifySuccess, showAlert } from '../../utils/notify';
 import {
   Search, ShoppingCart, Trash2, Plus, Minus, X, User, MapPin,
   CreditCard, Banknote, QrCode, Printer, SlidersHorizontal, RefreshCw,
-  Tag, Percent, Coins, CheckCircle2, Gift
+  Tag, Percent, Coins, CheckCircle2, Gift, ChevronDown
 } from 'lucide-react';
 
 const isProductAvailable = value => value === true || value === 1 || value === '1' || String(value).trim().toLowerCase() === 'true';
@@ -15,11 +15,26 @@ const isDiscountActive = value => {
   return ['1', 'true', 'yes', 'aktif', 'active', 'on', 'enabled'].includes(String(value).trim().toLowerCase());
 };
 const getRows = response => {
-  const data = response?.data;
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.data)) return data.data;
-  if (Array.isArray(data?.rows)) return data.rows;
-  return [];
+  let data = response?.data ?? response;
+  const possibleKeys = ['data', 'rows', 'categories', 'discounts', 'items', 'result', 'records', 'list'];
+  for (let i = 0; i < 8; i += 1) {
+    if (Array.isArray(data)) return data;
+    if (!data || typeof data !== 'object') return [];
+    const nextKey = possibleKeys.find(key => data[key] !== undefined && data[key] !== null);
+    if (!nextKey) {
+      if (data.id != null || data.category_id != null || data.discount_id != null) return [data];
+      return [];
+    }
+    data = data[nextKey];
+  }
+  return Array.isArray(data) ? data : [];
+};
+const getCategoryId = category => category?.id ?? category?.category_id ?? category?.categoryId ?? category?.value ?? null;
+const getCategoryName = category => String(category?.name ?? category?.category_name ?? category?.categoryName ?? category?.label ?? category?.title ?? '').trim();
+const getDiscountIsActive = discount => {
+  const keys = ['is_active', 'isActive', 'active', 'status', 'aktif'];
+  const statusKey = keys.find(key => Object.prototype.hasOwnProperty.call(discount || {}, key) && discount[key] != null);
+  return statusKey ? isDiscountActive(discount[statusKey]) : true;
 };
 const toNumber = value => {
   const number = Number(value);
@@ -37,6 +52,9 @@ const KasirPOS = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [cart, setCart] = useState([]);
+  const [showOrderModal, setShowOrderModal] = useState(false);
+  const [editingCartVariantId, setEditingCartVariantId] = useState(null);
+  const [draftCartVariants, setDraftCartVariants] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [orderQty, setOrderQty] = useState(1);
   const [orderNotes, setOrderNotes] = useState('');
@@ -44,9 +62,10 @@ const KasirPOS = () => {
 
   const [selectedDiscount, setSelectedDiscount] = useState(null);
   const [showDiscountModal, setShowDiscountModal] = useState(false);
+  const [discountSearch, setDiscountSearch] = useState('');
 
   const [customerName, setCustomerName] = useState('');
-  const [tableNumber, setTableNumber] = useState('1');
+  const [tableNumber, setTableNumber] = useState('');
   const [diningMethod, setDiningMethod] = useState('dine-in');
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [cashReceived, setCashReceived] = useState('');
@@ -76,7 +95,7 @@ const KasirPOS = () => {
   const fetchData = async () => {
     const results = await Promise.allSettled([
       api.get('/product'),
-      api.get('/categories'),
+      api.get('/categories?type=menu'),
       api.get('/product-variant'),
       api.get('/discounts')
     ]);
@@ -89,49 +108,102 @@ const KasirPOS = () => {
       setProducts(productData);
       setProductLoadError(false);
     } else {
-      console.error('Gagal memuat produk POS', productResult.reason);
+      console.error('Gagal memuat produk POS:', productResult.reason?.response?.data || productResult.reason);
       setProducts([]);
       setProductLoadError(true);
     }
 
-    if (categoryResult.status === 'fulfilled') {
-      const categoryData = getRows(categoryResult.value);
-      const productCategoryIds = new Set(
-        productData
-          .map(product => product.category_id)
-          .filter(categoryId => categoryId != null)
-          .map(categoryId => String(categoryId))
-      );
-
-      const menuCategories = categoryData.filter(category => {
-        const categoryId = category?.id ?? category?.category_id;
-        const categoryType = String(category?.type ?? 'menu').trim().toLowerCase();
-        const isMenuCategory = !categoryType || categoryType === 'menu';
-        const isUsedByMenuProduct = categoryId != null && productCategoryIds.has(String(categoryId));
-        return categoryId != null && String(category.name || '').trim() && (isMenuCategory || isUsedByMenuProduct);
-      });
-
-      setCategories(menuCategories);
-    } else {
-      console.error('Gagal memuat kategori menu POS', categoryResult.reason);
-      setCategories([]);
+    let categoryData = categoryResult.status === 'fulfilled' ? getRows(categoryResult.value) : [];
+    if (categoryResult.status === 'rejected') {
+      console.error('Gagal mengambil kategori seperti halaman Admin:', categoryResult.reason?.response?.data || categoryResult.reason);
     }
+
+    if (categoryData.length === 0) {
+      try {
+        const allCategoriesResponse = await api.get('/categories');
+        const allCategories = getRows(allCategoriesResponse);
+        const productCategoryIds = new Set(
+          productData
+            .map(product => product.category_id ?? product.categoryId)
+            .filter(value => value !== undefined && value !== null && String(value).trim() !== '')
+            .map(String)
+        );
+        categoryData = allCategories.filter(category => {
+          const id = getCategoryId(category);
+          const type = String(category?.type ?? category?.category_type ?? 'menu').trim().toLowerCase();
+          return type === 'menu' || (id != null && productCategoryIds.has(String(id)));
+        });
+      } catch (error) {
+        console.error('Gagal mengambil daftar seluruh kategori:', error?.response?.data || error);
+      }
+    }
+
+    const categoryMap = new Map();
+    categoryData.forEach(category => {
+      const id = getCategoryId(category);
+      const name = getCategoryName(category);
+      const type = String(category?.type ?? category?.category_type ?? 'menu').trim().toLowerCase();
+      if (id != null && name && (type === 'menu' || type === '' || type === 'null')) {
+        categoryMap.set(String(id), { ...category, id, name, type: 'menu' });
+      } else if (id != null && name) {
+        const linkedToProduct = productData.some(product => String(product.category_id ?? product.categoryId ?? '') === String(id));
+        if (linkedToProduct) categoryMap.set(String(id), { ...category, id, name, type: 'menu' });
+      }
+    });
+
+    productData.forEach(product => {
+      const categoryId = product.category_id ?? product.categoryId;
+      const categoryName = getCategoryName({
+        name: product.category_name ?? product.categoryName ?? product.category
+      });
+      if (categoryName) {
+        const key = categoryId != null ? String(categoryId) : `name:${categoryName.toLocaleLowerCase('id')}`;
+        if (!categoryMap.has(key)) {
+          categoryMap.set(key, {
+            id: categoryId ?? key,
+            name: categoryName,
+            type: 'menu'
+          });
+        }
+      }
+    });
+
+    setCategories([...categoryMap.values()]);
 
     if (variantResult.status === 'fulfilled') {
       setProductVariants(getRows(variantResult.value));
     } else {
-      console.error('Gagal memuat varian produk POS', variantResult.reason);
+      console.error('Gagal memuat varian produk POS:', variantResult.reason?.response?.data || variantResult.reason);
       setProductVariants([]);
     }
 
     if (discountResult.status === 'fulfilled') {
       const discountData = getRows(discountResult.value);
-      setDiscounts(discountData.filter(discount => {
-        const activeValue = discount?.is_active ?? discount?.active ?? discount?.status;
-        return isDiscountActive(activeValue);
-      }));
+      const normalizedDiscounts = discountData
+        .map(discount => {
+          const id = discount.id ?? discount.discount_id ?? discount.discountId;
+          const active = getDiscountIsActive(discount);
+          return {
+            ...discount,
+            id,
+            name: String(discount.name ?? discount.discount_name ?? discount.title ?? 'Promo').trim(),
+            type: ['fixed', 'nominal', 'amount', 'nominal_amount'].includes(String(discount.type ?? discount.discount_type ?? '').toLowerCase()) ? 'fixed' : 'percentage',
+            value: discount.value ?? discount.discount_value ?? 0,
+            min_order: discount.min_order ?? discount.minimum_order ?? 0,
+            max_discount: discount.max_discount ?? discount.maximum_discount ?? 0,
+            is_active: active
+          };
+        })
+        .filter(discount => discount.id != null);
+      setDiscounts(normalizedDiscounts);
+      console.info('Data POS berhasil dimuat:', {
+        products: productData.length,
+        categories: categoryMap.size,
+        discountsFromAdmin: normalizedDiscounts.length,
+        activeDiscounts: normalizedDiscounts.filter(discount => discount.is_active).length
+      });
     } else {
-      console.error('Gagal memuat diskon POS', discountResult.reason);
+      console.error('Gagal mengambil daftar diskon seperti halaman Admin:', discountResult.reason?.response?.data || discountResult.reason);
       setDiscounts([]);
     }
   };
@@ -139,12 +211,12 @@ const KasirPOS = () => {
   const sortedCategories = useMemo(() => {
     const uniqueCategories = new Map();
     categories.forEach(category => {
-      if (category?.id != null && String(category.name || '').trim()) {
-        uniqueCategories.set(String(category.id), category);
-      }
+      const id = getCategoryId(category);
+      const name = getCategoryName(category);
+      if (id != null && name) uniqueCategories.set(String(id), { ...category, id, name });
     });
     return [...uniqueCategories.values()].sort((a, b) =>
-      String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true })
+      a.name.localeCompare(b.name, 'id', { sensitivity: 'base', numeric: true })
     );
   }, [categories]);
 
@@ -155,17 +227,22 @@ const KasirPOS = () => {
   }, [activeCategory, sortedCategories]);
 
   useEffect(() => {
-    if (selectedDiscount && !discounts.some(discount => String(discount.id) === String(selectedDiscount.id))) {
+    if (selectedDiscount && !discounts.some(discount => String(discount.id) === String(selectedDiscount.id) && discount.is_active)) {
       setSelectedDiscount(null);
     }
   }, [discounts, selectedDiscount]);
 
   const filteredProducts = useMemo(() => products.filter(product => {
-    const matchCategory = activeCategory === 'all' || String(product.category_id ?? '') === String(activeCategory);
+    const productCategoryId = product.category_id ?? product.categoryId;
+    const productCategoryName = String(product.category_name ?? product.categoryName ?? product.category ?? '').trim().toLocaleLowerCase('id');
+    const selectedCategory = sortedCategories.find(category => String(category.id) === String(activeCategory));
+    const matchCategory = activeCategory === 'all' ||
+      String(productCategoryId ?? '') === String(activeCategory) ||
+      (selectedCategory && productCategoryName && productCategoryName === selectedCategory.name.toLocaleLowerCase('id'));
     const productName = String(product.name || '');
     const matchSearch = !searchQuery || productName.toLocaleLowerCase('id').includes(searchQuery.trim().toLocaleLowerCase('id'));
     return matchCategory && matchSearch;
-  }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true })), [products, activeCategory, searchQuery]);
+  }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true })), [products, activeCategory, searchQuery, sortedCategories]);
 
   const getProductUnitPrice = (product, qty) => {
     if (product.price_type === 'grosir' && qty >= product.grosir_min_qty) {
@@ -304,11 +381,55 @@ const KasirPOS = () => {
 
   const removeFromCart = (tempId) => {
     setCart(cart.filter(i => i.tempId !== tempId));
+    if (editingCartVariantId === tempId) cancelCartVariantEdit();
+  };
+
+  const updateCartNotes = (tempId, notes) => {
+    setCart(prev => prev.map(item => item.tempId === tempId ? { ...item, notes } : item));
+  };
+
+  const openCartVariantEditor = (item) => {
+    const availableVariants = productVariants.filter(variant => Number(variant.product_id) === Number(item.product.id));
+    if (availableVariants.length === 0) return;
+    setEditingCartVariantId(item.tempId);
+    setDraftCartVariants([...(item.variants || [])]);
+  };
+
+  const toggleCartVariantDraft = (variant) => {
+    setDraftCartVariants(prev =>
+      prev.some(selected => String(selected.id) === String(variant.id))
+        ? prev.filter(selected => String(selected.id) !== String(variant.id))
+        : [...prev, variant]
+    );
+  };
+
+  const saveCartVariants = (tempId) => {
+    setCart(prev => prev.map(item => {
+      if (item.tempId !== tempId) return item;
+      const unitPrice = getProductUnitPrice(item.product, item.quantity);
+      const variantsTotal = draftCartVariants.reduce((sum, variant) => sum + toNumber(variant.extra_price), 0);
+      return {
+        ...item,
+        variants: [...draftCartVariants],
+        unitPrice,
+        totalPrice: (unitPrice + variantsTotal) * item.quantity
+      };
+    }));
+    setEditingCartVariantId(null);
+    setDraftCartVariants([]);
+    notifySuccess('Varian pesanan berhasil diperbarui');
+  };
+
+  const cancelCartVariantEdit = () => {
+    setEditingCartVariantId(null);
+    setDraftCartVariants([]);
   };
 
   const clearCart = () => {
     setCart([]);
+    cancelCartVariantEdit();
     setCustomerName('');
+    setTableNumber('');
     setCashReceived('');
     setSelectedDiscount(null);
   };
@@ -338,6 +459,8 @@ const KasirPOS = () => {
 
   const numericCashReceived = parseFloat(cashReceived) || 0;
   const cashChange = numericCashReceived >= cartTotal ? numericCashReceived - cartTotal : 0;
+  const isCashInsufficient = paymentMethod === 'cash' && numericCashReceived < cartTotal;
+  const isPayDisabled = isSubmitting || cart.length === 0 || isCashInsufficient;
 
   const handleSubmitOrder = async () => {
     if (cart.length === 0) {
@@ -364,7 +487,7 @@ const KasirPOS = () => {
       }));
 
       const payload = {
-        table_number: parseInt(tableNumber) || 0,
+        table_number: tableNumber.trim() ? String(parseInt(tableNumber, 10)) : '',
         customer_name: customerName.trim() || 'Pelanggan Kasir',
         location: diningMethod,
         subtotal: cartSubtotal,
@@ -403,6 +526,7 @@ const KasirPOS = () => {
 
       setCart([]);
       setCustomerName('');
+      setTableNumber('');
       setCashReceived('');
       setSelectedDiscount(null);
       fetchData();
@@ -421,6 +545,26 @@ const KasirPOS = () => {
   const cardBg = '#161720';
   const borderColor = '#23253a';
   const goldColor = '#d8a744';
+  const activeDiscounts = discounts
+    .filter(discount => discount.is_active === true)
+    .sort((a, b) => {
+      const aMinimum = Math.max(0, toNumber(a.min_order));
+      const bMinimum = Math.max(0, toNumber(b.min_order));
+      const aHasMinimum = aMinimum > 0;
+      const bHasMinimum = bMinimum > 0;
+
+      if (aHasMinimum !== bHasMinimum) return aHasMinimum ? 1 : -1;
+      if (!aHasMinimum) {
+        return toNumber(a.value) - toNumber(b.value) || String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
+      }
+      return aMinimum - bMinimum || toNumber(a.value) - toNumber(b.value) || String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
+    });
+  const activeDiscountCount = activeDiscounts.length;
+  const visibleDiscounts = activeDiscounts.filter(discount =>
+    String(discount.name || '').toLocaleLowerCase('id').includes(discountSearch.trim().toLocaleLowerCase('id'))
+  );
+  const visibleDiscountsWithoutMinimum = visibleDiscounts.filter(discount => toNumber(discount.min_order) <= 0);
+  const visibleDiscountsWithMinimum = visibleDiscounts.filter(discount => toNumber(discount.min_order) > 0);
 
   return (
     <div className="row g-3 mt-1 pos-layout" style={{ minHeight: 'calc(100vh - 80px)' }}>
@@ -442,16 +586,30 @@ const KasirPOS = () => {
         .pos-product-name { color: #eef1f7; font-size: .84rem; font-weight: 700; line-height: 1.35; min-height: 2.3em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; }
         .pos-product-price { margin-top: 5px; color: #e4b94e; font-size: .92rem; font-weight: 800; overflow-wrap: anywhere; }
         .pos-product-footer { padding: 0 10px 10px; }
-        .pos-cart-panel { background: #171923; border: 1px solid #2a2e3e; border-radius: 15px; position: sticky; top: 76px; max-height: calc(100vh - 92px); min-height: 320px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,.12); }
-        .pos-cart-items { flex: 1; overflow-y: auto; max-height: 285px; padding: 0 13px; scrollbar-width: thin; scrollbar-color: #3b4052 transparent; }
-        .pos-cart-item { display: flex; align-items: center; gap: 9px; padding: 11px 1px; border-bottom: 1px solid #292d3c; min-width: 0; }
-        .pos-cart-item-name { color: #f1f5f9; font-size: .82rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-        .pos-checkout { padding: 14px; border-top: 1px solid #2a2e3e; background: #14161f; }
+        .pos-cart-panel { background: #171923; border: 1px solid #2a2e3e; border-radius: 15px; position: sticky; top: 76px; max-height: calc(100vh - 92px); min-height: 320px; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3b4052 transparent; box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+        .pos-cart-panel > * { flex-shrink: 0; }
+        .pos-cart-items { flex: 0 0 auto; overflow: visible; max-height: none; min-height: 0; padding: 0 13px; }
+        .pos-cart-item { display: flex; align-items: flex-start; gap: 9px; padding: 12px 1px; border-bottom: 1px solid #292d3c; min-width: 0; }
+        .pos-cart-item > div:first-child { flex: 1 1 auto; min-width: 0; }
+        .pos-cart-item > div:nth-child(2) { flex: 0 0 auto; margin-top: 1px; }
+        .pos-cart-item > button { flex: 0 0 auto; margin-top: 4px; }
+        .pos-cart-item-name { color: #f1f5f9; font-size: .82rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+        .pos-checkout { flex: 0 0 auto; padding: 14px; border-top: 1px solid #2a2e3e; background: #14161f; }
         .pos-section-label { color: #a5afc0; font-size: .72rem; font-weight: 700; letter-spacing: .02em; margin-bottom: 6px; }
-        .pos-checkout .form-control { min-width: 0; background: #1c1f2a; border: 1px solid #303447; color: #f1f5f9; border-radius: 8px; }
-        .pos-checkout .form-control:focus { border-color: #d8a744; box-shadow: 0 0 0 3px rgba(216,167,68,.1); }
+        .pos-checkout .form-control { min-width: 0; background: #222938; border: 1px solid #536078; color: #f8fafc; border-radius: 9px; }
+        .pos-checkout .form-control::placeholder { color: #a8b3c5 !important; opacity: 1; }
+        .pos-checkout .form-control:focus { background: #273144; border-color: #e0ad43; color: #ffffff; box-shadow: 0 0 0 3px rgba(216,167,68,.18); }
+        .pos-checkout .pos-input-field { min-height: 46px; padding: 9px 11px; font-size: .86rem; font-weight: 600; }
+        .pos-checkout .pos-input-hint { color: #d5a94c; font-size: .64rem; font-weight: 700; }
+        .pos-dining-button { min-height: 50px; padding: 10px 12px !important; border-radius: 9px !important; font-size: .84rem !important; font-weight: 750 !important; }
         .pos-modal-title { min-width: 0; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
-        @media (max-width: 991.98px) { .pos-cart-panel { position: static; max-height: none; } .pos-cart-items { max-height: 300px; } }
+        .pos-variant-option { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(88px, 34%); align-items: center; gap: 12px; width: 100%; min-width: 0; margin: 0 0 8px !important; padding: 11px 12px !important; box-sizing: border-box; background: #1c1f2a; border: 1px solid #303447; border-radius: 10px; }
+        .pos-variant-detail { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+        .pos-variant-detail .form-check-input { position: static; float: none; flex: 0 0 17px; width: 17px; height: 17px; margin: 3px 0 0 !important; cursor: pointer; }
+        .pos-variant-name { display: block; flex: 1 1 auto; min-width: 0; color: #f1f5f9; font-size: .82rem; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+        .pos-variant-price { display: block; min-width: 0; max-width: 100%; color: #e4b94e; font-size: .78rem; font-weight: 700; line-height: 1.4; text-align: right; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+        @media (max-width: 420px) { .pos-variant-option { grid-template-columns: minmax(0, 1fr) minmax(76px, 33%); gap: 8px; padding: 10px !important; } .pos-variant-price { font-size: .73rem; } }
+        @media (max-width: 991.98px) { .pos-cart-panel { position: static; height: auto; max-height: none; overflow: visible; } .pos-cart-panel > * { flex-shrink: 0; } .pos-cart-items { flex: 0 0 auto; max-height: none; overflow: visible; } }
         @media (max-width: 575.98px) { .pos-layout { margin-left: 0; margin-right: 0; } .pos-product-image { height: 112px; } .pos-product-info { padding: 9px; } .pos-product-footer { padding: 0 9px 9px; } .pos-searchbar { align-items: stretch !important; } .pos-refresh-button { flex: 0 0 auto; } .pos-cart-panel { border-radius: 12px; } }
       `}</style>
 
@@ -696,56 +854,27 @@ const KasirPOS = () => {
                 Belum ada menu yang dipilih.<br />Klik menu di samping untuk menambahkan.
               </div>
             ) : (
-              cart.map(item => (
-                <div key={item.tempId} className="pos-cart-item">
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="pos-cart-item-name">
-                      {item.product.name}
-                    </div>
-                    {item.variants?.length > 0 && (
-                      <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                        + {item.variants.map(v => v.name).join(', ')}
-                      </div>
-                    )}
-                    {item.notes && (
-                      <div style={{ fontSize: '0.7rem', color: goldColor }}>"{item.notes}"</div>
-                    )}
-                    <div style={{ fontSize: '0.78rem', color: goldColor, fontWeight: '600' }}>
-                      Rp {item.totalPrice.toLocaleString('id-ID')}
-                      <span style={{ color: '#64748b', fontWeight: 'normal', fontSize: '0.72rem', marginLeft: '4px' }}>
-                        (@ Rp {item.unitPrice.toLocaleString('id-ID')})
-                      </span>
-                    </div>
-                  </div>
-
-
-                  <div className="d-flex align-items-center" style={{
-                    border: `1px solid ${borderColor}`, borderRadius: '8px', overflow: 'hidden',
-                    backgroundColor: '#1c1d27'
-                  }}>
-                    <button onClick={() => updateCartQty(item.tempId, item.quantity - 1)}
-                      className="btn p-0 d-flex align-items-center justify-content-center"
-                      style={{ width: '28px', height: '28px', border: 'none', backgroundColor: '#222433', color: '#cbd5e1' }}>
-                      <Minus size={13} />
-                    </button>
-                    <span className="px-2 fw-bold" style={{ fontSize: '0.82rem', color: '#f1f5f9', minWidth: '24px', textAlign: 'center' }}>
-                      {item.quantity}
+              <div style={{ padding: '12px 13px' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowOrderModal(true)}
+                  className="w-100 d-flex align-items-center justify-content-between gap-2 text-start"
+                  style={{ padding: '12px 13px', borderRadius: '10px', background: '#1c1f2a', border: `1px solid ${borderColor}`, color: '#e2e8f0', minWidth: 0 }}
+                >
+                  <span className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+                    <span style={{ width: '36px', height: '36px', flex: '0 0 36px', borderRadius: '9px', background: 'rgba(216,167,68,0.14)', color: goldColor, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <ShoppingCart size={17} />
                     </span>
-                    <button onClick={() => updateCartQty(item.tempId, item.quantity + 1)}
-                      className="btn p-0 d-flex align-items-center justify-content-center"
-                      style={{ width: '28px', height: '28px', border: 'none', backgroundColor: '#222433', color: '#cbd5e1' }}>
-                      <Plus size={13} />
-                    </button>
-                  </div>
-
-
-                  <button onClick={() => removeFromCart(item.tempId)}
-                    className="btn p-0" style={{ border: 'none', background: 'none', color: '#ef4444' }}
-                    title="Hapus menu">
-                    <X size={16} />
-                  </button>
-                </div>
-              ))
+                    <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <strong style={{ fontSize: '0.82rem' }}>Lihat pesanan pelanggan</strong>
+                      <small style={{ color: '#94a3b8', fontSize: '0.69rem', lineHeight: 1.35 }}>
+                        {cart.length} jenis menu · {cart.reduce((sum, item) => sum + item.quantity, 0)} item · Periksa foto dan catatan
+                      </small>
+                    </span>
+                  </span>
+                  <span style={{ color: goldColor, fontSize: '0.76rem', fontWeight: 800, flex: '0 0 auto' }}>Lihat</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -753,38 +882,53 @@ const KasirPOS = () => {
           {cart.length > 0 && (
             <div className="pos-checkout">
 
+              <div className="d-flex align-items-center gap-2 mb-2">
+                <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>01</span>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Detail pesanan</div>
+                </div>
+              </div>
+
               <div className="d-flex gap-2 mb-2">
                 <div className="flex-grow-1">
-                  <div className="d-flex align-items-center gap-1 mb-1">
-                    <User size={12} style={{ color: '#94a3b8' }} />
-                    <span className="pos-section-label">Nama Pelanggan</span>
+                  <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                    <div className="d-flex align-items-center gap-1">
+                      <User size={13} style={{ color: '#cbd5e1' }} />
+                      <span className="pos-section-label" style={{ color: '#dbe3ef', marginBottom: 0 }}>Nama Pelanggan</span>
+                    </div>
                   </div>
                   <input
                     type="text"
-                    placeholder="Pelanggan Kasir"
+                    placeholder="Masukkan nama pelanggan"
                     value={customerName}
                     onChange={e => setCustomerName(e.target.value)}
-                    className="form-control"
+                    className="form-control pos-input-field"
+                    aria-label="Nama pelanggan"
                     style={{
-                      backgroundColor: '#1c1d27', border: `1px solid ${borderColor}`,
-                      color: '#f1f5f9', borderRadius: '8px', padding: '6px 10px', fontSize: '0.82rem'
+                      backgroundColor: '#222938', border: '1px solid #536078',
+                      color: '#f8fafc', borderRadius: '9px'
                     }}
                   />
                 </div>
-                <div style={{ width: '80px' }}>
-                  <div className="d-flex align-items-center gap-1 mb-1">
-                    <MapPin size={12} style={{ color: '#94a3b8' }} />
-                    <span className="pos-section-label">No Meja</span>
+                <div style={{ width: '118px', flex: '0 0 118px' }}>
+                  <div className="d-flex align-items-center justify-content-between gap-1 mb-1">
+                    <div className="d-flex align-items-center gap-1">
+                      <MapPin size={13} style={{ color: '#cbd5e1' }} />
+                      <span className="pos-section-label" style={{ color: '#dbe3ef', marginBottom: 0 }}>No Meja</span>
+                    </div>
                   </div>
                   <input
                     type="number"
+                    min="1"
+                    step="1"
+                    placeholder="—"
                     value={tableNumber}
                     onChange={e => setTableNumber(e.target.value)}
-                    className="form-control"
+                    className="form-control pos-input-field text-center"
+                    aria-label="Nomor meja"
                     style={{
-                      backgroundColor: '#1c1d27', border: `1px solid ${borderColor}`,
-                      color: '#f1f5f9', borderRadius: '8px', padding: '6px 10px', fontSize: '0.82rem',
-                      textAlign: 'center'
+                      backgroundColor: '#222938', border: '1px solid #536078',
+                      color: '#f8fafc', borderRadius: '9px'
                     }}
                   />
                 </div>
@@ -798,12 +942,12 @@ const KasirPOS = () => {
                       key={opt.val}
                       type="button"
                       onClick={() => setDiningMethod(opt.val)}
-                      className="btn flex-fill py-1 fw-bold"
+                      className="btn flex-fill pos-dining-button"
                       style={{
-                        fontSize: '0.75rem', borderRadius: '7px',
-                        backgroundColor: diningMethod === opt.val ? 'rgba(216,167,68,0.15)' : '#1c1d27',
-                        border: diningMethod === opt.val ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                        color: diningMethod === opt.val ? goldColor : '#94a3b8'
+                        backgroundColor: diningMethod === opt.val ? 'rgba(216,167,68,0.18)' : '#202635',
+                        border: diningMethod === opt.val ? `1.5px solid ${goldColor}` : '1px solid #465168',
+                        color: diningMethod === opt.val ? '#f0bd55' : '#cbd5e1',
+                        boxShadow: diningMethod === opt.val ? 'inset 0 0 0 1px rgba(216,167,68,.08)' : 'none'
                       }}
                     >
                       {opt.label}
@@ -813,219 +957,114 @@ const KasirPOS = () => {
               </div>
 
 
-              <div className="mb-2">
-                <div className="d-flex justify-content-between align-items-center mb-1">
-                  <div className="d-flex align-items-center gap-1">
-                    <Tag size={12} style={{ color: goldColor }} />
-                    <span className="pos-section-label">Pilih Diskon / Promo</span>
+              <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
+                <div className="d-flex align-items-center gap-2 mb-2">
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>02</span>
+                  <div>
+                    <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Pembayaran</div>
                   </div>
-                  {selectedDiscount && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDiscount(null)}
-                      className="btn btn-sm p-0"
-                      style={{ fontSize: '0.7rem', color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer' }}
-                    >
-                      Batal Diskon
-                    </button>
-                  )}
                 </div>
-
-
-                {discounts.length > 0 ? (
-                  <div className="d-flex flex-wrap gap-1 mb-1">
-                    {discounts.map(disc => {
-                      const isSelected = selectedDiscount?.id === disc.id;
-                      const isPercent = disc.type === 'percentage';
-                      const minimumOrder = Math.max(0, toNumber(disc.min_order));
-                      const minimumNotMet = cartSubtotal < minimumOrder;
-                      const badgeLabel = isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value);
-
-                      return (
-                        <button
-                          key={disc.id}
-                          type="button"
-                          onClick={() => {
-                            if (minimumNotMet) return;
-                            if (isSelected) {
-                              setSelectedDiscount(null);
-                            } else {
-                              setSelectedDiscount(disc);
-                            }
-                          }}
-                          disabled={minimumNotMet}
-                          title={minimumNotMet ? `Minimal belanja ${formatRupiah(minimumOrder)}` : `Gunakan diskon ${disc.name}`}
-                          className="btn btn-sm py-1 px-2 d-inline-flex align-items-center gap-1"
-                          style={{
-                            fontSize: '0.75rem',
-                            borderRadius: '8px',
-                            fontWeight: isSelected ? '700' : '500',
-                            backgroundColor: isSelected ? 'rgba(216, 167, 68, 0.22)' : '#1c1d27',
-                            border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                            color: isSelected ? goldColor : '#cbd5e1',
-                            cursor: minimumNotMet ? 'not-allowed' : 'pointer',
-                            opacity: minimumNotMet ? 0.48 : 1,
-                            transition: 'all 0.15s ease',
-                            minWidth: 0,
-                            maxWidth: '100%',
-                            flexWrap: 'wrap',
-                            justifyContent: 'flex-start',
-                            whiteSpace: 'normal',
-                            overflowWrap: 'anywhere',
-                            wordBreak: 'break-word'
-                          }}
-                        >
-                          {isSelected && <CheckCircle2 size={12} style={{ color: goldColor }} />}
-                          <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>{disc.name}</span>
-                          <span style={{
-                            fontSize: '0.68rem',
-                            padding: '1px 5px',
-                            borderRadius: '4px',
-                            backgroundColor: isSelected ? goldColor : '#222433',
-                            color: isSelected ? '#101116' : '#94a3b8',
-                            fontWeight: '700'
-                          }}>
-                            {badgeLabel}
-                          </span>
-                          {minimumNotMet && (
-                            <small style={{ width: '100%', color: '#f59e0b', fontSize: '0.65rem' }}>
-                              Min. belanja {formatRupiah(minimumOrder)}
-                            </small>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', fontStyle: 'italic' }}>
-                    Belum ada diskon aktif. Tambah di Admin &gt; Diskon.
-                  </div>
-                )}
-
-
-                {selectedDiscount && cartSubtotal < toNumber(selectedDiscount.min_order) && (
-                  <div className="mt-1" style={{ color: '#f59e0b', fontSize: '0.7rem' }}>
-                    Minimal belanja {formatRupiah(selectedDiscount.min_order)} agar diskon dapat digunakan.
-                  </div>
-                )}
-
-                {selectedDiscount && (
-                  <div
-                    className="p-2 mt-1 rounded d-flex justify-content-between align-items-center"
-                    style={{
-                      backgroundColor: 'rgba(34, 197, 94, 0.12)',
-                      border: '1px solid rgba(34, 197, 94, 0.35)',
-                      borderRadius: '8px'
-                    }}
-                  >
-                    <div>
-                      <div className="fw-bold d-flex align-items-center gap-1" style={{ fontSize: '0.8rem', color: '#22c55e' }}>
-                        <Tag size={13} style={{ flexShrink: 0 }} /> <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{selectedDiscount.name} Aktif</span>
-                      </div>
-                      <small style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
-                        Potongan: {selectedDiscount.type === 'percentage'
-                          ? `${parseFloat(selectedDiscount.value)}%`
-                          : `Rp ${parseFloat(selectedDiscount.value).toLocaleString('id-ID')}`}
-                      </small>
-                    </div>
-
-                    <div className="text-end">
-                      <div className="fw-bold" style={{ color: '#22c55e', fontSize: '0.92rem' }}>
-                        - Rp {discountAmount.toLocaleString('id-ID')}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-
-              <div className="mb-2">
-                <div className="d-flex align-items-center gap-1 mb-1">
-                  <CreditCard size={12} style={{ color: '#94a3b8' }} />
-                  <span className="pos-section-label">Metode Pembayaran</span>
-                </div>
-                <div className="d-flex gap-1">
+                <div className="d-flex gap-2">
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('cash')}
-                    className="btn flex-fill py-1 fw-bold d-flex align-items-center justify-content-center gap-1"
+                    className="btn flex-fill fw-bold d-flex align-items-center justify-content-center gap-2"
                     style={{
-                      fontSize: '0.78rem', borderRadius: '7px',
+                      minHeight: '54px', padding: '12px 8px', fontSize: '0.86rem', lineHeight: 1.25, borderRadius: '9px',
                       backgroundColor: paymentMethod === 'cash' ? 'rgba(216,167,68,0.15)' : '#1c1d27',
                       border: paymentMethod === 'cash' ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
                       color: paymentMethod === 'cash' ? goldColor : '#94a3b8'
                     }}
                   >
-                    <Banknote size={14} /> Tunai (Cash)
+                    <Banknote size={18} /> Tunai (Cash)
                   </button>
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('qris')}
-                    className="btn flex-fill py-1 fw-bold d-flex align-items-center justify-content-center gap-1"
+                    className="btn flex-fill fw-bold d-flex align-items-center justify-content-center gap-2"
                     style={{
-                      fontSize: '0.78rem', borderRadius: '7px',
+                      minHeight: '54px', padding: '12px 8px', fontSize: '0.86rem', lineHeight: 1.25, borderRadius: '9px',
                       backgroundColor: paymentMethod === 'qris' ? 'rgba(216,167,68,0.15)' : '#1c1d27',
                       border: paymentMethod === 'qris' ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
                       color: paymentMethod === 'qris' ? goldColor : '#94a3b8'
                     }}
                   >
-                    <QrCode size={14} /> QRIS / Mesin EDC
+                    <QrCode size={18} /> QRIS / Mesin EDC
                   </button>
                 </div>
               </div>
 
 
-              {paymentMethod === 'cash' && (
-                <div className="p-2 mb-2 rounded" style={{ backgroundColor: '#1c1d27', border: `1px solid ${borderColor}` }}>
-                  <div className="d-flex justify-content-between align-items-center mb-1">
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: '600' }}>Uang Diterima</span>
-                    <button
-                      type="button"
-                      onClick={() => setCashReceived(cartTotal.toString())}
-                      className="btn btn-sm p-0"
-                      style={{ fontSize: '0.7rem', color: goldColor, border: 'none', background: 'none' }}
-                    >
-                      Uang Pas
-                    </button>
+              <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>03</span>
+                    <div>
+                      <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Promo</div>
+                    </div>
                   </div>
-                  <input
-                    type="number"
-                    placeholder="0"
-                    value={cashReceived}
-                    onChange={e => setCashReceived(e.target.value)}
-                    className="form-control mb-1 fw-bold"
-                    style={{
-                      backgroundColor: '#161720', border: `1px solid ${borderColor}`,
-                      color: '#f1f5f9', borderRadius: '6px', padding: '5px 8px', fontSize: '0.85rem'
-                    }}
-                  />
-                  <div className="d-flex gap-1 mb-1">
-                    {[10000, 20000, 50000, 100000].map(amt => (
-                      <button
-                        key={amt}
-                        type="button"
-                        onClick={() => setCashReceived(amt.toString())}
-                        className="btn flex-fill p-1"
-                        style={{
-                          backgroundColor: '#222433', border: `1px solid ${borderColor}`,
-                          color: '#cbd5e1', fontSize: '0.68rem', borderRadius: '4px'
-                        }}
-                      >
-                        +{amt / 1000}k
-                      </button>
-                    ))}
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center pt-1" style={{ borderTop: `1px dashed ${borderColor}` }}>
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Kembalian:</span>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: cashChange >= 0 && numericCashReceived >= cartTotal ? '#22c55e' : '#ef4444' }}>
-                      Rp {cashChange.toLocaleString('id-ID')}
+                  <small style={{ color: '#78849a', fontSize: '0.66rem' }}>
+                    {activeDiscountCount} tersedia
+                  </small>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDiscountSearch('');
+                    setShowDiscountModal(true);
+                  }}
+                  className="w-100 d-flex align-items-center justify-content-between gap-2 text-start"
+                  style={{
+                    background: selectedDiscount ? 'rgba(216,167,68,0.10)' : '#1c1f2a',
+                    border: selectedDiscount ? '1px solid rgba(216,167,68,0.65)' : `1px solid ${borderColor}`,
+                    borderRadius: '9px',
+                    padding: '9px 11px',
+                    color: '#e2e8f0',
+                    minWidth: 0
+                  }}
+                >
+                  <span className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+                    <span style={{
+                      width: '30px', height: '30px', flex: '0 0 30px', borderRadius: '8px',
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      background: selectedDiscount ? 'rgba(216,167,68,0.18)' : '#282c3a',
+                      color: goldColor
+                    }}>
+                      <Tag size={14} />
                     </span>
+                    <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <strong style={{ fontSize: '0.78rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {selectedDiscount ? selectedDiscount.name : 'Pilih diskon atau promo'}
+                      </strong>
+                      <small style={{ color: '#94a3b8', fontSize: '0.67rem' }}>
+                        {selectedDiscount
+                          ? `${selectedDiscount.type === 'percentage' ? `${toNumber(selectedDiscount.value)}%` : formatRupiah(selectedDiscount.value)}${toNumber(selectedDiscount.min_order) > 0 ? ` · Min. ${formatRupiah(selectedDiscount.min_order)}` : ''}`
+                          : activeDiscountCount > 0 ? 'Lihat daftar promo yang tersedia' : 'Belum ada promo aktif'}
+                      </small>
+                    </span>
+                  </span>
+                  <span className="d-flex align-items-center gap-1" style={{ flex: '0 0 auto', color: goldColor, fontSize: '0.7rem', fontWeight: 700 }}>
+                    {selectedDiscount ? 'Ganti' : 'Pilih'} <ChevronDown size={14} />
+                  </span>
+                </button>
+
+                {!selectedDiscount && activeDiscountCount === 0 && (
+                  <small style={{ display: 'block', color: '#78849a', fontSize: '0.67rem', marginTop: '5px' }}>
+                    Diskon yang dibuat di Super Admin akan muncul di sini.
+                  </small>
+                )}
+              </div>
+
+
+              <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
+                <div className="d-flex align-items-center gap-2 mb-2">
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>04</span>
+                  <div>
+                    <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Ringkasan pembayaran</div>
                   </div>
                 </div>
-              )}
 
-
-              <div className="mb-2 pt-1" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex justify-content-between align-items-center mb-1">
                   <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Subtotal Belanja:</span>
                   <span style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem' }}>
@@ -1033,10 +1072,10 @@ const KasirPOS = () => {
                   </span>
                 </div>
 
-                {discountAmount > 0 && (
+                {selectedDiscount && (
                   <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1" style={{ minWidth: 0 }}>
                     <span style={{ color: '#22c55e', fontSize: '0.78rem', minWidth: 0, flex: '1 1 120px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                      Diskon ({selectedDiscount?.name}):
+                      Potongan ({selectedDiscount.name}):
                     </span>
                     <span style={{ color: '#22c55e', fontWeight: '700', fontSize: '0.82rem', flex: '0 1 auto', maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       - Rp {discountAmount.toLocaleString('id-ID')}
@@ -1044,25 +1083,88 @@ const KasirPOS = () => {
                   </div>
                 )}
 
-                <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 pt-1" style={{ borderTop: `1px dashed ${borderColor}`, minWidth: 0 }}>
+                {selectedDiscount && discountAmount === 0 && cartSubtotal < toNumber(selectedDiscount.min_order) && (
+                  <div className="mb-2" style={{ color: '#f59e0b', fontSize: '0.68rem' }}>
+                    Minimal belanja {formatRupiah(selectedDiscount.min_order)} belum terpenuhi.
+                  </div>
+                )}
+
+                <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 pt-2 mt-1" style={{ borderTop: `1px dashed ${borderColor}`, minWidth: 0 }}>
                   <span style={{ color: '#cbd5e1', fontWeight: '700', fontSize: '0.88rem' }}>Total Tagihan:</span>
                   <span style={{ color: goldColor, fontWeight: '800', fontSize: '1.25rem', minWidth: 0, maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                     Rp {cartTotal.toLocaleString('id-ID')}
                   </span>
                 </div>
+
+                {paymentMethod === 'cash' && (
+                  <div className="p-2 mt-2 rounded" style={{ backgroundColor: '#1b2230', border: '1px solid #536078' }}>
+                    <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
+                      <span style={{ fontSize: '0.78rem', color: '#e2e8f0', fontWeight: '750' }}>Uang Diterima</span>
+                      <span className="pos-input-hint" style={{ color: '#f0bd55' }}>Wajib untuk tunai</span>
+                      <button
+                        type="button"
+                        onClick={() => setCashReceived(cartTotal.toString())}
+                        className="btn btn-sm p-0"
+                        style={{ fontSize: '0.7rem', color: goldColor, border: 'none', background: 'none' }}
+                      >
+                        Uang Pas
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Contoh: 50000"
+                      value={cashReceived}
+                      onChange={e => setCashReceived(e.target.value)}
+                      className="form-control pos-input-field mb-2 fw-bold"
+                      aria-label="Jumlah uang diterima"
+                      style={{
+                        backgroundColor: '#222938', border: '1px solid #66758d',
+                        color: '#ffffff', borderRadius: '9px', minHeight: '48px', padding: '10px 12px', fontSize: '0.92rem'
+                      }}
+                    />
+                    <div className="d-flex gap-1 mb-2">
+                      {[10000, 20000, 50000, 100000].map(amt => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setCashReceived(amt.toString())}
+                          className="btn flex-fill p-1"
+                          style={{
+                            backgroundColor: '#222433', border: `1px solid ${borderColor}`,
+                            color: '#cbd5e1', fontSize: '0.68rem', borderRadius: '5px'
+                          }}
+                        >
+                          +{amt / 1000}k
+                        </button>
+                      ))}
+                    </div>
+                    <div className="d-flex justify-content-between align-items-center pt-2" style={{ borderTop: `1px dashed ${borderColor}` }}>
+                      <span style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Kembalian:</span>
+                      <span style={{ fontSize: '0.9rem', fontWeight: '800', color: numericCashReceived >= cartTotal && numericCashReceived > 0 ? '#22c55e' : '#ef4444' }}>
+                        Rp {cashChange.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                    {numericCashReceived > 0 && numericCashReceived < cartTotal && (
+                      <div className="mt-1" style={{ color: '#f87171', fontSize: '0.68rem' }}>
+                        Uang diterima kurang {formatRupiah(cartTotal - numericCashReceived)}.
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
 
               <button
                 onClick={handleSubmitOrder}
-                disabled={isSubmitting || cart.length === 0}
+                disabled={isPayDisabled}
                 className="w-100 border-0 fw-bold py-2 transition-all"
                 style={{
                   backgroundColor: goldColor, color: '#101116',
-                  borderRadius: '10px', fontSize: '0.95rem',
-                  cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                  opacity: isSubmitting ? 0.7 : 1,
-                  boxShadow: '0 4px 14px rgba(216,167,68,0.35)'
+                  borderRadius: '10px', fontSize: '0.95rem', minHeight: '48px',
+                  cursor: isPayDisabled ? 'not-allowed' : 'pointer',
+                  opacity: isPayDisabled ? 0.52 : 1,
+                  boxShadow: isPayDisabled ? 'none' : '0 4px 14px rgba(216,167,68,0.35)'
                 }}
               >
                 {isSubmitting ? 'Memproses Transaksi...' : 'Bayar & Selesaikan Transaksi'}
@@ -1072,6 +1174,160 @@ const KasirPOS = () => {
         </div>
       </div>
 
+
+      {showOrderModal && (
+        <div
+          className="modal show d-block"
+          role="presentation"
+          onClick={e => { if (e.target === e.currentTarget) setShowOrderModal(false); }}
+          style={{ position: 'fixed', inset: 0, zIndex: 1080, backgroundColor: 'rgba(0,0,0,0.78)', backdropFilter: 'blur(6px)', padding: '12px', overflowY: 'auto' }}
+        >
+          <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '100%', width: '100%' }}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="pos-order-modal-title"
+              onClick={e => e.stopPropagation()}
+              style={{ width: '100%', maxWidth: '680px', maxHeight: '88vh', display: 'flex', flexDirection: 'column', minHeight: 0, background: '#171923', border: `1px solid ${borderColor}`, borderRadius: '16px', color: '#f1f5f9', boxShadow: '0 24px 70px rgba(0,0,0,0.5)', overflow: 'hidden' }}
+            >
+              <div className="d-flex align-items-center justify-content-between gap-3" style={{ flex: '0 0 auto', padding: '16px 18px', borderBottom: `1px solid ${borderColor}` }}>
+                <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+                  <span style={{ width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '10px', background: 'rgba(216,167,68,0.14)', color: goldColor, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <ShoppingCart size={18} />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <h6 id="pos-order-modal-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#f8fafc' }}>Daftar Pesanan Pelanggan</h6>
+                    <small style={{ color: '#94a3b8', fontSize: '0.71rem' }}>
+                      {cart.reduce((sum, item) => sum + item.quantity, 0)} item dalam {cart.length} jenis menu
+                    </small>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Tutup daftar pesanan"
+                  onClick={() => setShowOrderModal(false)}
+                  style={{ width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '9px', border: `1px solid ${borderColor}`, background: '#222633', color: '#cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 16px' }}>
+                {cart.length === 0 ? (
+                  <div className="text-center py-5" style={{ color: '#94a3b8' }}>
+                    <ShoppingCart size={30} style={{ opacity: 0.45, marginBottom: '8px' }} />
+                    <div>Belum ada menu dalam pesanan.</div>
+                  </div>
+                ) : (
+                  <div className="d-flex flex-column" style={{ gap: '12px' }}>
+                    {cart.map(item => {
+                      const availableItemVariants = productVariants.filter(variant => Number(variant.product_id) === Number(item.product.id));
+                      const isEditingItemVariants = editingCartVariantId === item.tempId;
+                      return (
+                        <div key={item.tempId} className="pos-order-modal-item" style={{ display: 'grid', gridTemplateColumns: '88px minmax(0,1fr) auto', gap: '12px', padding: '12px', borderRadius: '12px', background: '#1d202b', border: `1px solid ${borderColor}`, minWidth: 0 }}>
+                          <div style={{ width: '88px', height: '88px', borderRadius: '9px', overflow: 'hidden', background: '#252938', flex: '0 0 auto' }}>
+                            <ProductImage src={item.product.image_url} className="w-100 h-100" style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt={item.product.name} />
+                          </div>
+
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ color: '#f1f5f9', fontSize: '0.84rem', fontWeight: 800, lineHeight: 1.4, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{item.product.name}</div>
+                            {item.variants?.length > 0 && (
+                              <div style={{ color: '#94a3b8', fontSize: '0.7rem', marginTop: '3px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                                Varian: {item.variants.map(variant => variant.name).join(', ')}
+                              </div>
+                            )}
+                            <div style={{ color: goldColor, fontSize: '0.77rem', fontWeight: 750, marginTop: '5px' }}>{formatRupiah(item.totalPrice)}</div>
+                            {availableItemVariants.length > 0 && (
+                              <div style={{ marginTop: '8px' }}>
+                                {!isEditingItemVariants ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openCartVariantEditor(item)}
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 9px', borderRadius: '7px', background: 'rgba(216,167,68,0.12)', border: '1px solid rgba(216,167,68,0.4)', color: goldColor, fontSize: '0.69rem', fontWeight: 750, cursor: 'pointer' }}
+                                  >
+                                    <SlidersHorizontal size={12} /> {item.variants?.length > 0 ? 'Ubah varian' : 'Pilih varian'}
+                                  </button>
+                                ) : (
+                                  <div style={{ marginTop: '3px', padding: '10px', borderRadius: '9px', background: '#151821', border: `1px solid ${borderColor}` }}>
+                                    <div style={{ color: '#e2e8f0', fontSize: '0.72rem', fontWeight: 800, marginBottom: '8px' }}>Pilih varian tambahan</div>
+                                    <div className="d-flex flex-column" style={{ gap: '6px' }}>
+                                      {availableItemVariants.map(variant => {
+                                        const checked = draftCartVariants.some(selected => String(selected.id) === String(variant.id));
+                                        return (
+                                          <label key={variant.id} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', padding: '7px 8px', borderRadius: '7px', background: checked ? 'rgba(216,167,68,0.10)' : '#1d202b', border: checked ? '1px solid rgba(216,167,68,0.45)' : `1px solid ${borderColor}`, cursor: 'pointer', minWidth: 0 }}>
+                                            <span style={{ display: 'flex', alignItems: 'flex-start', gap: '7px', minWidth: 0, flex: 1 }}>
+                                              <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={() => toggleCartVariantDraft(variant)}
+                                                style={{ marginTop: '2px', flex: '0 0 auto', accentColor: goldColor }}
+                                              />
+                                              <span style={{ color: '#dbe2ee', fontSize: '0.7rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{variant.name}</span>
+                                            </span>
+                                            <strong style={{ color: goldColor, fontSize: '0.68rem', whiteSpace: 'nowrap', flex: '0 0 auto' }}>+{formatRupiah(variant.extra_price)}</strong>
+                                          </label>
+                                        );
+                                      })}
+                                    </div>
+                                    <div className="d-flex justify-content-end gap-2 mt-2">
+                                      <button type="button" onClick={cancelCartVariantEdit} style={{ padding: '6px 10px', borderRadius: '7px', border: `1px solid ${borderColor}`, background: '#222633', color: '#cbd5e1', fontSize: '0.68rem', fontWeight: 700 }}>Batal</button>
+                                      <button type="button" onClick={() => saveCartVariants(item.tempId)} style={{ padding: '6px 10px', borderRadius: '7px', border: `1px solid ${goldColor}`, background: goldColor, color: '#15151a', fontSize: '0.68rem', fontWeight: 800 }}>Simpan varian</button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            <label style={{ display: 'block', color: '#aab4c7', fontSize: '0.69rem', fontWeight: 700, marginTop: '9px', marginBottom: '5px' }}>Catatan untuk menu ini</label>
+                            <textarea
+                              value={item.notes || ''}
+                              onChange={e => updateCartNotes(item.tempId, e.target.value)}
+                              rows={2}
+                              placeholder="Contoh: less sugar, tanpa es, extra pedas..."
+                              className="form-control"
+                              style={{ width: '100%', minHeight: '54px', resize: 'vertical', background: '#151821', border: `1px solid ${borderColor}`, color: '#f1f5f9', borderRadius: '8px', padding: '7px 9px', fontSize: '0.73rem' }}
+                            />
+                          </div>
+
+                          <div className="d-flex flex-column align-items-end justify-content-between" style={{ minWidth: '84px', gap: '10px' }}>
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(item.tempId)}
+                              title="Hapus menu"
+                              aria-label={`Hapus ${item.product.name}`}
+                              className="btn p-1"
+                              style={{ color: '#f87171', border: 'none', background: 'transparent' }}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                            <div className="d-flex align-items-center" style={{ border: `1px solid ${borderColor}`, borderRadius: '8px', overflow: 'hidden', background: '#151821' }}>
+                              <button type="button" onClick={() => updateCartQty(item.tempId, item.quantity - 1)} className="btn p-0 d-flex align-items-center justify-content-center" style={{ width: '27px', height: '30px', border: 'none', background: '#252938', color: '#cbd5e1' }}>
+                                <Minus size={12} />
+                              </button>
+                              <span style={{ minWidth: '27px', textAlign: 'center', color: '#f1f5f9', fontSize: '0.78rem', fontWeight: 800 }}>{item.quantity}</span>
+                              <button type="button" onClick={() => updateCartQty(item.tempId, item.quantity + 1)} className="btn p-0 d-flex align-items-center justify-content-center" style={{ width: '27px', height: '30px', border: 'none', background: '#252938', color: '#cbd5e1' }}>
+                                <Plus size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="d-flex align-items-center justify-content-between gap-3" style={{ flex: '0 0 auto', padding: '12px 16px', borderTop: `1px solid ${borderColor}`, background: '#14161f' }}>
+                <div style={{ minWidth: 0 }}>
+                  <small style={{ display: 'block', color: '#94a3b8', fontSize: '0.68rem' }}>Subtotal pesanan</small>
+                  <strong style={{ color: goldColor, fontSize: '0.95rem' }}>{formatRupiah(cartSubtotal)}</strong>
+                </div>
+                <button type="button" onClick={() => setShowOrderModal(false)} style={{ padding: '9px 20px', borderRadius: '9px', background: goldColor, border: `1px solid ${goldColor}`, color: '#15151a', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer' }}>Selesai</button>
+              </div>
+            </div>
+          </div>
+          <style>{`@media (max-width: 575.98px) { .pos-order-modal-item { grid-template-columns: 68px minmax(0,1fr) !important; } .pos-order-modal-item > div:first-child { width: 68px !important; height: 68px !important; } .pos-order-modal-item > div:last-child { grid-column: 2; flex-direction: row !important; align-items: center !important; justify-content: flex-end !important; } }`}</style>
+        </div>
+      )}
 
       {selectedProduct && (
         <div className="modal show d-block"
@@ -1125,17 +1381,18 @@ const KasirPOS = () => {
                       Opsi / Varian Tambahan:
                     </label>
                     {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).map(v => (
-                      <div key={v.id}
-                        className="form-check d-flex justify-content-between align-items-center p-2 rounded mb-1"
-                        style={{ backgroundColor: '#1c1d27', border: `1px solid ${borderColor}` }}>
-                        <div className="d-flex align-items-center gap-2">
-                          <input type="checkbox" className="form-check-input"
+                      <div key={v.id} className="form-check pos-variant-option">
+                        <div className="pos-variant-detail">
+                          <input
+                            type="checkbox"
+                            className="form-check-input"
                             checked={selectedVariants.some(sv => sv.id === v.id)}
                             onChange={() => handleVariantToggle(v)}
-                            style={{ cursor: 'pointer' }} />
-                          <span style={{ fontSize: '0.82rem', color: '#f1f5f9' }}>{v.name}</span>
+                            aria-label={`Pilih varian ${v.name}`}
+                          />
+                          <span className="pos-variant-name">{v.name}</span>
                         </div>
-                        <span style={{ fontSize: '0.78rem', color: goldColor }}>
+                        <span className="pos-variant-price">
                           +Rp {parseFloat(v.extra_price).toLocaleString('id-ID')}
                         </span>
                       </div>
@@ -1213,149 +1470,259 @@ const KasirPOS = () => {
 
       {showDiscountModal && (
         <div
-          className="modal show d-block"
-          style={{ backgroundColor: 'rgba(0,0,0,0.78)', zIndex: 1060, backdropFilter: 'blur(5px)' }}
+          role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setShowDiscountModal(false);
+            if (e.target === e.currentTarget) {
+              setShowDiscountModal(false);
+              setDiscountSearch('');
+            }
+          }}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1200,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            padding: '16px', background: 'rgba(4,6,12,0.78)',
+            backdropFilter: 'blur(6px)'
           }}
         >
-          <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '460px' }}>
-            <div
-              className="modal-content border-0 shadow-lg"
-              style={{ backgroundColor: cardBg, border: `1px solid ${borderColor}`, borderRadius: '16px', color: '#f1f5f9' }}
-            >
-              <div className="modal-header border-0 pb-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                <div className="d-flex align-items-center gap-2">
-                  <span
-                    style={{
-                      width: '32px', height: '32px', borderRadius: '8px',
-                      backgroundColor: 'rgba(216, 167, 68, 0.15)', color: goldColor,
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
-                    }}
-                  >
-                    <Tag size={16} />
-                  </span>
-                  <div>
-                    <h6 className="modal-title fw-bold mb-0" style={{ color: '#f1f5f9', fontSize: '1rem' }}>
-                      Pilih Diskon / Promo
-                    </h6>
-                    <small style={{ color: '#94a3b8', fontSize: '0.72rem' }}>
-                      Pilih diskon untuk memotong tagihan transaksi kasir
-                    </small>
-                  </div>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pos-discount-modal-title"
+            onClick={e => e.stopPropagation()}
+            style={{
+              width: 'min(100%, 650px)', maxHeight: 'min(88vh, 760px)',
+              display: 'flex', flexDirection: 'column', minHeight: 0,
+              overflow: 'hidden', background: '#171923', color: '#f1f5f9',
+              border: `1px solid ${borderColor}`, borderRadius: '16px',
+              boxShadow: '0 24px 70px rgba(0,0,0,0.5)'
+            }}
+          >
+            <div style={{
+              flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              gap: '14px', padding: '16px 18px', borderBottom: `1px solid ${borderColor}`
+            }}>
+              <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
+                <span style={{
+                  width: '42px', height: '42px', flex: '0 0 42px', borderRadius: '11px',
+                  background: 'rgba(216,167,68,0.14)', color: goldColor,
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
+                }}>
+                  <Tag size={19} />
+                </span>
+                <div style={{ minWidth: 0 }}>
+                  <h6 id="pos-discount-modal-title" style={{ margin: 0, color: '#f8fafc', fontSize: '1rem', fontWeight: 800 }}>
+                    Pilih Diskon / Promo
+                  </h6>
+                  <small style={{ color: '#929db0', fontSize: '0.72rem' }}>
+                    {activeDiscountCount} promo aktif · Pilih satu promo untuk transaksi ini
+                  </small>
                 </div>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setShowDiscountModal(false)} />
               </div>
+              <button
+                type="button"
+                aria-label="Tutup daftar diskon"
+                title="Tutup"
+                onClick={() => {
+                  setShowDiscountModal(false);
+                  setDiscountSearch('');
+                }}
+                style={{
+                  width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '10px',
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                  border: `1px solid ${borderColor}`, background: '#222633', color: '#cbd5e1', cursor: 'pointer'
+                }}
+              >
+                <X size={19} />
+              </button>
+            </div>
 
-              <div className="modal-body px-4 pt-3 pb-3">
-                <div
-                  className="p-2 mb-3 rounded d-flex justify-content-between align-items-center"
-                  style={{ backgroundColor: '#141520', border: `1px solid ${borderColor}` }}
-                >
-                  <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Subtotal Keranjang:</span>
-                  <span style={{ color: '#f1f5f9', fontWeight: '800', fontSize: '0.95rem' }}>
-                    Rp {cartSubtotal.toLocaleString('id-ID')}
-                  </span>
+            <div style={{ flex: '0 0 auto', padding: '14px 18px 0' }}>
+              <div style={{
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px',
+                padding: '12px 14px', background: '#11141d', border: `1px solid ${borderColor}`, borderRadius: '11px'
+              }}>
+                <div>
+                  <small style={{ display: 'block', color: '#8e9aaf', fontSize: '0.69rem' }}>Subtotal belanja</small>
+                  <strong style={{ color: '#f1f5f9', fontSize: '1rem' }}>{formatRupiah(cartSubtotal)}</strong>
                 </div>
+                <div style={{ textAlign: 'right' }}>
+                  <small style={{ display: 'block', color: '#8e9aaf', fontSize: '0.69rem' }}>Promo tersedia</small>
+                  <strong style={{ color: goldColor, fontSize: '1rem' }}>{activeDiscountCount}</strong>
+                </div>
+              </div>
+              <div className="position-relative" style={{ margin: '12px 0 4px' }}>
+                <Search size={16} style={{ position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)', color: '#8290a6', pointerEvents: 'none' }} />
+                <input
+                  type="text"
+                  value={discountSearch}
+                  onChange={e => setDiscountSearch(e.target.value)}
+                  placeholder="Cari nama diskon atau promo..."
+                  autoFocus
+                  className="form-control"
+                  style={{
+                    height: '42px', background: '#202330', border: `1px solid ${borderColor}`,
+                    color: '#f1f5f9', borderRadius: '9px', padding: '9px 12px 9px 39px', fontSize: '0.82rem'
+                  }}
+                />
+              </div>
+            </div>
 
-                {discounts.length === 0 ? (
-                  <div className="text-center py-4" style={{ color: '#64748b' }}>
-                    <Tag size={32} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />
-                    <p className="mb-1" style={{ fontSize: '0.85rem', color: '#94a3b8' }}>Belum ada promo diskon aktif.</p>
-                    <small style={{ fontSize: '0.75rem' }}>Tambahkan promo terlebih dahulu di menu Admin &gt; Diskon.</small>
-                  </div>
-                ) : (
-                  <div className="d-flex flex-column gap-2" style={{ maxHeight: '340px', overflowY: 'auto', paddingRight: '2px' }}>
-                    {discounts.map((disc) => {
-                      const isPercent = disc.type === 'percentage';
-                      const isSelected = String(selectedDiscount?.id) === String(disc.id);
-                      const minimumOrder = Math.max(0, toNumber(disc.min_order));
-                      const minimumNotMet = cartSubtotal < minimumOrder;
-                      const estimatedPotongan = calculateDiscountAmount(disc, cartSubtotal);
-
-                      return (
-                        <div
-                          key={disc.id}
-                          onClick={() => {
-                            if (minimumNotMet) return;
-                            setSelectedDiscount(disc);
-                            setShowDiscountModal(false);
-                            notifySuccess(`Promo "${disc.name}" berhasil diterapkan`);
-                          }}
-                          aria-disabled={minimumNotMet}
-                          style={{
-                            padding: '12px 14px',
-                            borderRadius: '12px',
-                            backgroundColor: isSelected ? 'rgba(216, 167, 68, 0.18)' : '#1c1d27',
-                            border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                            cursor: minimumNotMet ? 'not-allowed' : 'pointer',
-                            opacity: minimumNotMet ? 0.55 : 1,
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1" style={{ minWidth: 0 }}>
-                            <div className="fw-bold d-flex align-items-center gap-1" style={{ fontSize: '0.88rem', color: isSelected ? goldColor : '#f1f5f9', minWidth: 0, flex: '1 1 120px', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                              {disc.name}
-                            </div>
-                            <span
+            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '12px 18px 16px' }}>
+              {activeDiscountCount === 0 ? (
+                <div className="text-center py-5" style={{ color: '#7e8ba1' }}>
+                  <Tag size={30} style={{ opacity: 0.45, marginBottom: '9px' }} />
+                  <div style={{ color: '#cbd5e1', fontWeight: 700, fontSize: '0.86rem' }}>Belum ada promo aktif</div>
+                  <small style={{ fontSize: '0.73rem' }}>Promo aktif dari Super Admin akan muncul di sini.</small>
+                </div>
+              ) : visibleDiscounts.length === 0 ? (
+                <div className="text-center py-4" style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+                  Promo dengan nama tersebut tidak ditemukan.
+                </div>
+              ) : (
+                <>
+                  {visibleDiscountsWithoutMinimum.length > 0 && (
+                    <section style={{ marginBottom: visibleDiscountsWithMinimum.length > 0 ? '18px' : 0 }}>
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 800 }}>Tanpa minimal belanja</div>
+                        <small style={{ color: '#7f8ba1', fontSize: '0.66rem' }}>Nilai terkecil ke terbesar</small>
+                      </div>
+                      <div className="d-flex flex-column" style={{ gap: '8px' }}>
+                        {visibleDiscountsWithoutMinimum.map(disc => {
+                          const isPercent = disc.type === 'percentage';
+                          const isSelected = String(selectedDiscount?.id) === String(disc.id);
+                          const estimatedDiscount = calculateDiscountAmount(disc, cartSubtotal);
+                          return (
+                            <button
+                              key={disc.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedDiscount(disc);
+                                setShowDiscountModal(false);
+                                setDiscountSearch('');
+                                notifySuccess(`Promo "${disc.name}" berhasil diterapkan`);
+                              }}
+                              className="w-100 text-start"
                               style={{
-                                padding: '2px 8px',
-                                borderRadius: '6px',
-                                fontSize: '0.72rem',
-                                fontWeight: '700',
-                                backgroundColor: isPercent ? 'rgba(56, 189, 248, 0.15)' : 'rgba(216, 167, 68, 0.15)',
-                                color: isPercent ? '#38bdf8' : goldColor
+                                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px',
+                                minWidth: 0, padding: '12px 14px', borderRadius: '10px',
+                                background: isSelected ? 'rgba(216,167,68,0.12)' : '#1d202b',
+                                border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
+                                color: '#e2e8f0', cursor: 'pointer', textAlign: 'left', transition: 'border-color .15s ease, background .15s ease'
                               }}
                             >
-                              {isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}
-                            </span>
-                          </div>
+                              <span style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, flex: 1 }}>
+                                <strong style={{ display: 'block', fontSize: '0.81rem', lineHeight: 1.4, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{disc.name}</strong>
+                                <small style={{ color: '#8f9bb0', fontSize: '0.69rem' }}>Tidak ada minimal pembelian</small>
+                              </span>
+                              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px', flex: '0 0 auto', maxWidth: '48%' }}>
+                                <span style={{
+                                  display: 'inline-block', padding: '5px 8px', borderRadius: '7px',
+                                  background: isPercent ? 'rgba(56,189,248,0.12)' : 'rgba(216,167,68,0.13)',
+                                  color: isPercent ? '#38bdf8' : goldColor, fontSize: '0.74rem', fontWeight: 800,
+                                  whiteSpace: 'normal', textAlign: 'right', overflowWrap: 'anywhere'
+                                }}>{isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}</span>
+                                <small style={{ color: '#4ade80', fontSize: '0.66rem', whiteSpace: 'nowrap' }}>Hemat {formatRupiah(estimatedDiscount)}</small>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
 
-                          <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 pt-1" style={{ fontSize: '0.75rem', minWidth: 0 }}>
-                            <span style={{ color: '#94a3b8', minWidth: 0, flex: '1 1 110px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                              Potongan: {isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}
-                              {minimumOrder > 0 && <span style={{ display: 'block', color: '#f59e0b' }}>Minimal belanja {formatRupiah(minimumOrder)}</span>}
-                            </span>
-                            <span style={{ color: '#22c55e', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                              Hemat Rp {estimatedPotongan.toLocaleString('id-ID')}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                  {visibleDiscountsWithMinimum.length > 0 && (
+                    <section>
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 800 }}>Dengan minimal belanja</div>
+                        <small style={{ color: '#7f8ba1', fontSize: '0.66rem' }}>Minimum terkecil ke terbesar</small>
+                      </div>
+                      <div className="d-flex flex-column" style={{ gap: '8px' }}>
+                        {visibleDiscountsWithMinimum.map(disc => {
+                          const isPercent = disc.type === 'percentage';
+                          const isSelected = String(selectedDiscount?.id) === String(disc.id);
+                          const minimumOrder = Math.max(0, toNumber(disc.min_order));
+                          const minimumNotMet = cartSubtotal < minimumOrder;
+                          const remaining = Math.max(0, minimumOrder - cartSubtotal);
+                          const estimatedDiscount = calculateDiscountAmount(disc, cartSubtotal);
+                          return (
+                            <button
+                              key={disc.id}
+                              type="button"
+                              disabled={minimumNotMet}
+                              onClick={() => {
+                                if (minimumNotMet) return;
+                                setSelectedDiscount(disc);
+                                setShowDiscountModal(false);
+                                setDiscountSearch('');
+                                notifySuccess(`Promo "${disc.name}" berhasil diterapkan`);
+                              }}
+                              className="w-100 text-start"
+                              style={{
+                                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px',
+                                minWidth: 0, padding: '12px 14px', borderRadius: '10px',
+                                background: isSelected ? 'rgba(216,167,68,0.12)' : '#1d202b',
+                                border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
+                                color: '#e2e8f0', opacity: minimumNotMet ? 0.64 : 1,
+                                cursor: minimumNotMet ? 'not-allowed' : 'pointer', textAlign: 'left', transition: 'border-color .15s ease, background .15s ease'
+                              }}
+                            >
+                              <span style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, flex: 1 }}>
+                                <strong style={{ display: 'block', fontSize: '0.81rem', lineHeight: 1.4, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{disc.name}</strong>
+                                <small style={{ color: minimumNotMet ? '#f0b45d' : '#8f9bb0', fontSize: '0.69rem', lineHeight: 1.4 }}>
+                                  {minimumNotMet ? `Kurang ${formatRupiah(remaining)} · Minimal ${formatRupiah(minimumOrder)}` : `Minimal belanja ${formatRupiah(minimumOrder)} · Syarat terpenuhi`}
+                                </small>
+                              </span>
+                              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px', flex: '0 0 auto', maxWidth: '48%' }}>
+                                <span style={{
+                                  display: 'inline-block', padding: '5px 8px', borderRadius: '7px',
+                                  background: isPercent ? 'rgba(56,189,248,0.12)' : 'rgba(216,167,68,0.13)',
+                                  color: isPercent ? '#38bdf8' : goldColor, fontSize: '0.74rem', fontWeight: 800,
+                                  whiteSpace: 'normal', textAlign: 'right', overflowWrap: 'anywhere'
+                                }}>{isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}</span>
+                                {!minimumNotMet && <small style={{ color: '#4ade80', fontSize: '0.66rem', whiteSpace: 'nowrap' }}>Hemat {formatRupiah(estimatedDiscount)}</small>}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
 
-              <div className="modal-footer border-0 pt-0 px-4 pb-3 d-flex justify-content-between">
-                {selectedDiscount && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedDiscount(null);
-                      setShowDiscountModal(false);
-                      notifySuccess('Diskon dibatalkan');
-                    }}
-                    className="btn btn-sm btn-outline-danger"
-                    style={{ fontSize: '0.78rem', borderRadius: '8px' }}
-                  >
-                    Batal Pakai Diskon
-                  </button>
-                )}
+            <div style={{
+              flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+              padding: '12px 18px', borderTop: `1px solid ${borderColor}`, background: '#151821'
+            }}>
+              {selectedDiscount ? (
                 <button
                   type="button"
-                  onClick={() => setShowDiscountModal(false)}
-                  className="btn btn-sm ms-auto"
-                  style={{ backgroundColor: '#222433', border: `1px solid ${borderColor}`, color: '#cbd5e1', borderRadius: '8px', fontSize: '0.78rem' }}
+                  onClick={() => {
+                    setSelectedDiscount(null);
+                    setShowDiscountModal(false);
+                    setDiscountSearch('');
+                    notifySuccess('Diskon dibatalkan');
+                  }}
+                  style={{ padding: '8px 12px', borderRadius: '8px', background: 'rgba(248,113,113,0.10)', border: '1px solid rgba(248,113,113,0.3)', color: '#f87171', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
                 >
-                  Tutup
+                  Hapus promo terpilih
                 </button>
-              </div>
+              ) : <span style={{ color: '#7f8ba1', fontSize: '0.7rem' }}>Pilih promo yang sesuai</span>}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDiscountModal(false);
+                  setDiscountSearch('');
+                }}
+                style={{ marginLeft: 'auto', padding: '8px 18px', borderRadius: '8px', background: goldColor, border: `1px solid ${goldColor}`, color: '#15151a', fontSize: '0.76rem', fontWeight: 800, cursor: 'pointer' }}
+              >
+                Selesai
+              </button>
             </div>
           </div>
         </div>
       )}
-
 
       {completedOrder && (
         <div className="modal show d-block"
@@ -1375,7 +1742,7 @@ const KasirPOS = () => {
               <div style={{ fontSize: '0.8rem', lineHeight: '1.4', marginBottom: '8px' }}>
                 <div><strong>No Order:</strong> #{completedOrder.orderId}</div>
                 <div><strong>Pelanggan:</strong> {completedOrder.customerName}</div>
-                <div><strong>Meja:</strong> {completedOrder.tableNumber} ({completedOrder.diningMethod === 'dine-in' ? 'Dine In' : 'Take Away'})</div>
+                <div><strong>Meja:</strong> {completedOrder.tableNumber ? completedOrder.tableNumber : 'Belum ditentukan'} ({completedOrder.diningMethod === 'dine-in' ? 'Dine In' : 'Take Away'})</div>
                 <div><strong>Metode:</strong> {completedOrder.paymentMethod === 'cash' ? 'TUNAI' : 'QRIS / MESIN EDC'} ({completedOrder.paymentStatus.toUpperCase()})</div>
               </div>
 

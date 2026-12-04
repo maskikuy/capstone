@@ -3,12 +3,13 @@ import * as discountModel from '../models/discountModel.js';
 import baseLogger from '../utils/logger.js';
 
 const logger = baseLogger.child({ context: 'DiscountController' });
+const isActiveQuery = value => ['true', '1', 'yes', 'active', 'aktif'].includes(String(value ?? '').trim().toLowerCase());
 
 export const getAllDiscounts = async (req, res) => {
     let conn;
     try {
         conn = await db.getConnection();
-        const activeOnly = ['true', '1', 'yes', 'aktif'].includes(String(req.query.active || '').trim().toLowerCase());
+        const activeOnly = isActiveQuery(req.query.active);
         const discounts = await discountModel.getAllDiscounts(conn, activeOnly);
         res.status(200).json(discounts);
     } catch (error) {

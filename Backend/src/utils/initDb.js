@@ -56,9 +56,6 @@ export const ensureInventoryTable = async () => {
             SET c.type = 'inventory'
             WHERE EXISTS (SELECT 1 FROM inventories i WHERE i.category_id = c.id)
               AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id)`);
-        await safeQuery(conn, `UPDATE categories c
-            SET c.type = 'menu'
-            WHERE EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id)`);
         await safeQuery(conn, "ALTER TABLE inventories ADD COLUMN image_url VARCHAR(255) NULL");
         await conn.query("ALTER TABLE inventories MODIFY COLUMN price_type ENUM('retail','grosir','bahan_baku') DEFAULT 'bahan_baku'");
         await safeQuery(conn, "ALTER TABLE inventories MODIFY COLUMN selling_price DECIMAL(18,2) DEFAULT 0.00");
@@ -102,7 +99,46 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE products ADD COLUMN grosir_min_qty INT DEFAULT 0");
         await safeQuery(conn, "ALTER TABLE products MODIFY COLUMN price_type ENUM('retail','grosir','bahan_baku') DEFAULT 'retail'");
         await safeQuery(conn, "ALTER TABLE products ADD COLUMN inventory_id INT NULL");
-        await safeQuery(conn, "ALTER TABLE products ADD CONSTRAINT fk_products_inventory FOREIGN KEY (inventory_id) REFERENCES inventories(id) ON DELETE CASCADE");
+
+        // Pastikan relasi products.inventory_id -> inventories.id hanya dibuat sekali.
+        // MySQL/MariaDB dapat menolak nama constraint yang sudah dipakai tabel lain.
+        const [existingProductInventoryForeignKey] = await conn.query(`
+            SELECT CONSTRAINT_NAME
+            FROM information_schema.KEY_COLUMN_USAGE
+            WHERE CONSTRAINT_SCHEMA = DATABASE()
+              AND TABLE_NAME = 'products'
+              AND COLUMN_NAME = 'inventory_id'
+              AND REFERENCED_TABLE_NAME = 'inventories'
+              AND REFERENCED_COLUMN_NAME = 'id'
+            LIMIT 1
+        `);
+
+        if (!existingProductInventoryForeignKey.length) {
+            const baseConstraintName = 'fk_products_inventory';
+            let constraintName = baseConstraintName;
+            let suffix = 1;
+
+            while (true) {
+                const [constraintNameRows] = await conn.query(`
+                    SELECT CONSTRAINT_NAME
+                    FROM information_schema.REFERENTIAL_CONSTRAINTS
+                    WHERE CONSTRAINT_SCHEMA = DATABASE()
+                      AND CONSTRAINT_NAME = ?
+                    LIMIT 1
+                `, [constraintName]);
+
+                if (!constraintNameRows.length) break;
+                constraintName = `${baseConstraintName}_${suffix++}`;
+            }
+
+            await conn.query(`
+                ALTER TABLE products
+                ADD CONSTRAINT \`${constraintName}\`
+                FOREIGN KEY (inventory_id)
+                REFERENCES inventories(id)
+                ON DELETE CASCADE
+            `);
+        }
 
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN total_amount DECIMAL(15,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN midtrans_order_id VARCHAR(100) NULL");

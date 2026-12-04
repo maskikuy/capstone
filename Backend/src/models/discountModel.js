@@ -1,7 +1,27 @@
 import baseLogger from '../utils/logger.js';
 
 const logger = baseLogger.child({ context: 'DiscountModel' });
-const toMysqlBoolean = value => value === true || value === 1 || value === '1' || String(value).trim().toLowerCase() === 'true' ? 1 : 0;
+
+const normalizeActiveFlag = (value, fallback = 1) => {
+    if (value === true) return 1;
+    if (value === false || value == null) return value == null ? fallback : 0;
+    if (typeof value === 'number') return Number.isFinite(value) && value !== 0 ? 1 : 0;
+    if (Buffer.isBuffer(value)) return value.some(byte => Number(byte) !== 0) ? 1 : 0;
+    if (Array.isArray(value)) return value.some(item => Number(item) !== 0) ? 1 : 0;
+    if (value && typeof value === 'object') {
+        if (value.type === 'Buffer' && Array.isArray(value.data)) return value.data.some(byte => Number(byte) !== 0) ? 1 : 0;
+        if (Array.isArray(value.data)) return value.data.some(item => Number(item) !== 0) ? 1 : 0;
+        if (typeof value.value !== 'undefined') return normalizeActiveFlag(value.value, fallback);
+        return 1;
+    }
+
+    const normalized = String(value).trim().toLowerCase();
+    if (['', '0', '0.0', 'false', 'no', 'n', 'tidak', 'nonaktif', 'non-aktif', 'inactive', 'off', 'disabled', 'null', 'undefined'].includes(normalized)) return 0;
+    if (['1', 'true', 'yes', 'y', 'aktif', 'active', 'on', 'enabled'].includes(normalized)) return 1;
+    const numeric = Number(normalized);
+    if (Number.isFinite(numeric)) return numeric !== 0 ? 1 : 0;
+    return normalized ? 1 : fallback;
+};
 
 export const ensureDiscountsTable = async (conn) => {
     await conn.query(`CREATE TABLE IF NOT EXISTS discounts (
@@ -19,30 +39,26 @@ export const ensureDiscountsTable = async (conn) => {
 
 export const getAllDiscounts = async (conn, activeOnly = false) => {
     logger.debug(`Fetching discounts from database (activeOnly: ${activeOnly})`);
+    let rows;
     try {
-        let sql = 'SELECT * FROM discounts';
-        if (activeOnly) {
-            sql += " WHERE is_active = 1 OR LOWER(TRIM(CAST(is_active AS CHAR))) IN ('true', 'yes', 'aktif')";
-        }
-        sql += ' ORDER BY created_at DESC';
-
-        const [rows] = await conn.query(sql);
-        logger.info(`Fetched ${rows.length} discounts`);
-        return rows;
+        [rows] = await conn.query('SELECT * FROM discounts ORDER BY created_at DESC');
     } catch (err) {
         if (err.code === 'ER_NO_SUCH_TABLE' || err.message?.includes("doesn't exist")) {
             logger.warn('Discounts table does not exist, creating it now...');
             await ensureDiscountsTable(conn);
-            let sql = 'SELECT * FROM discounts';
-            if (activeOnly) {
-                sql += " WHERE is_active = 1 OR LOWER(TRIM(CAST(is_active AS CHAR))) IN ('true', 'yes', 'aktif')";
-            }
-            sql += ' ORDER BY created_at DESC';
-            const [rows] = await conn.query(sql);
-            return rows;
+            [rows] = await conn.query('SELECT * FROM discounts ORDER BY created_at DESC');
+        } else {
+            throw err;
         }
-        throw err;
     }
+
+    const normalizedRows = rows.map(row => ({
+        ...row,
+        is_active: normalizeActiveFlag(row.is_active, 0)
+    }));
+    const result = activeOnly ? normalizedRows.filter(row => row.is_active === 1) : normalizedRows;
+    logger.info(`Fetched ${result.length} discounts (activeOnly: ${activeOnly})`);
+    return result;
 };
 
 export const getDiscountById = async (conn, id) => {
@@ -69,7 +85,7 @@ export const createDiscount = async (conn, data) => {
         parseFloat(data.value) || 0,
         parseFloat(data.min_order) || 0,
         parseFloat(data.max_discount) || 0,
-        data.is_active !== undefined ? toMysqlBoolean(data.is_active) : 1
+        normalizeActiveFlag(data.is_active, 1)
     ]);
     logger.info(`Discount created with ID: ${result.insertId}`);
     return result.insertId;
@@ -88,7 +104,7 @@ export const updateDiscount = async (conn, id, data) => {
         parseFloat(data.value) || 0,
         parseFloat(data.min_order) || 0,
         parseFloat(data.max_discount) || 0,
-        data.is_active !== undefined ? toMysqlBoolean(data.is_active) : 1,
+        normalizeActiveFlag(data.is_active, 1),
         id
     ]);
     if (result.affectedRows === 0) {
@@ -101,13 +117,15 @@ export const updateDiscount = async (conn, id, data) => {
 
 export const toggleDiscountActive = async (conn, id) => {
     logger.debug(`Toggling active status for discount ID: ${id}`);
-    const sql = 'UPDATE discounts SET is_active = NOT is_active WHERE id = ?';
-    const [result] = await conn.execute(sql, [id]);
-    if (result.affectedRows === 0) {
+    const [rows] = await conn.execute('SELECT is_active FROM discounts WHERE id = ?', [id]);
+    if (rows.length === 0) {
         logger.warn(`No discount found to toggle with ID: ${id}`);
         return false;
     }
-    logger.info(`Discount with ID: ${id} active status toggled`);
+    const nextStatus = normalizeActiveFlag(rows[0].is_active, 0) === 1 ? 0 : 1;
+    const [result] = await conn.execute('UPDATE discounts SET is_active = ? WHERE id = ?', [nextStatus, id]);
+    if (result.affectedRows === 0) return false;
+    logger.info(`Discount with ID: ${id} active status changed to ${nextStatus}`);
     return true;
 };
 

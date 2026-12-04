@@ -2,12 +2,14 @@ import React from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { confirmAction } from '../utils/notify';
 import { User, LogOut } from 'lucide-react';
+import { useKasirOrderNotifications } from './KasirOrderNotifications';
 
 const Navbar = () => {
   const navigate = useNavigate();
   const roleRaw = localStorage.getItem('role');
   const role = roleRaw === 'kitchen' ? 'kasir' : roleRaw;
   const username = localStorage.getItem('username') || 'Super Admin';
+  const { unreadOrderCount } = useKasirOrderNotifications();
 
   const handleLogout = async () => {
     const isConfirmed = await confirmAction(
@@ -31,7 +33,9 @@ const Navbar = () => {
     borderBottom: isActive ? '2px solid #e5a83b' : '2px solid transparent',
     borderRadius: 0,
     transition: 'color 0.15s ease',
-    display: 'inline-block'
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '7px'
   });
 
   return (
@@ -138,7 +142,30 @@ const Navbar = () => {
 
                 <li className="nav-item">
                   <NavLink to="/kasir/dashboard" style={navLinkStyle}>
-                    Dashboard Pesanan
+                    <span>Dashboard Pesanan</span>
+                    {unreadOrderCount > 0 && (
+                      <span
+                        aria-label={`${unreadOrderCount} pesanan belum dibaca`}
+                        title={`${unreadOrderCount} pesanan belum dibaca`}
+                        style={{
+                          minWidth: '19px',
+                          height: '19px',
+                          padding: '0 5px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: '999px',
+                          background: '#e53945',
+                          color: '#fff',
+                          fontSize: '10px',
+                          lineHeight: 1,
+                          fontWeight: 800,
+                          boxShadow: '0 2px 8px rgba(229,57,69,.35)'
+                        }}
+                      >
+                        {unreadOrderCount > 99 ? '99+' : unreadOrderCount}
+                      </span>
+                    )}
                   </NavLink>
                 </li>
 

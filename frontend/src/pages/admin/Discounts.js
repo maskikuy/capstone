@@ -7,9 +7,23 @@ import {
 } from 'lucide-react';
 
 const isDiscountActive = value => {
-  if (value === true || value === 1) return true;
-  if (value === false || value === 0 || value == null) return false;
-  return ['1', 'true', 'yes', 'aktif', 'active', 'on', 'enabled'].includes(String(value).trim().toLowerCase());
+  if (value === true) return true;
+  if (value === false || value == null) return false;
+  if (typeof value === 'number') return Number.isFinite(value) && value !== 0;
+  if (Array.isArray(value)) return value.some(item => Number(item) !== 0);
+  if (typeof value === 'object') {
+    if (value.type === 'Buffer' && Array.isArray(value.data)) return value.data.some(byte => Number(byte) !== 0);
+    if (Array.isArray(value.data)) return value.data.some(item => Number(item) !== 0);
+    if (typeof value.value !== 'undefined') return isDiscountActive(value.value);
+    return Boolean(value);
+  }
+
+  const normalized = String(value).trim().toLowerCase();
+  if (['', '0', '0.0', 'false', 'no', 'n', 'tidak', 'nonaktif', 'non-aktif', 'inactive', 'off', 'disabled', 'null', 'undefined'].includes(normalized)) return false;
+  if (['1', 'true', 'yes', 'y', 'aktif', 'active', 'on', 'enabled'].includes(normalized)) return true;
+  const numeric = Number(normalized);
+  if (Number.isFinite(numeric)) return numeric !== 0;
+  return true;
 };
 
 const Discounts = () => {
@@ -136,11 +150,12 @@ const Discounts = () => {
 
   const handleToggleActive = async (discount) => {
     try {
+      const wasActive = isDiscountActive(discount.is_active);
       await api.patch(`/discounts/${discount.id}/toggle`);
       setDiscounts(prev =>
-        prev.map(d => d.id === discount.id ? { ...d, is_active: !isDiscountActive(d.is_active) } : d)
+        prev.map(d => d.id === discount.id ? { ...d, is_active: wasActive ? 0 : 1 } : d)
       );
-      notifySuccess(`Diskon "${discount.name}" ${isDiscountActive(discount.is_active) ? 'dinonaktifkan' : 'diaktifkan'}`);
+      notifySuccess(`Diskon "${discount.name}" ${wasActive ? 'dinonaktifkan' : 'diaktifkan'}`);
     } catch (err) {
       console.error('Gagal mengubah status diskon:', err);
       notifyError('Gagal mengubah status aktif diskon');
