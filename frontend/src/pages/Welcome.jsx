@@ -97,7 +97,55 @@ const teamMembers = [
 const Welcome = () => {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [activeNav, setActiveNav] = React.useState(() => {
+    const section = window.location.hash.replace('#', '');
+    return ['home', 'features', 'about', 'team'].includes(section) ? section : 'home';
+  });
   const [activeMemberId, setActiveMemberId] = React.useState(null);
+
+  React.useEffect(() => {
+    const trackedSections = Array.from(
+      document.querySelectorAll('[data-nav-section]')
+    );
+    if (!trackedSections.length) return undefined;
+
+    let animationFrameId = null;
+
+    const updateActiveSection = () => {
+      if (animationFrameId !== null) return;
+
+      animationFrameId = window.requestAnimationFrame(() => {
+        animationFrameId = null;
+        const navbarHeight = document.querySelector('.welcome-navbar')?.getBoundingClientRect().height || 76;
+        const activationLine = navbarHeight + 28;
+        let currentSection = 'home';
+
+        trackedSections.forEach((section) => {
+          if (section.getBoundingClientRect().top <= activationLine) {
+            currentSection = section.getAttribute('data-nav-section') || currentSection;
+          }
+        });
+
+        setActiveNav((previousSection) =>
+          previousSection === currentSection ? previousSection : currentSection
+        );
+      });
+    };
+
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+    window.addEventListener('hashchange', updateActiveSection);
+    updateActiveSection();
+
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+      window.removeEventListener('hashchange', updateActiveSection);
+      if (animationFrameId !== null) {
+        window.cancelAnimationFrame(animationFrameId);
+      }
+    };
+  }, []);
 
   const handleMemberSelect = (member) => {
     setActiveMemberId(member.id);
@@ -110,8 +158,14 @@ const Welcome = () => {
 
   const closeMenu = () => setMenuOpen(false);
 
+  const handleSectionNav = (section) => {
+    setActiveNav(section);
+    closeMenu();
+  };
+
   const handleBackToTop = (event) => {
     event.preventDefault();
+    setActiveNav('home');
     closeMenu();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -142,10 +196,10 @@ const Welcome = () => {
           </a>
 
           <nav className={`welcome-nav-links ${menuOpen ? 'is-open' : ''}`}>
-            <a href="#home" onClick={handleBackToTop}>Beranda</a>
-            <a href="#features" onClick={closeMenu}>Fitur</a>
-            <a href="#about" onClick={closeMenu}>Tentang Project</a>
-            <a href="#team" onClick={closeMenu}>Tim Pengembang</a>
+            <a href="#home" className={activeNav === 'home' ? 'is-active' : ''} aria-current={activeNav === 'home' ? 'location' : undefined} onClick={handleBackToTop}>Beranda</a>
+            <a href="#features" className={activeNav === 'features' ? 'is-active' : ''} aria-current={activeNav === 'features' ? 'location' : undefined} onClick={() => handleSectionNav('features')}>Fitur</a>
+            <a href="#about" className={activeNav === 'about' ? 'is-active' : ''} aria-current={activeNav === 'about' ? 'location' : undefined} onClick={() => handleSectionNav('about')}>Tentang Project</a>
+            <a href="#team" className={activeNav === 'team' ? 'is-active' : ''} aria-current={activeNav === 'team' ? 'location' : undefined} onClick={() => handleSectionNav('team')}>Tim Pengembang</a>
 
             <button
               type="button"
@@ -180,7 +234,7 @@ const Welcome = () => {
       <main>
 
 
-        <section className="welcome-hero">
+        <section className="welcome-hero" data-nav-section="home">
           <div className="welcome-container welcome-hero-layout">
 
             <div className="welcome-hero-copy">
@@ -209,7 +263,7 @@ const Welcome = () => {
                   <ArrowUpRight size={17} />
                 </button>
 
-                <a href="#features" className="welcome-outline-button">
+                <a href="#features" className="welcome-outline-button" onClick={() => setActiveNav('features')}>
                   Jelajahi Fitur
                   <ArrowRight size={16} />
                 </a>
@@ -454,7 +508,7 @@ const Welcome = () => {
         </section>
 
 
-        <section className="welcome-about" id="about">
+        <section className="welcome-about">
           <div className="welcome-container welcome-about-grid">
 
             <div>
@@ -489,7 +543,7 @@ const Welcome = () => {
         </section>
 
 
-        <section className="welcome-features" id="features">
+        <section className="welcome-features" id="features" data-nav-section="features">
           <div className="welcome-container">
 
             <div className="welcome-section-heading">
@@ -536,7 +590,7 @@ const Welcome = () => {
         </section>
 
 
-        <section className="welcome-process">
+        <section className="welcome-process" id="about" data-nav-section="about">
           <div className="welcome-container">
 
             <div className="welcome-section-heading">
@@ -635,7 +689,7 @@ const Welcome = () => {
         </section>
 
 
-        <section className="welcome-team" id="team">
+        <section className="welcome-team" id="team" data-nav-section="team">
           <div className="welcome-container">
             <div className="welcome-team-grid">
 

@@ -163,16 +163,37 @@
 }
 
 .welcome-nav-links > a {
+  position: relative;
   color: #b6b8c2;
   font-size: 12.5px;
   font-weight: 500;
   text-decoration: none;
-  transition: color .2s ease;
+  transition: color .2s ease, font-weight .2s ease, text-shadow .2s ease;
 }
 
-.welcome-nav-links > a:hover {
+.welcome-nav-links > a:hover,
+.welcome-nav-links > a.is-active {
   color: var(--welcome-gold-light);
 }
+
+.welcome-nav-links > a.is-active {
+  font-weight: 700;
+  text-shadow: 0 0 14px rgba(216,167,68,.18);
+}
+
+.welcome-nav-links > a.is-active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 19px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--welcome-gold);
+  transform: translateX(-50%);
+  box-shadow: 0 0 10px rgba(216,167,68,.28);
+}
+
 
 .welcome-login-button,
 .welcome-primary-button {
@@ -1448,6 +1469,12 @@
     font-size: 13px;
   }
 
+  .welcome-nav-links > a.is-active::after {
+    left: 9px;
+    bottom: 7px;
+    transform: none;
+  }
+
   .welcome-login-button {
     display: none;
   }
@@ -1849,6 +1876,25 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Anchor targets land immediately below the sticky navbar. */
+:root {
+  --welcome-navbar-height: 76px;
+}
+
+.welcome-hero,
+.welcome-features,
+.welcome-process,
+.welcome-team {
+  scroll-margin-top: var(--welcome-navbar-height);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --welcome-navbar-height: 67px;
+  }
+}
+
 
 
 
