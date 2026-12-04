@@ -60,7 +60,7 @@ const teamMembers = [
     id: 'mesi',
     number: '01',
     name: 'MESI ANANDA PUTRI',
-    role: 'Database',
+    role: 'Backend',
     photoSpot: 4,
     avatarPosition: '73% 38%',
     portfolioUrl: 'https://www.linkedin.com/in/mesi-ananda-putri-2023-teknologiinformasi/'
@@ -87,7 +87,7 @@ const teamMembers = [
     id: 'irsyad',
     number: '04',
     name: 'MUHAMMAD IRSYAD RAHMAD MAULANA',
-    role: 'UI/UX',
+    role: 'Frontend',
     photoSpot: 1,
     avatarPosition: '16% 30%',
     portfolioUrl: 'https://github.com/icad08'
