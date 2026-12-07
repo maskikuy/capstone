@@ -6,108 +6,98 @@ const logger = baseLogger.child({ context: 'ProductVariantController' });
 
 export const getAllProductVariants = async (req, res) => {
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
-    try{
-        const productVariants = await productVariantModel.getAllProductVariants(conn);
-        logger.debug('Fetching all product variants');
-        res.status(200).json(productVariants);
+    try {
+        const variants = await productVariantModel.getAllProductVariants(conn);
+        res.status(200).json(variants);
     } catch (error) {
-        logger.error(`Error fetching all product variants: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        logger.error(`Error fetching product variants: ${error.message}`);
+        res.status(500).json({ error: 'Gagal mengambil varian produk.' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };
 
 export const getProductVariantById = async (req, res) => {
-    const variantId = req.params.id;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
-        const productVariant = await productVariantModel.getProductVariantById(conn, variantId);
-        if (!productVariant) {
-            logger.warn(`Product variant not found with ID: ${variantId}`);
-            return res.status(404).json({ error: 'Product Variant Not Found' });
-        }
-        logger.debug(`Product variant fetched with ID: ${variantId}`);
-        res.status(200).json(productVariant);
+        const variant = await productVariantModel.getProductVariantById(conn, req.params.id);
+        if (!variant) return res.status(404).json({ error: 'Varian produk tidak ditemukan.' });
+        res.status(200).json(variant);
     } catch (error) {
-        logger.error(`Error fetching product variant by ID ${variantId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        logger.error(`Error fetching product variant ${req.params.id}: ${error.message}`);
+        res.status(500).json({ error: 'Gagal mengambil varian produk.' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
+    }
+};
+
+export const getVariantIngredientChanges = async (req, res) => {
+    const conn = await db.getConnection();
+    try {
+        const variant = await productVariantModel.getProductVariantById(conn, req.params.id);
+        if (!variant) return res.status(404).json({ error: 'Varian produk tidak ditemukan.' });
+        const changes = await productVariantModel.getVariantIngredientChanges(conn, req.params.id);
+        res.status(200).json(changes);
+    } catch (error) {
+        logger.error(`Error fetching ingredient changes for variant ${req.params.id}: ${error.message}`);
+        res.status(500).json({ error: 'Gagal mengambil penyesuaian bahan varian.' });
+    } finally {
+        conn.release();
     }
 };
 
 export const createProductVariant = async (req, res) => {
-    const variantData = req.body;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
-        const variantId = await productVariantModel.createProductVariant(conn, variantData);
+        const variantId = await productVariantModel.createProductVariant(conn, req.body || {});
         await conn.commit();
-        logger.debug(`Product variant created with ID: ${variantId}`);
         res.status(201).json({ id: variantId });
     } catch (error) {
         await conn.rollback();
         logger.error(`Error creating product variant: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        res.status(error.statusCode || 500).json({ error: error.message || 'Gagal membuat varian produk.' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };
 
 export const updateProductVariant = async (req, res) => {
-    const variantId = req.params.id;
-    const variantData = req.body;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
-        const updated = await productVariantModel.updateProductVariant(conn, variantId, variantData);
+        const updated = await productVariantModel.updateProductVariant(conn, req.params.id, req.body || {});
         if (!updated) {
-            logger.warn(`Product variant not found for update with ID: ${variantId}`);
             await conn.rollback();
-            return res.status(404).json({ error: 'Product Variant Not Found' });
+            return res.status(404).json({ error: 'Varian produk tidak ditemukan.' });
         }
         await conn.commit();
-        logger.debug(`Product variant updated with ID: ${variantId}`);
-        res.status(200).json({ message: 'Product Variant Updated Successfully' });
+        res.status(200).json({ message: 'Varian dan penyesuaian bahan berhasil diperbarui.' });
     } catch (error) {
         await conn.rollback();
-        logger.error(`Error updating product variant with ID ${variantId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        logger.error(`Error updating product variant ${req.params.id}: ${error.message}`);
+        res.status(error.statusCode || 500).json({ error: error.message || 'Gagal memperbarui varian produk.' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };
 
 export const deleteProductVariant = async (req, res) => {
-    const variantId = req.params.id;
     const conn = await db.getConnection();
-    logger.debug('Database connection established');
     try {
         await conn.beginTransaction();
-        const deleted = await productVariantModel.deleteProductVariant(conn, variantId);
+        const deleted = await productVariantModel.deleteProductVariant(conn, req.params.id);
         if (!deleted) {
-            logger.warn(`Product variant not found for deletion with ID: ${variantId}`);
             await conn.rollback();
-            return res.status(404).json({ error: 'Product Variant Not Found' });
+            return res.status(404).json({ error: 'Varian produk tidak ditemukan.' });
         }
         await conn.commit();
-        logger.debug(`Product variant deleted with ID: ${variantId}`);
-        res.status(200).json({ message: 'Product Variant Deleted Successfully' });
+        res.status(200).json({ message: 'Varian produk berhasil dihapus.' });
     } catch (error) {
         await conn.rollback();
-        logger.error(`Error deleting product variant with ID ${variantId}: ${error.message}`);
-        res.status(500).json({ error: 'Internal Server Error' });
+        logger.error(`Error deleting product variant ${req.params.id}: ${error.message}`);
+        res.status(500).json({ error: 'Gagal menghapus varian produk.' });
     } finally {
-        if (conn) conn.release();
-        logger.debug('Database connection released');
+        conn.release();
     }
 };

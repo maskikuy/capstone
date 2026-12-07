@@ -15,6 +15,19 @@ const cleanNumericValue = (val) => {
   return normalizedDecimal ? `${normalizedWhole}.${normalizedDecimal}` : normalizedWhole;
 };
 
+const DeleteIconButton = ({ onClick, label, disabled = false }) => (
+  <button
+    type="button"
+    className="product-delete-icon-button"
+    onClick={onClick}
+    disabled={disabled}
+    title={`Hapus ${label}`}
+    aria-label={`Hapus ${label}`}
+  >
+    <Trash2 size={16} strokeWidth={2} />
+  </button>
+);
+
 const ProductForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -39,7 +52,7 @@ const ProductForm = () => {
   const [isAvailable, setIsAvailable] = useState(true);
   const [errors, setErrors] = useState({});
 
-  const [variants, setVariants] = useState([{ name: '', extra_price: '' }]);
+  const [variants, setVariants] = useState([{ name: '', extra_price: '', ingredient_changes: [] }]);
   const [deletedVariantIds, setDeletedVariantIds] = useState([]);
   const [recipes, setRecipes] = useState([{ inventory_id: '', quantity_required: '' }]);
 
@@ -82,11 +95,26 @@ const ProductForm = () => {
       const productVariants = allVariants.filter(v => v.product_id === parseInt(id));
 
       if (productVariants.length > 0) {
-        setVariants(productVariants.map(v => ({
-          id: v.id,
-          name: v.name,
-          extra_price: cleanNumericValue(v.extra_price)
-        })));
+        const variantsWithChanges = await Promise.all(productVariants.map(async v => {
+          try {
+            const { data: changes } = await api.get(`/product-variant/${v.id}/ingredient-changes`);
+            return {
+              id: v.id,
+              name: v.name,
+              extra_price: cleanNumericValue(v.extra_price),
+              ingredient_changes: (Array.isArray(changes) ? changes : []).map(change => ({
+                inventory_id: String(change.inventory_id),
+                quantity_adjustment: String(change.quantity_adjustment)
+              }))
+            };
+          } catch (changeError) {
+            console.error(`Gagal memuat penyesuaian bahan varian ${v.name}`, changeError);
+            return { id: v.id, name: v.name, extra_price: cleanNumericValue(v.extra_price), ingredient_changes: [] };
+          }
+        }));
+        setVariants(variantsWithChanges);
+      } else {
+        setVariants([{ name: '', extra_price: '', ingredient_changes: [] }]);
       }
 
       try {
@@ -131,7 +159,28 @@ const ProductForm = () => {
   };
 
   const addVariantField = () => {
-    setVariants([...variants, { name: '', extra_price: '' }]);
+    setVariants([...variants, { name: '', extra_price: '', ingredient_changes: [] }]);
+  };
+
+  const handleVariantIngredientChange = (variantIndex, changeIndex, field, value) => {
+    setVariants(prev => prev.map((variant, index) => {
+      if (index !== variantIndex) return variant;
+      const changes = [...(variant.ingredient_changes || [])];
+      changes[changeIndex] = { ...changes[changeIndex], [field]: value };
+      return { ...variant, ingredient_changes: changes };
+    }));
+  };
+
+  const addVariantIngredientChange = (variantIndex) => {
+    setVariants(prev => prev.map((variant, index) => index === variantIndex
+      ? { ...variant, ingredient_changes: [...(variant.ingredient_changes || []), { inventory_id: '', quantity_adjustment: '' }] }
+      : variant));
+  };
+
+  const removeVariantIngredientChange = (variantIndex, changeIndex) => {
+    setVariants(prev => prev.map((variant, index) => index === variantIndex
+      ? { ...variant, ingredient_changes: (variant.ingredient_changes || []).filter((_, i) => i !== changeIndex) }
+      : variant));
   };
 
   const removeVariantField = (index) => {
@@ -232,6 +281,42 @@ const ProductForm = () => {
       if (vPrice !== null && vPrice > 0 && !vName) {
         newErrors[`variant_name_${idx}`] = 'Nama varian wajib diisi jika harga ekstra diisi';
       }
+      if ((v.ingredient_changes || []).some(change => change.inventory_id || String(change.quantity_adjustment || '').trim()) && !vName) {
+        newErrors[`variant_name_${idx}`] = 'Nama varian wajib diisi jika penyesuaian bahan digunakan';
+      }
+    });
+
+    const baseRecipeQuantities = new Map();
+    recipes.forEach(recipe => {
+      if (!recipe.inventory_id) return;
+      const inventoryId = String(recipe.inventory_id);
+      baseRecipeQuantities.set(inventoryId, (baseRecipeQuantities.get(inventoryId) || 0) + (Number(recipe.quantity_required) || 0));
+    });
+
+    variants.forEach((variant, variantIndex) => {
+      const seenInventory = new Set();
+      (variant.ingredient_changes || []).forEach((change, changeIndex) => {
+        const inventoryId = String(change.inventory_id || '').trim();
+        const rawAdjustment = String(change.quantity_adjustment ?? '').trim().replace(',', '.');
+        const adjustment = Number(rawAdjustment);
+        if (!inventoryId && rawAdjustment) {
+          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Pilih bahan baku terlebih dahulu';
+        } else if (inventoryId && (!rawAdjustment || !Number.isFinite(adjustment) || adjustment === 0)) {
+          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Takaran harus angka positif atau negatif dan tidak boleh 0';
+        } else if (inventoryId && Math.abs(adjustment * 1000 - Math.round(adjustment * 1000)) > 0.000001) {
+          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Maksimal 3 angka di belakang koma';
+        }
+        if (inventoryId && Number.isFinite(adjustment) && adjustment < 0) {
+          const baseQuantity = baseRecipeQuantities.get(inventoryId) || 0;
+          if (baseQuantity + adjustment < -0.000001) {
+            newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = `Pengurangan tidak boleh melebihi resep dasar (${baseQuantity}).`;
+          }
+        }
+        if (inventoryId && seenInventory.has(inventoryId)) {
+          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Bahan yang sama hanya boleh dipilih sekali';
+        }
+        if (inventoryId) seenInventory.add(inventoryId);
+      });
     });
 
     recipes.forEach((r, idx) => {
@@ -294,6 +379,9 @@ const ProductForm = () => {
         targetProductId = res.data.id;
       }
 
+      // Simpan resep dasar sebelum penyesuaian varian agar aturan Less Sugar/Extra Gula divalidasi terhadap takaran dasar terbaru.
+      await api.put(`/product-recipe/${targetProductId}`, { recipes: validRecipes });
+
       for (const varId of deletedVariantIds) {
         await api.delete(`/product-variant/${varId}`);
       }
@@ -303,7 +391,13 @@ const ProductForm = () => {
           const payload = {
             product_id: Number(targetProductId),
             name: variant.name.trim(),
-            extra_price: Number(variant.extra_price) || 0
+            extra_price: Number(variant.extra_price) || 0,
+            ingredient_changes: (variant.ingredient_changes || [])
+              .filter(change => change.inventory_id && Number(change.quantity_adjustment) !== 0)
+              .map(change => ({
+                inventory_id: Number(change.inventory_id),
+                quantity_adjustment: Number(String(change.quantity_adjustment).replace(',', '.'))
+              }))
           };
 
           if (variant.id) {
@@ -314,7 +408,6 @@ const ProductForm = () => {
         }
       }
 
-      await api.put(`/product-recipe/${targetProductId}`, { recipes: validRecipes });
       const recipeRequirements = new Map();
       validRecipes.forEach(recipe => {
         const inventoryId = String(recipe.inventory_id);
@@ -374,6 +467,24 @@ const ProductForm = () => {
 
   return (
     <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '88vh', paddingBottom: '60px' }}>
+      <style>{`
+        .product-delete-icon-button {
+          width: 40px; height: 40px; min-width: 40px; flex: 0 0 40px;
+          display: inline-flex; align-items: center; justify-content: center;
+          padding: 0; border-radius: 8px;
+          border: 1px solid rgba(239, 68, 68, 0.38);
+          background: rgba(127, 29, 29, 0.32); color: #fca5a5;
+          cursor: pointer;
+          transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+        }
+        .product-delete-icon-button:hover:not(:disabled) {
+          background: rgba(185, 28, 28, 0.72); border-color: rgba(248, 113, 113, 0.85);
+          color: #fff; transform: translateY(-1px);
+        }
+        .product-delete-icon-button:active:not(:disabled) { transform: scale(.96); }
+        .product-delete-icon-button:focus-visible { outline: 3px solid rgba(248, 113, 113, .28); outline-offset: 2px; }
+        .product-delete-icon-button:disabled { opacity: .45; cursor: not-allowed; }
+      `}</style>
       <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%', padding: '0 12px' }}>
 
 
@@ -594,7 +705,7 @@ const ProductForm = () => {
                         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '7px' }}>
                           <button type="button" onClick={() => setPreviewModalOpen(true)} style={{ backgroundColor: 'rgba(216,167,68,0.15)', border: '1px solid rgba(216,167,68,0.35)', color: '#e5c165', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}><Eye size={13} /> Pratinjau</button>
                           <label htmlFor="menu-image-input" style={{ backgroundColor: '#282a36', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', margin: 0 }}><Upload size={13} /> Ganti</label>
-                          {image && <button type="button" onClick={handleRemoveImage} style={{ backgroundColor: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', color: '#f87171', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}><Trash2 size={13} /> Hapus</button>}
+                          {image && <DeleteIconButton onClick={handleRemoveImage} label="foto menu" />}
                         </div>
                       </div>
                     </>
@@ -718,32 +829,8 @@ const ProductForm = () => {
                           </span>
                         </div>
                       </div>
-                      <div className="col-md-2">
-                        <button
-                          type="button"
-                          onClick={() => removeRecipeField(index)}
-                          style={{
-                            backgroundColor: 'rgba(220, 38, 38, 0.12)',
-                            border: '1px solid #7f1d1d',
-                            color: '#ef4444',
-                            borderRadius: '6px',
-                            padding: '9px 12px',
-                            fontSize: '12px',
-                            fontWeight: '500',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '4px',
-                            width: '100%',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease'
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.22)'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.12)'; }}
-                        >
-                          <Trash2 size={13} />
-                          <span>Hapus</span>
-                        </button>
+                      <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
+                        <DeleteIconButton onClick={() => removeRecipeField(index)} label="bahan resep" />
                       </div>
                     </div>
                     {(errors[`recipe_inv_${index}`] || errors[`recipe_qty_${index}`]) && (
@@ -868,32 +955,8 @@ const ProductForm = () => {
                         />
                       </div>
                     </div>
-                    <div className="col-md-2">
-                      <button
-                        type="button"
-                        onClick={() => removeVariantField(index)}
-                        style={{
-                          backgroundColor: 'rgba(220, 38, 38, 0.12)',
-                          border: '1px solid #7f1d1d',
-                          color: '#ef4444',
-                          borderRadius: '6px',
-                          padding: '9px 12px',
-                          fontSize: '12px',
-                          fontWeight: '500',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '4px',
-                          width: '100%',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
-                        }}
-                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.22)'; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.12)'; }}
-                      >
-                        <Trash2 size={13} />
-                        <span>Hapus</span>
-                      </button>
+                    <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
+                      <DeleteIconButton onClick={() => removeVariantField(index)} label="varian menu" />
                     </div>
                   </div>
                   {(errors[`variant_name_${index}`] || errors[`variant_price_${index}`]) && (
@@ -902,6 +965,60 @@ const ProductForm = () => {
                       <span>{errors[`variant_name_${index}`] || errors[`variant_price_${index}`]}</span>
                     </div>
                   )}
+
+                  <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #303447' }}>
+                    <div style={{ color: '#e2e8f0', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}>Penyesuaian Bahan Baku Varian</div>
+                    <div style={{ color: '#94a3b8', fontSize: '11.5px', lineHeight: 1.5, marginBottom: '10px' }}>
+                      Takaran dihitung per 1 porsi. Angka positif menambah pemakaian bahan, sedangkan angka negatif mengurangi resep dasar. Contoh: Extra Gula +5 gram, Less Sugar -5 gram.
+                    </div>
+                    {(variant.ingredient_changes || []).map((change, changeIndex) => {
+                      const selectedInventory = inventories.find(item => String(item.id) === String(change.inventory_id));
+                      const errorKey = `variant_ingredient_${index}_${changeIndex}`;
+                      return (
+                        <div key={changeIndex} className="row g-2 align-items-start mb-2">
+                          <div className="col-md-6">
+                            <select
+                              value={change.inventory_id || ''}
+                              onChange={e => handleVariantIngredientChange(index, changeIndex, 'inventory_id', e.target.value)}
+                              style={{ ...inputStyle, minHeight: '40px', ...(errors[errorKey] ? { border: '1px solid #ef4444' } : {}) }}
+                            >
+                              <option value="">Pilih bahan baku</option>
+                              {inventories.map(item => (
+                                <option key={item.id} value={item.id}>{item.name} ({item.stock_unit || 'unit'})</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="col-md-4">
+                            <div style={{ position: 'relative' }}>
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="+5 atau -5"
+                                value={change.quantity_adjustment ?? ''}
+                                onChange={e => {
+                                  let value = e.target.value.replace(/[^0-9.,-]/g, '').replace(/(?!^)-/g, '');
+                                  const separator = value.search(/[.,]/);
+                                  if (separator >= 0) value = value.slice(0, separator + 1) + value.slice(separator + 1).replace(/[.,]/g, '');
+                                  handleVariantIngredientChange(index, changeIndex, 'quantity_adjustment', value);
+                                }}
+                                style={{ ...inputStyle, minHeight: '40px', paddingRight: '54px', ...(errors[errorKey] ? { border: '1px solid #ef4444' } : {}) }}
+                              />
+                              <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '10.5px', pointerEvents: 'none' }}>
+                                {selectedInventory?.stock_unit || 'unit'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
+                            <DeleteIconButton onClick={() => removeVariantIngredientChange(index, changeIndex)} label="penyesuaian bahan" />
+                          </div>
+                          {errors[errorKey] && <div className="col-12" style={{ color: '#ef4444', fontSize: '11px' }}>{errors[errorKey]}</div>}
+                        </div>
+                      );
+                    })}
+                    <button type="button" onClick={() => addVariantIngredientChange(index)} className="btn btn-sm" style={{ color: '#d8a744', border: '1px dashed #6b5528', background: 'rgba(216,167,68,.06)', borderRadius: '7px' }}>
+                      <Plus size={12} className="me-1" /> Tambah Penyesuaian Bahan
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

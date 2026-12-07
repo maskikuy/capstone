@@ -207,6 +207,20 @@ export const ensureInventoryTable = async () => {
         logger.info('Ensured product_recipes table exists');
         await safeQuery(conn, "ALTER TABLE product_recipes MODIFY COLUMN quantity_required DECIMAL(18,3) NOT NULL DEFAULT 0.000");
 
+        // Penyesuaian takaran bahan per varian: positif menambah konsumsi, negatif mengurangi.
+        await conn.query(`CREATE TABLE IF NOT EXISTS product_variant_recipes (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            variant_id INT NOT NULL,
+            inventory_id INT NOT NULL,
+            quantity_adjustment DECIMAL(18,3) NOT NULL,
+            UNIQUE KEY uq_variant_inventory_adjustment (variant_id, inventory_id),
+            INDEX idx_variant_recipe_inventory (inventory_id),
+            CONSTRAINT fk_pvr_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE CASCADE,
+            CONSTRAINT fk_pvr_inventory FOREIGN KEY (inventory_id) REFERENCES inventories(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB;`);
+        await safeQuery(conn, "ALTER TABLE product_variant_recipes MODIFY COLUMN quantity_adjustment DECIMAL(18,3) NOT NULL");
+        logger.info('Ensured product_variant_recipes table exists');
+
         const [rows] = await conn.query('SELECT COUNT(*) as c FROM inventories');
         if (rows && rows[0] && Number(rows[0].c) === 0) {
             const insertSql = `INSERT INTO inventories (name, category_id, selling_price, initial_cost, price_type, retail_price_per_unit, grosir_price_per_unit, grosir_min_qty, stock_available, stock_unit, low_stock_threshold, warehouse_stock, real_stock, is_available) VALUES ?`;

@@ -164,7 +164,7 @@ export const createOrder = async (req, res) => {
             }
 
             const [availableVariants] = await conn.execute(
-                'SELECT name, extra_price FROM product_variants WHERE product_id = ?',
+                'SELECT id, name, extra_price FROM product_variants WHERE product_id = ?',
                 [productId]
             );
             const requestedVariants = Array.isArray(requestedItem.itemVariants) ? requestedItem.itemVariants : [];
@@ -183,7 +183,7 @@ export const createOrder = async (req, res) => {
                 usedVariantNames.add(requestedName.toLocaleLowerCase('id'));
                 const variantPrice = Math.max(0, Number(variant.extra_price) || 0);
                 variantUnitTotal += variantPrice;
-                validatedVariants.push({ variant_name: variant.name, variant_price: variantPrice });
+                validatedVariants.push({ variant_id: Number(variant.id), variant_name: variant.name, variant_price: variantPrice });
             }
 
             serverSubtotal += (baseUnitPrice + variantUnitTotal) * quantity;
@@ -272,7 +272,12 @@ export const createOrder = async (req, res) => {
                 price_at_order: item.price_at_order,
                 notes: item.notes
             });
-            await productRecipeModel.deductInventoryStockForProduct(conn, item.product_id, item.quantity);
+            await productRecipeModel.deductInventoryStockForProduct(
+                conn,
+                item.product_id,
+                item.quantity,
+                item.itemVariants.map(variant => variant.variant_id)
+            );
             for (const variant of item.itemVariants) {
                 await orderItemVariantModel.createOrderItemVariant(conn, {
                     order_item_id: createdItem.id,
