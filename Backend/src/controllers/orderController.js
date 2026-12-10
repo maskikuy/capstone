@@ -8,6 +8,7 @@ import baseLogger from '../utils/logger.js';
 import { createQrisCharge, checkMidtransStatus, verifyMidtransSignature } from '../utils/midtransHelper.js';
 import { createSumopodPayment, checkSumopodPaymentStatus, verifySumopodWebhook } from '../utils/sumopodHelper.js';
 import * as productRecipeModel from '../models/productRecipeModel.js';
+import * as orderInventoryDeductionModel from '../models/orderInventoryDeductionModel.js';
 import { sendNewOrderPush } from '../utils/pushNotificationHelper.js';
 
 const logger = baseLogger.child({ context: 'OrderController' });
@@ -37,10 +38,6 @@ const createCustomerOrderAccessToken = (orderId) => jwt.sign(
     process.env.JWT_SECRET,
     { expiresIn: '7d' }
 );
-
-export const rejectCustomerCancellation = (req, res) => res.status(410).json({
-    error: 'Pembatalan pesanan tidak tersedia. Silakan hubungi kasir.'
-});
 
 const stableSerialize = (value) => {
     if (Array.isArray(value)) return `[${value.map(stableSerialize).join(',')}]`;
@@ -273,12 +270,13 @@ export const createOrder = async (req, res) => {
                 price_at_order: item.price_at_order,
                 notes: item.notes
             });
-            await productRecipeModel.deductInventoryStockForProduct(
+            const inventoryDeductions = await productRecipeModel.deductInventoryStockForProduct(
                 conn,
                 item.product_id,
                 item.quantity,
                 item.itemVariants.map(variant => variant.variant_id)
             );
+            await orderInventoryDeductionModel.saveOrderItemDeductions(conn, createdItem.id, inventoryDeductions);
             for (const variant of item.itemVariants) {
                 await orderItemVariantModel.createOrderItemVariant(conn, {
                     order_item_id: createdItem.id,
@@ -358,6 +356,128 @@ export const createOrder = async (req, res) => {
         return res.status(validationError ? 400 : (error.statusCode || 500)).json({
             error: validationError ? error.message : (error.statusCode ? error.message : 'Internal Server Error')
         });
+    } finally {
+        conn.release();
+    }
+};
+
+export const cancelOrderByStaff = async (req, res) => {
+    const orderId = req.params.id;
+    const conn = await db.getConnection();
+    let transactionStarted = false;
+
+    try {
+        await conn.beginTransaction();
+        transactionStarted = true;
+
+        const [orderRows] = await conn.execute(
+            `SELECT id, payment_method, payment_status, order_status
+             FROM orders
+             WHERE id = ?
+             FOR UPDATE`,
+            [orderId]
+        );
+
+        if (!orderRows.length) {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+        }
+
+        const order = orderRows[0];
+        if (String(order.payment_method).toLowerCase() !== 'cash') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pembatalan dari kasir melalui tindakan ini hanya berlaku untuk pesanan tunai.' });
+        }
+
+        if (String(order.payment_status).toLowerCase() === 'paid') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan yang sudah dibayar tidak dapat dibatalkan melalui tindakan ini.' });
+        }
+
+        if (String(order.order_status).toLowerCase() !== 'pending') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Hanya pesanan tunai yang masih menunggu konfirmasi kasir yang dapat dibatalkan.' });
+        }
+
+        const [items] = await conn.execute(
+            'SELECT id, product_id, quantity FROM order_items WHERE order_id = ? FOR UPDATE',
+            [orderId]
+        );
+
+        for (const item of items) {
+            const savedDeductions = await orderInventoryDeductionModel.getOrderItemDeductions(conn, item.id);
+
+            if (savedDeductions.length > 0) {
+                for (const deduction of savedDeductions) {
+                    const inventoryId = Number(deduction.inventory_id);
+                    const stockQuantity = Number(deduction.quantity_deducted);
+                    const realStockQuantity = Number(deduction.real_stock_deducted);
+                    if (!inventoryId || !Number.isFinite(stockQuantity) || stockQuantity <= 0) continue;
+
+                    await conn.execute(
+                        `UPDATE inventories
+                         SET stock_available = stock_available + ?,
+                             real_stock = real_stock + ?,
+                             is_available = IF(stock_available + ? > 0, 1, is_available)
+                         WHERE id = ?`,
+                        [
+                            stockQuantity,
+                            Number.isFinite(realStockQuantity) ? Math.max(0, realStockQuantity) : 0,
+                            stockQuantity,
+                            inventoryId
+                        ]
+                    );
+                }
+            } else {
+                const [savedVariantNames] = await conn.execute(
+                    'SELECT variant_name FROM order_item_variants WHERE order_item_id = ?',
+                    [item.id]
+                );
+                const [matchingVariants] = savedVariantNames.length > 0
+                    ? await conn.execute(
+                        `SELECT id FROM product_variants
+                         WHERE product_id = ?
+                           AND LOWER(TRIM(name)) IN (${savedVariantNames.map(() => '?').join(',')})`,
+                        [item.product_id, ...savedVariantNames.map(row => String(row.variant_name).trim().toLowerCase())]
+                    )
+                    : [[], []];
+
+                await productRecipeModel.restoreInventoryStockForProduct(
+                    conn,
+                    item.product_id,
+                    item.quantity,
+                    matchingVariants.map(variant => variant.id)
+                );
+            }
+        }
+
+        await conn.execute(
+            `UPDATE orders
+             SET order_status = 'cancelled', updated_at = CURRENT_TIMESTAMP(3)
+             WHERE id = ?`,
+            [orderId]
+        );
+
+        await conn.commit();
+        transactionStarted = false;
+        return res.status(200).json({
+            message: 'Pesanan berhasil dibatalkan oleh kasir.',
+            order_id: Number(orderId),
+            order_status: 'cancelled',
+            payment_status: order.payment_status
+        });
+    } catch (error) {
+        if (transactionStarted) {
+            try { await conn.rollback(); } catch (rollbackError) {
+                logger.error(`Order cancellation rollback failed: ${rollbackError.message}`);
+            }
+        }
+        logger.error(`Error cancelling order ${orderId}: ${error.message}`);
+        return res.status(500).json({ error: 'Gagal membatalkan pesanan. Tidak ada perubahan yang disimpan.' });
     } finally {
         conn.release();
     }

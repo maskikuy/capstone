@@ -221,6 +221,18 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE product_variant_recipes MODIFY COLUMN quantity_adjustment DECIMAL(18,3) NOT NULL");
         logger.info('Ensured product_variant_recipes table exists');
 
+        await conn.query(`CREATE TABLE IF NOT EXISTS order_inventory_deductions (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            order_item_id INT NOT NULL,
+            inventory_id INT NULL,
+            quantity_deducted DECIMAL(18,3) NOT NULL DEFAULT 0.000,
+            real_stock_deducted DECIMAL(18,3) NOT NULL DEFAULT 0.000,
+            UNIQUE KEY uq_order_item_inventory_deduction (order_item_id, inventory_id),
+            INDEX idx_order_inventory_deduction_inventory (inventory_id),
+            CONSTRAINT fk_oid_order_item FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB;`);
+        logger.info('Ensured order_inventory_deductions table exists');
+
         await conn.query(`CREATE TABLE IF NOT EXISTS push_subscriptions (
             id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,

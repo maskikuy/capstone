@@ -30,8 +30,7 @@ router.put('/order/:id/updatePayment', verifyToken, requireStaff, orderControlle
 router.put('/order/:id', verifyToken, requireStaff, orderController.updateOrder);
 router.delete('/order/:id', verifyToken, requireStaff, orderController.deleteOrder);
 
-// Current BlackBox policy: customer cancellation is not permitted after order creation.
-router.post('/order/:id/cancel', orderController.rejectCustomerCancellation);
+router.post('/order/:id/cancel', verifyToken, requireStaff, orderController.cancelOrderByStaff);
 
 // Provider callbacks use provider signature/token validation inside the webhook controllers.
 router.post('/sumopod/webhook', orderController.handleSumopodWebhook);

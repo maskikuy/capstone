@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../utils/api';
-import { ChefHat, CheckCircle2, Banknote } from 'lucide-react';
+import { ChefHat, CheckCircle2, Banknote, XCircle } from 'lucide-react';
 import { notifySuccess, notifyError } from '../../utils/notify';
 
 const KitchenDashboard = () => {
   const [orders, setOrders] = useState([]);
+  const [cancellingOrderId, setCancellingOrderId] = useState(null);
+  const [cancelOrderToConfirm, setCancelOrderToConfirm] = useState(null);
 
   useEffect(() => {
     fetchOrders();
@@ -50,6 +52,28 @@ const KitchenDashboard = () => {
     } catch (err) {
       console.error('Error konfirmasi kasir:', err);
       notifyError("Gagal konfirmasi pembayaran kasir.");
+    }
+  };
+
+  const handleCancelOrder = (order) => {
+    setCancelOrderToConfirm(order);
+  };
+
+  const confirmCancelOrder = async () => {
+    if (!cancelOrderToConfirm || cancellingOrderId) return;
+
+    const id = cancelOrderToConfirm.id;
+    setCancellingOrderId(id);
+    try {
+      const response = await api.post(`/order/${id}/cancel`);
+      notifySuccess(response.data?.message || `Pesanan #${id} berhasil dibatalkan.`);
+      setCancelOrderToConfirm(null);
+      await fetchOrders();
+    } catch (err) {
+      console.error('Error membatalkan pesanan:', err);
+      notifyError(err.response?.data?.error || 'Gagal membatalkan pesanan.');
+    } finally {
+      setCancellingOrderId(null);
     }
   };
 
@@ -273,30 +297,75 @@ const KitchenDashboard = () => {
                           <span>Mulai Masak</span>
                         </button>
                       ) : (
-                        <button
-                          onClick={() => handleConfirmPayment(order.id)}
-                          style={{
-                            backgroundColor: '#0284c7',
-                            color: '#ffffff',
-                            border: 'none',
-                            borderRadius: '8px',
-                            padding: '10px',
-                            width: '100%',
-                            fontWeight: '700',
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '6px',
-                            transition: 'background-color 0.15s ease'
-                          }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#0369a1'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#0284c7'; }}
-                        >
-                          <Banknote size={16} />
-                          <span>Terima Tunai & Siap Masak</span>
-                        </button>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px', alignItems: 'stretch' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmPayment(order.id)}
+                            style={{
+                              backgroundColor: '#0786c4',
+                              color: '#ffffff',
+                              border: '1px solid #1596d2',
+                              borderRadius: '10px',
+                              padding: '9px 10px',
+                              width: '100%',
+                              minWidth: 0,
+                              minHeight: '54px',
+                              fontWeight: '700',
+                              fontSize: '11.5px',
+                              lineHeight: 1.25,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '8px',
+                              textAlign: 'left',
+                              transition: 'background-color 0.15s ease, border-color 0.15s ease'
+                            }}
+                            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#0674ad'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#0786c4'; }}
+                          >
+                            <Banknote size={17} style={{ flex: '0 0 auto' }} />
+                            <span style={{ minWidth: 0, display: 'block' }}>
+                              <span style={{ display: 'block' }}>Terima Tunai &amp;</span>
+                              <span style={{ display: 'block' }}>Siap Masak</span>
+                            </span>
+                          </button>
+                          {String(order.payment_method).toLowerCase() === 'cash' && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelOrder(order)}
+                              disabled={cancellingOrderId === order.id}
+                              style={{
+                                backgroundColor: 'rgba(220, 38, 38, 0.12)',
+                                color: '#fca5a5',
+                                border: '1px solid rgba(239, 68, 68, 0.48)',
+                                borderRadius: '10px',
+                                padding: '9px 10px',
+                                width: '100%',
+                                minWidth: 0,
+                                minHeight: '54px',
+                                fontWeight: '700',
+                                fontSize: '11.5px',
+                                lineHeight: 1.25,
+                                cursor: cancellingOrderId === order.id ? 'not-allowed' : 'pointer',
+                                opacity: cancellingOrderId === order.id ? 0.65 : 1,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '8px',
+                                textAlign: 'left',
+                                transition: 'background-color 0.15s ease, border-color 0.15s ease'
+                              }}
+                              onMouseEnter={(e) => { if (cancellingOrderId !== order.id) e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.22)'; }}
+                              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.12)'; }}
+                            >
+                              <XCircle size={17} style={{ flex: '0 0 auto' }} />
+                              <span style={{ minWidth: 0, display: 'block' }}>
+                                {cancellingOrderId === order.id ? 'Membatalkan...' : <><span style={{ display: 'block' }}>Batalkan</span><span style={{ display: 'block' }}>Pesanan</span></>}
+                              </span>
+                            </button>
+                          )}
+                        </div>
                       )}
                     </>
                   )}
@@ -333,6 +402,145 @@ const KitchenDashboard = () => {
           );
         })}
       </div>
+
+      {cancelOrderToConfirm && (
+        <div
+          role="presentation"
+          onClick={() => { if (!cancellingOrderId) setCancelOrderToConfirm(null); }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 20000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            backgroundColor: 'rgba(0, 0, 0, 0.78)',
+            backdropFilter: 'blur(3px)'
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-order-title"
+            aria-describedby="cancel-order-description"
+            onClick={event => event.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '400px',
+              minHeight: 'min(500px, calc(100vh - 32px))',
+              boxSizing: 'border-box',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '48px 36px 32px',
+              backgroundColor: '#171923',
+              border: '1px solid #252838',
+              borderRadius: '6px',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.55)',
+              textAlign: 'center'
+            }}
+          >
+            <div
+              aria-hidden="true"
+              style={{
+                width: '110px',
+                height: '110px',
+                flex: '0 0 110px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: '42px',
+                border: '5px solid #ffb77f',
+                borderRadius: '50%',
+                color: '#ffb77f',
+                fontSize: '76px',
+                fontWeight: 300,
+                lineHeight: 1
+              }}
+            >
+              !
+            </div>
+            <h2
+              id="cancel-order-title"
+              style={{
+                color: '#f8fafc',
+                fontSize: '36px',
+                fontWeight: 500,
+                lineHeight: 1.2,
+                margin: '0 0 24px'
+              }}
+            >
+              Batalkan Pesanan?
+            </h2>
+            <p
+              id="cancel-order-description"
+              style={{
+                maxWidth: '320px',
+                color: '#f1f5f9',
+                fontSize: '21px',
+                fontWeight: 400,
+                lineHeight: 1.42,
+                margin: '0 0 36px'
+              }}
+            >
+              Apakah Anda yakin ingin membatalkan pesanan ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px'
+              }}
+            >
+              <button
+                type="button"
+                disabled={Boolean(cancellingOrderId)}
+                onClick={() => setCancelOrderToConfirm(null)}
+                style={{
+                  minWidth: '94px',
+                  minHeight: '55px',
+                  padding: '12px 22px',
+                  border: 'none',
+                  borderRadius: '5px',
+                  backgroundColor: '#252838',
+                  color: '#f8fafc',
+                  fontSize: '17px',
+                  fontWeight: 700,
+                  cursor: cancellingOrderId ? 'not-allowed' : 'pointer',
+                  opacity: cancellingOrderId ? 0.6 : 1
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(cancellingOrderId)}
+                onClick={confirmCancelOrder}
+                style={{
+                  minWidth: '156px',
+                  minHeight: '55px',
+                  padding: '12px 20px',
+                  border: 'none',
+                  borderRadius: '5px',
+                  backgroundColor: '#d8a744',
+                  color: '#171923',
+                  fontSize: '17px',
+                  fontWeight: 800,
+                  cursor: cancellingOrderId ? 'not-allowed' : 'pointer',
+                  opacity: cancellingOrderId ? 0.7 : 1
+                }}
+              >
+                {cancellingOrderId ? 'Memproses...' : 'Ya, Lakukan!'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

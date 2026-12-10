@@ -131,7 +131,7 @@ const OrderStatus = () => {
         const blob = await new Promise((resolve, reject) => {
           canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Gagal membuat gambar nota')), 'image/png');
         });
-        const file = new File([blob], `Nota-Billion-Coffee-${orderId}.png`, { type: 'image/png' });
+        const file = new File([blob], `Nota-Billion-Cafe-${orderId}.png`, { type: 'image/png' });
 
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: `Nota Pesanan ${orderId}` });
@@ -139,7 +139,7 @@ const OrderStatus = () => {
           const imageUrl = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = imageUrl;
-          link.download = `Nota-Billion-Coffee-${orderId}.png`;
+          link.download = `Nota-Billion-Cafe-${orderId}.png`;
           document.body.appendChild(link);
           link.click();
           link.remove();
@@ -206,7 +206,9 @@ const OrderStatus = () => {
           return {
             icon: <Hourglass size={44} strokeWidth={1.5} />,
             title: 'Menunggu Pembayaran',
-            desc: 'Pesanan belum diteruskan ke kasir dan dapur karena pembayaran belum berhasil.',
+            desc: fullOrder?.payment_method === 'cash'
+              ? 'Pesananmu sudah masuk ke kasir. Silakan lakukan pembayaran langsung kepada kasir.'
+              : 'Pesanan belum diteruskan ke dapur karena pembayaran belum berhasil.',
             accentColor: '#e3bd69'
           };
         }
@@ -233,8 +235,8 @@ const OrderStatus = () => {
       case 'cancelled':
         return {
           icon: <X size={46} strokeWidth={1.8} />,
-          title: 'Pesanan Dibatalkan',
-          desc: 'Maaf, pesanan ini telah dibatalkan.',
+          title: 'Pesanan Ditolak',
+          desc: 'Pesanan kamu dibatalkan oleh kasir. Silakan temui kasir jika membutuhkan informasi lebih lanjut.',
           accentColor: '#ef4444'
         };
       default:
@@ -297,6 +299,49 @@ const OrderStatus = () => {
           )}
         </div>
 
+        {status === 'pending' &&
+          String(fullOrder?.payment_method || '').toLowerCase() === 'cash' &&
+          String(fullOrder?.payment_status || '').toLowerCase() !== 'paid' && (
+            <div
+              style={{
+                margin: '12px auto 0',
+                maxWidth: '520px',
+                padding: '10px 14px',
+                borderRadius: '10px',
+                background: 'rgba(216, 167, 68, 0.08)',
+                border: '1px solid rgba(216, 167, 68, 0.22)',
+                color: '#cbd5e1',
+                textAlign: 'center',
+                fontSize: '12.5px',
+                lineHeight: 1.5
+              }}
+            >
+              Mau membatalkan pesanan? <strong style={{ color: '#e3bd69' }}>Temui kasir.</strong>
+            </div>
+          )}
+
+        {status === 'cancelled' && (
+          <div
+            role="alert"
+            style={{
+              margin: '14px auto 0',
+              maxWidth: '520px',
+              padding: '13px 16px',
+              borderRadius: '12px',
+              background: 'rgba(239, 68, 68, 0.09)',
+              border: '1px solid rgba(239, 68, 68, 0.35)',
+              color: '#fca5a5',
+              textAlign: 'center',
+              fontSize: '13px',
+              lineHeight: 1.55
+            }}
+          >
+            <strong style={{ display: 'block', color: '#f87171', marginBottom: '3px' }}>
+              Pesanan kamu ditolak oleh admin.
+            </strong>
+            Pesanan dibatalkan oleh kasir. Silakan temui kasir jika ingin memesan kembali.
+          </div>
+        )}
 
         <div className="status-actions-group">
           {status === 'cancelled' && (
