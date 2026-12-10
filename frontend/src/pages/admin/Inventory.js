@@ -636,7 +636,7 @@ const Inventory = () => {
                             })}
                           >
                             {itemType === 'grosir'
-                              ? `Rp ${parseFloat(it.grosir_price_per_unit || 0).toLocaleString('id-ID')} (min ${it.grosir_min_qty || 5} ${it.stock_unit})`
+                              ? `Rp ${parseFloat(it.grosir_price_per_unit || 0).toLocaleString('id-ID')} (min ${it.grosir_min_qty || 3} ${it.stock_unit})`
                               : <span style={{ color: '#64748b' }}>-</span>
                             }
                           </td>

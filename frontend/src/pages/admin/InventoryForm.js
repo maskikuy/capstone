@@ -121,7 +121,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
   const validateForm = () => {
     const nextErrors = {};
     const unit = form.stock_unit === 'gram' ? 'gram' : 'pcs';
-    const minimumWholesaleQuantity = 5;
+    const minimumWholesaleQuantity = 3;
 
     if (!form.name || !form.name.trim()) nextErrors.name = 'Nama item inventori wajib diisi';
     if (Number(form.stock_available || 0) < 0) nextErrors.stock_available = 'Jumlah stok tidak boleh bernilai negatif';
@@ -428,7 +428,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                       {renderError('grosir_price_per_unit')}
                     </div>
                   </div>
-                  <div style={{ color: '#60a5fa', fontSize: '12px', marginTop: '10px' }}>Grosir aktif mulai {form.grosir_min_qty || 5} {unitLabel}.</div>
+                  <div style={{ color: '#60a5fa', fontSize: '12px', marginTop: '10px' }}>Grosir aktif mulai {form.grosir_min_qty || 3} {unitLabel}.</div>
                 </section>
               )}
 

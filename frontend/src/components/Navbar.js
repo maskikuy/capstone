@@ -51,28 +51,27 @@ const Navbar = () => {
         
         <Link
           className="navbar-brand d-flex align-items-center text-decoration-none me-4"
-          style={{ lineHeight: '1.1', gap: '10px', minWidth: 0 }}
-          to="#"
+          style={{ lineHeight: '1', minWidth: 0, marginRight: '28px' }}
+          to="/"
+          aria-label="Billion Coffee"
         >
           <img
             src="/images/bilion-cafe-logo.png"
-            alt="Logo Billion Cafe"
+            alt="Billion Coffee"
             style={{
-              width: '46px',
-              height: '46px',
+              display: 'block',
+              width: '150px',
+              height: '58px',
+              maxWidth: '100%',
               objectFit: 'contain',
               flexShrink: 0,
-              mixBlendMode: 'screen'
+              background: 'transparent',
+              border: 0,
+              borderRadius: 0,
+              boxShadow: 'none',
+              mixBlendMode: 'normal'
             }}
           />
-          <span className="d-flex flex-column" style={{ minWidth: 0 }}>
-            <strong style={{ color: '#e5a83b', fontSize: '1.2rem', fontWeight: '800', letterSpacing: '0.5px' }}>
-              Billion
-            </strong>
-            <small style={{ color: '#e5a83b', fontSize: '0.72rem', fontWeight: '500', letterSpacing: '0.5px' }}>
-              Cafe System
-            </small>
-          </span>
         </Link>
 
         <div className="collapse navbar-collapse show">

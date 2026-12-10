@@ -1756,8 +1756,11 @@ const KasirPOS = () => {
               style={{ backgroundColor: '#ffffff', color: '#1e293b', borderRadius: '16px', fontFamily: 'monospace' }}>
 
               <div className="text-center pb-2 mb-2" style={{ borderBottom: '2px dashed #94a3b8' }}>
-                <h5 className="fw-bold mb-0" style={{ letterSpacing: '1px' }}>BILLION CAFE</h5>
-                <small style={{ color: '#64748b' }}>Struk Pembayaran Kasir</small>
+                <img
+                  src="/images/bilion-cafe-logo-black.png"
+                  alt="Billion Coffee"
+                  style={{ display: 'block', width: 'min(220px, 82%)', maxHeight: '84px', height: 'auto', objectFit: 'contain', margin: '0 auto 8px' }}
+                />
                 <div style={{ fontSize: '0.75rem', marginTop: '4px', color: '#64748b' }}>
                   {new Date(completedOrder.date).toLocaleString('id-ID')}
                 </div>
@@ -1820,7 +1823,7 @@ const KasirPOS = () => {
               </div>
 
               <div className="text-center text-muted small mb-3" style={{ fontSize: '0.72rem' }}>
-                Terima kasih atas kunjungan Anda!<br />Billion Cafe
+                Terima kasih atas kunjungan Anda!
               </div>
 
 

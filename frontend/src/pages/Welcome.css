@@ -111,47 +111,18 @@
   text-decoration: none;
 }
 
-.welcome-brand-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(216,167,68,.1);
-  border: 1px solid rgba(216,167,68,.35);
-  border-radius: 12px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.welcome-brand-icon img {
+.welcome-brand-logo {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 166px;
+  height: 64px;
+  max-width: 100%;
   object-fit: contain;
-  padding: 0;
-  mix-blend-mode: screen;
-}
-
-.welcome-brand-name {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-.welcome-brand-name strong {
-  color: var(--welcome-gold-light);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-}
-
-.welcome-brand-name small {
-  margin-top: 4px;
-  color: #aaa7a0;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 2px;
+  flex: 0 1 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  mix-blend-mode: normal;
 }
 
 .welcome-nav-links {
@@ -2271,3 +2242,5 @@ html {
     min-width: 220px;
   }
 }
+
+@media (max-width: 600px) { .welcome-brand-logo { width: 132px; height: 52px; } }

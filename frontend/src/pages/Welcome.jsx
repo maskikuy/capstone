@@ -185,14 +185,7 @@ const Welcome = () => {
         <div className="welcome-container welcome-nav-inner">
 
           <a href="#home" className="welcome-brand" onClick={handleBackToTop}>
-            <span className="welcome-brand-icon">
-              <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
-            </span>
-
-            <span className="welcome-brand-name">
-              <strong>BILLION</strong>
-              <small>CAFE SYSTEM</small>
-            </span>
+                        <img className="welcome-brand-logo" src="/images/bilion-cafe-logo.png" alt="Billion Coffee" />
           </a>
 
           <nav className={`welcome-nav-links ${menuOpen ? 'is-open' : ''}`}>
@@ -869,14 +862,7 @@ const Welcome = () => {
 
           <div className="welcome-footer-main">
             <a href="#home" className="welcome-brand" onClick={handleBackToTop}>
-              <span className="welcome-brand-icon">
-                <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
-              </span>
-
-              <span className="welcome-brand-name">
-                <strong>BILLION</strong>
-                <small>CAFE SYSTEM</small>
-              </span>
+                          <img className="welcome-brand-logo" src="/images/bilion-cafe-logo.png" alt="Billion Coffee" />
             </a>
 
             <p>

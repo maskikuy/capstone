@@ -261,8 +261,8 @@ const ProductForm = () => {
     const selectedCategory = categories.find(c => c.id === parseInt(categoryId));
     const isBahanBaku = selectedCategory && selectedCategory.name.toLowerCase() === 'bahan baku';
     if (isBahanBaku && priceType === 'grosir') {
-      if (!grosirMinQty || Number(grosirMinQty) < 2) {
-        newErrors.grosirMinQty = 'Minimal pembelian grosir minimal 2 pcs';
+      if (!grosirMinQty || Number(grosirMinQty) < 3) {
+        newErrors.grosirMinQty = 'Minimal pembelian grosir minimal 3 pcs';
       }
       if (!grosirPricePerUnit || Number(grosirPricePerUnit) <= 0) {
         newErrors.grosirPricePerUnit = 'Harga grosir per unit harus lebih besar dari Rp 0';
@@ -379,7 +379,6 @@ const ProductForm = () => {
         targetProductId = res.data.id;
       }
 
-      // Simpan resep dasar sebelum penyesuaian varian agar aturan Less Sugar/Extra Gula divalidasi terhadap takaran dasar terbaru.
       await api.put(`/product-recipe/${targetProductId}`, { recipes: validRecipes });
 
       for (const varId of deletedVariantIds) {
@@ -627,7 +626,7 @@ const ProductForm = () => {
                                   type="text"
                                   inputMode="numeric"
                                   pattern="[0-9]*"
-                                  placeholder="5"
+                                  placeholder="3"
                                   style={{ ...inputStyle, ...(errors.grosirMinQty ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
                                   value={grosirMinQty}
                                   maxLength={18}

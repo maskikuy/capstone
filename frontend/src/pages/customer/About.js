@@ -65,7 +65,7 @@ const About = () => {
         <img
           src="/images/bilion-cafe-logo.png"
           alt="Logo Billion Cafe"
-          style={{ width: '42px', height: '42px', objectFit: 'contain', flexShrink: 0, mixBlendMode: 'screen' }}
+          style={{ width: '140px', height: '54px', objectFit: 'contain', flexShrink: 0, background: 'transparent', border: 0, borderRadius: 0, boxShadow: 'none', mixBlendMode: 'normal' }}
         />
 
         <h5 className="mb-0 fw-bold" style={{

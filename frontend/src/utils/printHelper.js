@@ -1,143 +1,157 @@
+const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
+const toNumber = (value) => {
+  const number = Number.parseFloat(value);
+  return Number.isFinite(number) ? number : 0;
+};
+
+const formatRp = (value) => Math.round(toNumber(value)).toLocaleString('id-ID');
+
+const formatDate = (value) => {
+  const date = value ? new Date(value) : new Date();
+  return Number.isNaN(date.getTime())
+    ? new Date().toLocaleString('id-ID')
+    : date.toLocaleString('id-ID');
+};
+
+/**
+ * Template cetak mengikuti struktur visual CustomerReceipt.
+ * customer: tampilkan harga, total, dan metode pembayaran.
+ * kitchen: kerangka visual sama, tetapi tanpa harga/total pembayaran.
+ */
 export const printReceipt = (order, type = 'customer') => {
-  if (!order) return;
+  if (!order) return false;
 
   const isKitchen = type === 'kitchen';
+  const logoUrl = `${window.location.origin}/images/bilion-cafe-logo-black.png`;
+  const items = Array.isArray(order.items) ? order.items : [];
+  const orderId = escapeHtml(order.id ?? order.order_id ?? '-');
+  const customerName = escapeHtml(order.customer_name || 'Guest');
+  const tableNumber = escapeHtml(order.table_number || '-');
+  const location = escapeHtml(order.location || '-');
+  const paymentMethod = escapeHtml(order.payment_method || '-').toUpperCase();
+  const dateDisplay = escapeHtml(formatDate(order.created_at));
 
-  // Helper untuk format angka
-  const formatRp = (num) => parseInt(num || 0).toLocaleString('id-ID');
+  const rowStyle = 'display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word;';
+  const valueStyle = 'min-width:0;max-width:68%;text-align:right;overflow-wrap:anywhere;word-break:break-word;';
 
-  const htmlContent = `
-    <html>
-      <head>
-        <title>Cetak Nota - ${order.id} - ${isKitchen ? 'Dapur' : 'Pelanggan'}</title>
-        <style>
-          body { font-family: 'Courier New', monospace; font-size: 12px; margin: 0; padding: 10px; color: #000; }
-          .header { text-align: center; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 5px; }
-          .title { font-size: 16px; font-weight: bold; text-transform: uppercase; }
-          .meta { font-size: 12px; margin-bottom: 10px; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-          th { text-align: left; border-bottom: 1px solid #000; }
-          td { vertical-align: top; padding: 2px 0; }
-          .qty { width: 10%; font-weight: bold; }
-          .name { width: ${isKitchen ? '90%' : '60%'}; }
-          .price { width: 30%; text-align: right; display: ${isKitchen ? 'none' : 'table-cell'}; }
-          .total { border-top: 1px dashed #000; padding-top: 5px; text-align: right; display: ${isKitchen ? 'none' : 'block'}; }
-          .footer { margin-top: 20px; text-align: center; font-size: 10px; }
-          
-          .kitchen-text { font-size: 14px; font-weight: bold; }
-          .note { color: red; font-size: 11px; }
-          .variant { color: #555; font-size: 11px; font-style: italic; }
-        </style>
-      </head>
-      <body>
-        
-        <div class="header">
-          <div class="title">Billion Cafe</div>
-          <small>${isKitchen ? '--- TIKET DAPUR ---' : '--- NOTA PESANAN ---'}</small>
+  const itemRows = items.length ? items.map(item => {
+    const variants = Array.isArray(item.variants)
+      ? item.variants
+      : (typeof item.variants === 'string' && item.variants.trim()
+        ? [{ variant_name: item.variants, variant_price: 0 }]
+        : []);
+    const basePrice = toNumber(item.price_at_order ?? item.price);
+    const variantTotal = variants.reduce((sum, variant) => sum + toNumber(variant.variant_price), 0);
+    const quantity = Math.max(0, toNumber(item.quantity));
+    const unitPrice = basePrice + variantTotal;
+    const lineTotal = unitPrice * quantity;
+    const productName = escapeHtml(item.product_name || item.name || 'Produk');
+    const variantNames = variants
+      .map(variant => escapeHtml(variant.variant_name || variant.name || ''))
+      .filter(Boolean).join(', ');
+    const notes = escapeHtml(item.notes || '');
+
+    return `
+      <div class="item-row">
+        <div class="item-heading" style="${rowStyle}">
+          <span class="item-name">${productName}</span>
+          ${!isKitchen ? `<span class="item-price">Rp ${formatRp(lineTotal)}</span>` : ''}
         </div>
+        ${!isKitchen ? `<div class="item-subline" style="${rowStyle}"><span>${quantity} x Rp ${formatRp(unitPrice)}</span></div>` : ''}
+        ${variantNames ? `<div class="variant">+ ${variantNames}</div>` : ''}
+        ${notes ? `<div class="note">Catatan: ${notes}</div>` : ''}
+      </div>`;
+  }).join('') : '<div class="empty-items">- Tidak ada item -</div>';
 
-        <div class="meta">
-          <div>No: #${order.id}</div>
-          <div>Tgl: ${new Date(order.created_at).toLocaleString('id-ID')}</div>
-          <div style="font-weight: bold; font-size: 14px;">Meja: ${order.table_number}</div>
-          <div>Nama: ${order.customer_name || '-'}</div>
-        </div>
+  const financialSection = isKitchen ? '' : `
+    <div class="financial-section">
+      <div class="total-row" style="${rowStyle}">
+        <span>TOTAL</span><strong>Rp ${formatRp(order.total_amount)}</strong>
+      </div>
+      <div class="payment-method">Metode: ${paymentMethod}</div>
+    </div>`;
 
-        <table>
-          <thead>
-            <tr>
-              <th class="qty">Q</th>
-              <th class="name">Item</th>
-              ${!isKitchen ? '<th class="price" style="text-align:right">Rp</th>' : ''}
-            </tr>
-          </thead>
-          <tbody>
-            ${order.items.map(item => {
-                
-                // --- PERBAIKAN LOGIKA HARGA DI SINI ---
-                
-                // 1. Ambil harga dasar (pastikan angka)
-                const basePrice = parseFloat(item.price_at_order || item.price || 0);
-                
-                // 2. Hitung total harga varian (jika ada)
-                // Kita looping array variants dan jumlahkan variant_price-nya
-                const variantsTotal = (item.variants && Array.isArray(item.variants))
-                ? item.variants.reduce((sum, v) => sum + parseFloat(v.variant_price || 0), 0)
-                : 0;
+  const footer = isKitchen
+    ? '<div class="footer"><strong>SEGERA DIPROSES!</strong></div>'
+    : `<div class="footer">
+        <p>Terima Kasih sudah mampir!</p>
+        <p>Password Wifi: <strong>miegoreng123</strong></p>
+        <p class="footer-italic">Simpan gambar ini sebagai bukti transaksi.</p>
+      </div>`;
 
-                // 3. Rumus: (Harga Dasar + Total Varian) * Jumlah Porsi
-                const singleItemPrice = basePrice + variantsTotal;
-                const subtotal = singleItemPrice * item.quantity;
-                
-                // ---------------------------------------
+  const htmlContent = `<!doctype html>
+  <html lang="id"><head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${isKitchen ? 'Tiket Dapur' : 'Nota Pesanan'} #${orderId} - Billion Cafe</title>
+    <style>
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0;background:#f1f2f5;color:#000;min-width:0}
+      body{font-family:"Courier New",Courier,monospace;padding:18px 12px;}
+      .receipt{display:block;width:100%;max-width:350px;margin:0 auto;padding:24px;border:1px solid #ddd;border-radius:4px;background:#fff;color:#000;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+      .receipt-header{text-align:center;margin-bottom:12px;padding-bottom:9px;border-bottom:2px dashed #000}
+      .receipt-logo{display:block;width:min(58mm,82%);max-width:100%;max-height:22mm;height:auto;object-fit:contain;margin:0 auto 3mm}
+      .receipt-type{margin-top:5px;font-size:10px;font-weight:700;letter-spacing:.7px}
+      .date{margin-top:7px;font-size:12px}
+      .meta{display:grid;gap:4px;margin-bottom:12px;font-size:12px;min-width:0}
+      .meta-row{${rowStyle}} .meta-value{${valueStyle}}
+      .items{min-width:0;margin-bottom:16px;padding-bottom:9px;border-bottom:2px dashed #000}
+      .item-row{margin-bottom:10px;font-size:12px;min-width:0;max-width:100%}.item-row:last-child{margin-bottom:0}
+      .item-name{min-width:0;flex:1 1 auto;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+      .item-price{min-width:0;max-width:45%;flex:0 1 auto;text-align:right;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+      .item-subline{margin-top:2px;color:#666;font-size:11px}
+      .variant{padding-left:10px;color:#555;font-size:11px;overflow-wrap:anywhere;word-break:break-word}
+      .note{padding-left:10px;color:#b91c1c;font-size:11px;overflow-wrap:anywhere;word-break:break-word}
+      .empty-items{padding:8px 0;color:#666;text-align:center;font-size:11px}
+      .financial-section{min-width:0;margin:2px 0 24px}.total-row{font-size:18px;font-weight:800}
+      .total-row strong{max-width:68%;text-align:right;font-size:16px;overflow-wrap:anywhere;word-break:break-word}
+      .payment-method{margin-top:8px;color:#666;text-align:center;font-size:11px;overflow-wrap:anywhere}
+      .footer{color:#555;text-align:center;font-size:11px;overflow-wrap:anywhere}.footer p{margin:0 0 4px}
+      .footer-italic{margin-top:8px!important;font-style:italic}.footer-muted{display:inline-block;margin-top:6px;color:#666;font-size:10px}
+      .powered{margin-top:8px;color:#777;font-size:10px}
+      /* Preview layar dibuat seperti nota mobile; ukuran media cetak dipisahkan di bawah. */
+      @page{size:80mm auto;margin:0}
+      @media print{
+        html,body{width:80mm!important;min-width:80mm!important;max-width:80mm!important;margin:0!important;padding:0!important;background:#fff!important}
+        body{display:block!important;font-size:12px!important}
+        .receipt{display:block!important;width:74mm!important;min-width:0!important;max-width:74mm!important;margin:0 auto!important;padding:3mm!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+        .receipt-header,.item-row{break-inside:avoid;page-break-inside:avoid}
+        .item-heading,.meta-row,.total-row{min-width:0;max-width:100%;}
+        .item-name,.variant,.note,.meta-value,.total-row strong{overflow-wrap:anywhere!important;word-break:break-word!important;white-space:normal!important}
+      }
+    </style>
+  </head><body>
+    <main class="receipt">
+      <header class="receipt-header">
+        <img class="receipt-logo" src="${logoUrl}" alt="Billion Coffee" />
+        ${isKitchen ? '<div class="receipt-type">TIKET DAPUR</div>' : ''}
+        <div class="date">${dateDisplay}</div>
+      </header>
+      <section class="meta">
+        <div class="meta-row"><span>Order ID:</span><strong class="meta-value">#${orderId}</strong></div>
+        <div class="meta-row"><span>Pelanggan:</span><span class="meta-value">${customerName}</span></div>
+        <div class="meta-row"><span>Meja:</span><strong class="meta-value">${tableNumber}</strong></div>
+        <div class="meta-row"><span>Tipe:</span><span class="meta-value">${location}</span></div>
+      </section>
+      <section class="items">${itemRows}</section>
+      ${financialSection}${footer}
+    </main>
+    <script>
+      window.addEventListener('load',()=>setTimeout(()=>{window.focus();window.print();},250));
+      window.addEventListener('afterprint',()=>window.close());
+    </script>
+  </body></html>`;
 
-                return `
-                <tr>
-                    <td class="qty ${isKitchen ? 'kitchen-text' : ''}">${item.quantity}x</td>
-                    <td class="name">
-                    <div class="${isKitchen ? 'kitchen-text' : ''}">${item.product_name}</div>
-                    
-                    ${item.variants ? `
-                        <div class="variant">
-                        + ${Array.isArray(item.variants) 
-                            ? item.variants.map(v => `${v.variant_name} (${formatRp(v.variant_price)})`).join(', ') 
-                            : typeof item.variants === 'string' ? item.variants : ''
-                            }
-                        </div>` : ''
-                    }
-
-                    ${item.notes ? `<div class="note">Note: ${item.notes}</div>` : ''}
-                    </td>
-                    
-                    ${!isKitchen ? `
-                    <td class="price">
-                        ${formatRp(subtotal)}
-                    </td>` : ''
-                    }
-                </tr>
-                `;
-            }).join('')}
-          </tbody>
-        </table>
-
-        ${!isKitchen ? `
-          <div class="total">
-            ${parseFloat(order.discount_amount || 0) > 0 ? `
-              <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px;">
-                <span>Subtotal:</span>
-                <span>Rp ${formatRp(order.subtotal || order.total_amount)}</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; color: #16a34a;">
-                <span>Diskon (${order.discount_name || 'Promo'}):</span>
-                <span>- Rp ${formatRp(order.discount_amount)}</span>
-              </div>
-            ` : ''}
-            <div style="font-weight: bold; font-size: 14px; border-top: ${parseFloat(order.discount_amount || 0) > 0 ? '1px dashed #64748b' : 'none'}; padding-top: 2px;">
-              Total: Rp ${formatRp(order.total_amount)}
-            </div>
-            <div>Status: ${order.payment_status}</div>
-          </div>
-        ` : ''}
-
-        <div class="footer">
-          ${isKitchen 
-            ? '<strong>SEGERA DIPROSES!</strong>' 
-            : '<div>Terima Kasih!</div><div>Password Wifi: miegoreng123</div>'
-          }
-        </div>
-
-      </body>
-    </html>
-  `;
-
-  const printWindow = window.open('', '', 'width=400,height=600');
-  if (printWindow) {
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-      printWindow.close();
-    }, 500);
-  }
+  const printWindow = window.open('', '_blank', 'width=420,height=720');
+  if (!printWindow) return false;
+  printWindow.document.open();
+  printWindow.document.write(htmlContent);
+  printWindow.document.close();
+  return true;
 };

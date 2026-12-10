@@ -50,7 +50,11 @@ export const CustomerReceipt = ({ order, receiptRef }) => {
       }}
     >
       <div className="text-center mb-3 pb-2" style={{ borderBottom: '2px dashed #000' }}>
-        <h4 className="fw-bold mb-0">Billion Cafe</h4>
+        <img
+          src="/images/bilion-cafe-logo-black.png"
+          alt="Billion Coffee"
+          style={{ display: 'block', width: 'min(220px, 82%)', maxHeight: '84px', height: 'auto', objectFit: 'contain', margin: '0 auto 8px' }}
+        />
         <div className="mt-2" style={{ fontSize: '12px' }}>{dateDisplay}</div>
       </div>
 
@@ -131,7 +135,6 @@ export const CustomerReceipt = ({ order, receiptRef }) => {
         <p className="mb-1">Terima Kasih sudah mampir!</p>
         <p className="mb-0">Password Wifi: <strong>miegoreng123</strong></p>
         <p className="mt-2 mb-0 fst-italic">Simpan gambar ini sebagai bukti transaksi.</p>
-        <div className="mt-2 text-muted" style={{ fontSize: '10px' }}>Powered by Billion Cafe App</div>
       </div>
     </div>
   );

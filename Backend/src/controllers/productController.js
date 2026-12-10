@@ -44,6 +44,13 @@ export const getProductById = async (req, res) => {
 
 export const createProduct = async (req, res) => {
     const productData = req.body;
+    if (productData.price_type === 'grosir') {
+        const minimumQuantity = Number(productData.grosir_min_qty);
+        if (!Number.isFinite(minimumQuantity) || minimumQuantity < 3) {
+            return res.status(400).json({ error: 'Minimal pembelian grosir adalah 3 pcs.' });
+        }
+        productData.grosir_min_qty = Math.trunc(minimumQuantity);
+    }
     const conn = await db.getConnection();
     try {
         await conn.beginTransaction();
@@ -63,6 +70,13 @@ export const createProduct = async (req, res) => {
 export const updateProduct = async (req, res) => {
     const productId = req.params.id;
     const productData = req.body;
+    if (productData.price_type === 'grosir') {
+        const minimumQuantity = Number(productData.grosir_min_qty);
+        if (!Number.isFinite(minimumQuantity) || minimumQuantity < 3) {
+            return res.status(400).json({ error: 'Minimal pembelian grosir adalah 3 pcs.' });
+        }
+        productData.grosir_min_qty = Math.trunc(minimumQuantity);
+    }
     const conn = await db.getConnection();
     try {
         await conn.beginTransaction();

@@ -56,14 +56,8 @@ const Login = () => {
 
         <div className="text-center">
           <div className="login-brand-icon">
-            <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
+            <img src="/images/bilion-cafe-logo.png" alt="Billion Coffee" />
           </div>
-
-          <p className="login-eyebrow">WELCOME TO</p>
-
-          <h3 className="login-brand-title">
-            Billion Cafe
-          </h3>
 
           <div className="login-title-divider">
             <span />
@@ -175,26 +169,33 @@ const Login = () => {
         }
 
         .login-brand-icon {
-          width: 78px;
-          height: 78px;
-          margin: 0 auto 14px;
+          width: min(100%, 280px);
+          height: auto;
+          min-height: 0;
+          margin: 0 auto 16px;
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1.5px solid rgba(216, 167, 68, 0.5);
-          border-radius: 18px;
-          background: radial-gradient(circle, rgba(216, 167, 68, 0.18), rgba(216, 167, 68, 0.04));
-          box-shadow: inset 0 0 14px rgba(216, 167, 68, 0.12), 0 0 18px rgba(216, 167, 68, 0.1);
-          overflow: hidden;
+          border: none;
+          border-radius: 0;
+          background: transparent;
+          box-shadow: none;
+          overflow: visible;
         }
 
         .login-brand-icon img {
           display: block;
           width: 100%;
-          height: 100%;
+          height: auto;
+          max-width: 100%;
+          max-height: none;
           object-fit: contain;
           padding: 0;
-          mix-blend-mode: screen;
+          border: none;
+          border-radius: 0;
+          background: transparent;
+          box-shadow: none;
+          mix-blend-mode: normal;
         }
 
         .login-eyebrow {

@@ -20,24 +20,30 @@ const diningStylesCSS = `
   }
 
   .dining-modal-brand-icon {
-    width: 68px;
-    height: 68px;
-    margin: 0 auto 12px;
+    width: min(260px, 82%);
+    height: auto;
+    margin: 0 auto 18px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(216,167,68,0.42);
-    border-radius: 16px;
-    background: #090a0e;
-    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
   }
 
   .dining-modal-brand-icon img {
     display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
+    max-height: 96px;
     object-fit: contain;
-    mix-blend-mode: screen;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    mix-blend-mode: normal;
   }
 
   .dining-eyebrow {
@@ -711,12 +717,6 @@ const Menu = () => {
               <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
             </div>
 
-            <p className="dining-eyebrow">WELCOME TO</p>
-
-            <h1 className="dining-modal-title">
-              Billion Cafe
-            </h1>
-
             <div className="dining-title-divider">
               <span />
               <span className="dining-divider-dot" />
@@ -825,10 +825,10 @@ const Menu = () => {
             <img
               src="/images/bilion-cafe-logo.png"
               alt="Logo Billion Cafe"
-              style={{ width: '46px', height: '46px', objectFit: 'contain', flexShrink: 0, mixBlendMode: 'screen' }}
+              style={{ width: '132px', height: '52px', objectFit: 'contain', flexShrink: 0, background: 'transparent', border: 0, borderRadius: 0, boxShadow: 'none', mixBlendMode: 'normal' }}
             />
             <h1 className="mb-0 fw-bold" style={{ color: '#ffffff', fontSize: '1.3rem', fontFamily: "Georgia, 'Times New Roman', serif", letterSpacing: '0.3px', minWidth: 0 }}>
-              Billion Cafe Menu
+              Menu
             </h1>
           </div>
 
@@ -1326,12 +1326,6 @@ const Menu = () => {
                   <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
                 </div>
 
-                <p className="dining-eyebrow">WELCOME TO</p>
-
-                <h5 className="dining-modal-title">
-                  Billion Cafe
-                </h5>
-
                 <div className="dining-title-divider">
                   <span />
                   <span className="dining-divider-dot" />
@@ -1453,7 +1447,7 @@ const Menu = () => {
 
                 <div>
                   <h5 id="aboutModalTitle">Tentang Kami</h5>
-                  <p>Billion Cafe · Capstone Project</p>
+                  <p>Informasi sistem dan tim pengembang</p>
                 </div>
               </div>
 
@@ -1686,24 +1680,30 @@ const Menu = () => {
             }
 
             .about-modal-header-icon {
-              width: 38px;
-              height: 38px;
-              flex-shrink: 0;
+              width: 138px;
+              height: 52px;
+              flex: 0 0 auto;
               display: flex;
               align-items: center;
               justify-content: center;
-              border: 1px solid rgba(216,167,68,0.35);
-              border-radius: 11px;
-              background: #090a0e;
-              overflow: hidden;
+              border: 0;
+              border-radius: 0;
+              background: transparent;
+              box-shadow: none;
+              overflow: visible;
             }
 
             .about-modal-header-icon img {
               width: 100%;
-              height: 100%;
+              height: auto;
+              max-height: 52px;
               display: block;
               object-fit: contain;
-              mix-blend-mode: screen;
+              background: transparent;
+              border: 0;
+              border-radius: 0;
+              box-shadow: none;
+              mix-blend-mode: normal;
             }
 
             .about-modal-header h5 {

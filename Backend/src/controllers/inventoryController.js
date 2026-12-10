@@ -151,7 +151,7 @@ export const createInventory = async (req, res) => {
     data.is_available = (isAvail && data.real_stock > 0) ? 1 : 0;
 
     if (data.price_type === 'grosir') {
-        data.grosir_min_qty = Math.max(5, Number(data.grosir_min_qty) || 5);
+        data.grosir_min_qty = Math.max(3, Number(data.grosir_min_qty) || 3);
         if (!data.grosir_price_per_unit || Number(data.grosir_price_per_unit) <= 0) {
             data.grosir_price_per_unit = Math.max(0, Number(data.selling_price || 0) - 2000);
         }
@@ -190,7 +190,7 @@ export const updateInventory = async (req, res) => {
     data.is_available = (isAvail && data.real_stock > 0) ? 1 : 0;
 
     if (data.price_type === 'grosir') {
-        data.grosir_min_qty = Math.max(5, Number(data.grosir_min_qty) || 5);
+        data.grosir_min_qty = Math.max(3, Number(data.grosir_min_qty) || 3);
         if (!data.grosir_price_per_unit || Number(data.grosir_price_per_unit) <= 0) {
             data.grosir_price_per_unit = Math.max(0, Number(data.selling_price || 0) - 2000);
         }
