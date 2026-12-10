@@ -126,8 +126,27 @@ export const verifyMidtransSignature = (orderId, statusCode, grossAmount, receiv
     return expectedSignature === receivedSignature;
 };
 
+export const cancelMidtransTransaction = async (midtransOrderId) => {
+    if (!midtransOrderId) throw new Error('ID transaksi Midtrans tidak tersedia.');
+    const url = `${getBaseUrl()}/${encodeURIComponent(midtransOrderId)}/cancel`;
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'Authorization': getAuthHeader()
+        }
+    });
+    const data = await response.json().catch(() => ({}));
+    const successful = response.ok && String(data.status_code || '') === '200' && String(data.transaction_status || '').toLowerCase() === 'cancel';
+    if (!successful) {
+        throw new Error(data.status_message || data.statusMessage || 'Gateway tidak dapat membatalkan transaksi QRIS.');
+    }
+    return data;
+};
+
 export default {
     createQrisCharge,
     checkMidtransStatus,
-    verifyMidtransSignature
+    verifyMidtransSignature,
+    cancelMidtransTransaction
 };

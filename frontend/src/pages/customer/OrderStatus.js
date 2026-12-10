@@ -233,6 +233,14 @@ const OrderStatus = () => {
           accentColor: '#e3bd69'
         };
       case 'cancelled':
+        if (String(fullOrder?.payment_method || '').toLowerCase() === 'qris') {
+          return {
+            icon: <X size={46} strokeWidth={1.8} />,
+            title: 'Pembayaran Dibatalkan',
+            desc: 'Kamu membatalkan pembayaran QRIS sebelum pembayaran berhasil. Pesanan tidak diteruskan ke kasir.',
+            accentColor: '#ef4444'
+          };
+        }
         return {
           icon: <X size={46} strokeWidth={1.8} />,
           title: 'Pesanan Ditolak',
@@ -319,29 +327,6 @@ const OrderStatus = () => {
               Mau membatalkan pesanan? <strong style={{ color: '#e3bd69' }}>Temui kasir.</strong>
             </div>
           )}
-
-        {status === 'cancelled' && (
-          <div
-            role="alert"
-            style={{
-              margin: '14px auto 0',
-              maxWidth: '520px',
-              padding: '13px 16px',
-              borderRadius: '12px',
-              background: 'rgba(239, 68, 68, 0.09)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
-              color: '#fca5a5',
-              textAlign: 'center',
-              fontSize: '13px',
-              lineHeight: 1.55
-            }}
-          >
-            <strong style={{ display: 'block', color: '#f87171', marginBottom: '3px' }}>
-              Pesanan kamu ditolak oleh admin.
-            </strong>
-            Pesanan dibatalkan oleh kasir. Silakan temui kasir jika ingin memesan kembali.
-          </div>
-        )}
 
         <div className="status-actions-group">
           {status === 'cancelled' && (

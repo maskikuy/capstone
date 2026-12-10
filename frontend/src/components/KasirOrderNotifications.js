@@ -90,6 +90,7 @@ export const KasirOrderNotificationProvider = ({ children }) => {
   const wakeLockRef = useRef(null);
   const keepAwakeKey = `${userStorageKey}_keep_screen_awake`;
   const audioRef = useRef(null);
+  const audioUnlockedRef = useRef(false);
   const unreadIdsRef = useRef(readStoredIds(unreadKey));
   const alertIdsRef = useRef(readStoredIds(alertKey));
   const seenOrderIdsRef = useRef(new Set(readStoredIds(seenOrderIdsKey)));
@@ -119,9 +120,18 @@ export const KasirOrderNotificationProvider = ({ children }) => {
   }, [alertKey]);
 
   const enableSound = useCallback(() => {
-    if (!audioRef.current) return;
-    audioRef.current.play()
-      .then(() => setSoundBlocked(false))
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = false;
+    audio.play()
+      .then(() => {
+        audioUnlockedRef.current = true;
+        setSoundBlocked(false);
+        if (alertIdsRef.current.length === 0) {
+          audio.pause();
+          audio.currentTime = 0;
+        }
+      })
       .catch(error => {
         console.warn('Browser belum mengizinkan suara notifikasi:', error);
         setSoundBlocked(true);
@@ -135,33 +145,76 @@ export const KasirOrderNotificationProvider = ({ children }) => {
     audio.volume = 0.85;
     audio.preload = 'auto';
     audioRef.current = audio;
+    audioUnlockedRef.current = false;
+
+    const handleAudioError = () => {
+      setSoundBlocked(true);
+      console.error(`File suara notifikasi gagal dimuat: ${ORDER_SOUND_PATH}`);
+    };
+
+    const unlockAudioFromInteraction = () => {
+      if (audioUnlockedRef.current || !audioRef.current) return;
+      const hasActiveAlert = alertIdsRef.current.length > 0;
+      const previousVolume = audio.volume;
+      if (!hasActiveAlert) audio.volume = 0;
+
+      audio.play()
+        .then(() => {
+          audioUnlockedRef.current = true;
+          setSoundBlocked(false);
+          if (!hasActiveAlert) {
+            audio.pause();
+            audio.currentTime = 0;
+            audio.volume = previousVolume;
+          }
+        })
+        .catch(error => {
+          audio.volume = previousVolume;
+          console.warn('Suara notifikasi menunggu izin interaksi browser:', error);
+          setSoundBlocked(true);
+        });
+    };
+
+    audio.addEventListener('error', handleAudioError);
+    audio.load();
+    const interactionEvents = ['pointerdown', 'keydown', 'touchstart'];
+    interactionEvents.forEach(eventName => document.addEventListener(eventName, unlockAudioFromInteraction, true));
+
     return () => {
+      interactionEvents.forEach(eventName => document.removeEventListener(eventName, unlockAudioFromInteraction, true));
+      audio.removeEventListener('error', handleAudioError);
       audio.pause();
       audio.currentTime = 0;
       audioRef.current = null;
+      audioUnlockedRef.current = false;
     };
   }, [isKasir]);
 
   useEffect(() => {
     if (!isKasir || !audioRef.current) return undefined;
     const syncAudio = () => {
-      const shouldPlay = activeAlertIds.length > 0 && document.visibilityState === 'visible';
+      const audio = audioRef.current;
+      if (!audio) return;
+      const shouldPlay = activeAlertIds.length > 0;
       if (shouldPlay) {
-        audioRef.current.play()
-          .then(() => setSoundBlocked(false))
+        audio.play()
+          .then(() => {
+            audioUnlockedRef.current = true;
+            setSoundBlocked(false);
+          })
           .catch(error => {
-            console.warn(`Audio notifikasi membutuhkan interaksi browser. Pastikan ${ORDER_SOUND_PATH} tersedia.`, error);
+            console.warn(`Suara notifikasi belum dapat diputar. Pastikan ${ORDER_SOUND_PATH} tersedia dan browser mengizinkan audio.`, error);
             setSoundBlocked(true);
           });
       } else {
-        audioRef.current.pause();
-        if (activeAlertIds.length === 0) audioRef.current.currentTime = 0;
+        audio.pause();
+        audio.currentTime = 0;
       }
     };
     syncAudio();
     document.addEventListener('visibilitychange', syncAudio);
     return () => document.removeEventListener('visibilitychange', syncAudio);
-  }, [isKasir, activeAlertIds.length]);
+  }, [isKasir, activeAlertIds]);
 
   const requestScreenWakeLock = useCallback(async () => {
     if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') {

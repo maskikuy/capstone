@@ -167,6 +167,8 @@ export const getOrderById = async (conn, orderId) => {
             o.payment_method, 
             o.payment_status, 
             o.order_status, 
+            o.sumopod_payment_id,
+            o.midtrans_order_id,
             o.qris_image,
             o.payment_link_url,
             o.created_at,
@@ -202,6 +204,9 @@ export const getOrderById = async (conn, orderId) => {
                 payment_method: row.payment_method,
                 payment_status: row.payment_status,
                 order_status: row.order_status,
+                qris_cancel_supported: String(row.payment_method).toLowerCase() === 'qris'
+                    && String(row.payment_status).toLowerCase() === 'pending'
+                    && String(row.order_status).toLowerCase() === 'pending',
                 qris_image: row.qris_image,
                 payment_link_url: row.payment_link_url,
                 created_at: row.created_at,
@@ -321,10 +326,14 @@ export const updateOrderStatus = async (conn, orderId, status) => {
 
 export const updatePaymentStatus = async (conn, orderId, status) => {
     logger.debug(`Updating payment status for ID: ${orderId} to status: ${status}`);
-    const sql = 'UPDATE orders SET payment_status = ? WHERE id = ?';
-    const [result] = await conn.execute(sql, [status, orderId]);
+    const sql = `UPDATE orders
+                 SET payment_status = ?, updated_at = CURRENT_TIMESTAMP(3)
+                 WHERE id = ?
+                   AND order_status <> 'cancelled'
+                   AND payment_status <> ?`;
+    const [result] = await conn.execute(sql, [status, orderId, status]);
     if (result.affectedRows === 0) {
-        logger.warn(`No order found to update payment status with ID: ${orderId}`);
+        logger.warn(`Payment status unchanged or order unavailable for ID: ${orderId}`);
         return false;
     }
     logger.info(`Payment status for ID: ${orderId} updated to ${status}`);

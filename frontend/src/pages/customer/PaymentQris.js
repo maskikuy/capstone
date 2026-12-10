@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api, { API_IMAGE_URL, getCustomerOrderHeaders } from '../../utils/api';
-import { showAlert } from '../../utils/notify';
+import { showAlert, confirmAction, notifyError, notifySuccess } from '../../utils/notify';
 
 const PaymentQris = () => {
   const location = useLocation();
@@ -14,6 +14,8 @@ const PaymentQris = () => {
   const [timeLeft, setTimeLeft] = useState(900);
   const [isCompleting, setIsCompleting] = useState(false);
   const [paymentVerified, setPaymentVerified] = useState(false);
+  const [canCancelPayment, setCanCancelPayment] = useState(true);
+  const [isCancellingPayment, setIsCancellingPayment] = useState(false);
   const pollingRef = useRef(null);
 
   useEffect(() => {
@@ -22,15 +24,16 @@ const PaymentQris = () => {
         return;
     }
 
-    if (!qrisImage) {
-      api.get(`/order/${orderId}`, { headers: getCustomerOrderHeaders(orderId) })
-        .then(res => {
-          if (res.data && res.data.qris_image) {
-            setQrisImage(res.data.qris_image);
-          }
-        })
-        .catch(err => console.warn('Could not fetch order QRIS:', err));
-    }
+    api.get(`/order/${orderId}`, { headers: getCustomerOrderHeaders(orderId) })
+      .then(res => {
+        if (res.data?.qris_image && !qrisImage) setQrisImage(res.data.qris_image);
+        setCanCancelPayment(String(res.data?.payment_status || 'pending').toLowerCase() === 'pending' && String(res.data?.order_status || 'pending').toLowerCase() === 'pending');
+        if (res.data?.order_status === 'cancelled') {
+          navigate('/customer/status', { state: { orderId, customerName, tableNumber } });
+        }
+        if (res.data?.payment_status === 'paid') setPaymentVerified(true);
+      })
+      .catch(err => console.warn('Could not fetch order QRIS:', err));
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
@@ -39,8 +42,15 @@ const PaymentQris = () => {
     pollingRef.current = setInterval(async () => {
       try {
         const response = await api.get(`/order/${orderId}/payment-status`, { headers: getCustomerOrderHeaders(orderId) });
+        if (response.data?.order_status === 'cancelled') {
+          clearInterval(pollingRef.current);
+          navigate('/customer/status', { state: { orderId, customerName, tableNumber } });
+          return;
+        }
+        setCanCancelPayment(String(response.data?.payment_status || '').toLowerCase() === 'pending' && String(response.data?.order_status || '').toLowerCase() === 'pending');
         if (response.data && response.data.payment_status === 'paid') {
           clearInterval(pollingRef.current);
+          setCanCancelPayment(false);
           setPaymentVerified(true);
         }
       } catch (err) {
@@ -57,6 +67,32 @@ const PaymentQris = () => {
     const min = Math.floor(seconds / 60);
     const sec = seconds % 60;
     return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+  };
+
+  const handleCancelPayment = async () => {
+    if (!orderId || !canCancelPayment || isCancellingPayment || paymentVerified) return;
+    const confirmed = await confirmAction(
+      'Batalkan Pembayaran QRIS?',
+      'QRIS yang belum dibayar akan dibatalkan. Pesanan tidak diteruskan ke kasir dan stok bahan akan dikembalikan.',
+      'Ya, Batalkan!'
+    );
+    if (!confirmed) return;
+
+    setIsCancellingPayment(true);
+    try {
+      const response = await api.post(
+        `/order/${orderId}/cancel-payment`,
+        {},
+        { headers: getCustomerOrderHeaders(orderId) }
+      );
+      if (pollingRef.current) clearInterval(pollingRef.current);
+      notifySuccess(response.data?.message || 'Pembayaran QRIS berhasil dibatalkan.');
+      navigate('/customer/status', { state: { orderId, customerName, tableNumber } });
+    } catch (error) {
+      notifyError(error.response?.data?.error || 'Pembayaran QRIS gagal dibatalkan. Silakan hubungi kasir.');
+    } finally {
+      setIsCancellingPayment(false);
+    }
   };
 
   const handleConfirmPayment = async () => {
@@ -234,6 +270,26 @@ const PaymentQris = () => {
             <i className="bi bi-shield-check me-2"></i>
             {isCompleting ? 'Memverifikasi Pembayaran...' : paymentVerified ? 'Selesaikan Transaksi' : 'Menunggu Pembayaran...'}
           </button>
+
+          {!paymentVerified && (
+            <button
+              type="button"
+              className="btn-billion-outline"
+              onClick={handleCancelPayment}
+              disabled={!canCancelPayment || isCancellingPayment}
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                borderColor: 'rgba(239,68,68,.55)',
+                color: '#fca5a5',
+                opacity: isCancellingPayment ? 0.65 : 1,
+                cursor: canCancelPayment && !isCancellingPayment ? 'pointer' : 'not-allowed'
+              }}
+            >
+              <i className="bi bi-x-circle me-2"></i>
+              {isCancellingPayment ? 'Membatalkan Pembayaran...' : 'Batalkan Pembayaran'}
+            </button>
+          )}
 
           <button
             type="button"

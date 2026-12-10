@@ -5,7 +5,7 @@ import * as orderModel from '../models/orderModel.js';
 import * as orderItemModel from '../models/orderItemModel.js';
 import * as orderItemVariantModel from '../models/orderItemVariantModel.js';
 import baseLogger from '../utils/logger.js';
-import { createQrisCharge, checkMidtransStatus, verifyMidtransSignature } from '../utils/midtransHelper.js';
+import { createQrisCharge, checkMidtransStatus, verifyMidtransSignature, cancelMidtransTransaction } from '../utils/midtransHelper.js';
 import { createSumopodPayment, checkSumopodPaymentStatus, verifySumopodWebhook } from '../utils/sumopodHelper.js';
 import * as productRecipeModel from '../models/productRecipeModel.js';
 import * as orderInventoryDeductionModel from '../models/orderInventoryDeductionModel.js';
@@ -289,14 +289,16 @@ export const createOrder = async (req, res) => {
         await conn.commit();
         transactionStarted = false;
 
-        sendNewOrderPush({
-            id: orderId,
-            customerName: orderInfo.customer_name,
-            paymentMethod: orderInfo.payment_method,
-            paymentStatus: orderInfo.payment_status
-        }).catch(pushError => {
-            logger.warn(`Push notification untuk pesanan #${orderId} tidak terkirim: ${pushError.message}`);
-        });
+        if (!isStaffRequest && orderInfo.payment_method === 'cash') {
+            sendNewOrderPush({
+                id: orderId,
+                customerName: orderInfo.customer_name,
+                paymentMethod: orderInfo.payment_method,
+                paymentStatus: orderInfo.payment_status
+            }).catch(pushError => {
+                logger.warn(`Push notification untuk pesanan tunai #${orderId} tidak terkirim: ${pushError.message}`);
+            });
+        }
 
         let qrisImage = '';
         let paymentLinkUrl = '';
@@ -361,6 +363,75 @@ export const createOrder = async (req, res) => {
     }
 };
 
+const restoreInventoryForOrder = async (conn, orderId) => {
+    const [items] = await conn.execute(
+        'SELECT id, product_id, quantity FROM order_items WHERE order_id = ? FOR UPDATE',
+        [orderId]
+    );
+
+    for (const item of items) {
+        const savedDeductions = await orderInventoryDeductionModel.getOrderItemDeductions(conn, item.id);
+        if (savedDeductions.length > 0) {
+            for (const deduction of savedDeductions) {
+                const inventoryId = Number(deduction.inventory_id);
+                const stockQuantity = Number(deduction.quantity_deducted);
+                const realStockQuantity = Number(deduction.real_stock_deducted);
+                if (!inventoryId || !Number.isFinite(stockQuantity) || stockQuantity <= 0) continue;
+                await conn.execute(
+                    `UPDATE inventories
+                     SET stock_available = stock_available + ?,
+                         real_stock = real_stock + ?,
+                         is_available = IF(stock_available + ? > 0, 1, is_available)
+                     WHERE id = ?`,
+                    [stockQuantity, Number.isFinite(realStockQuantity) ? Math.max(0, realStockQuantity) : 0, stockQuantity, inventoryId]
+                );
+            }
+        } else {
+            const [savedVariantNames] = await conn.execute(
+                'SELECT variant_name FROM order_item_variants WHERE order_item_id = ?',
+                [item.id]
+            );
+            const [matchingVariants] = savedVariantNames.length > 0
+                ? await conn.execute(
+                    `SELECT id FROM product_variants
+                     WHERE product_id = ?
+                       AND LOWER(TRIM(name)) IN (${savedVariantNames.map(() => '?').join(',')})`,
+                    [item.product_id, ...savedVariantNames.map(row => String(row.variant_name).trim().toLowerCase())]
+                )
+                : [[], []];
+            await productRecipeModel.restoreInventoryStockForProduct(
+                conn,
+                item.product_id,
+                item.quantity,
+                matchingVariants.map(variant => variant.id)
+            );
+        }
+    }
+};
+
+const notifyCashierAfterQrisPaid = async (conn, orderId, source) => {
+    const changed = await orderModel.updatePaymentStatus(conn, orderId, 'paid');
+    if (!changed) return false;
+    const [rows] = await conn.execute(
+        `SELECT id, customer_name, payment_method, payment_status, order_status
+         FROM orders WHERE id = ? LIMIT 1`,
+        [orderId]
+    );
+    const order = rows[0];
+    if (order && String(order.payment_method).toLowerCase() === 'qris'
+        && String(order.payment_status).toLowerCase() === 'paid'
+        && String(order.order_status).toLowerCase() !== 'cancelled') {
+        sendNewOrderPush({
+            id: order.id,
+            customerName: order.customer_name,
+            paymentMethod: order.payment_method,
+            paymentStatus: order.payment_status
+        }).catch(pushError => logger.warn(`Push QRIS lunas #${orderId} gagal (${source}): ${pushError.message}`));
+        return true;
+    }
+    return false;
+};
+
 export const cancelOrderByStaff = async (req, res) => {
     const orderId = req.params.id;
     const conn = await db.getConnection();
@@ -403,57 +474,7 @@ export const cancelOrderByStaff = async (req, res) => {
             return res.status(409).json({ error: 'Hanya pesanan tunai yang masih menunggu konfirmasi kasir yang dapat dibatalkan.' });
         }
 
-        const [items] = await conn.execute(
-            'SELECT id, product_id, quantity FROM order_items WHERE order_id = ? FOR UPDATE',
-            [orderId]
-        );
-
-        for (const item of items) {
-            const savedDeductions = await orderInventoryDeductionModel.getOrderItemDeductions(conn, item.id);
-
-            if (savedDeductions.length > 0) {
-                for (const deduction of savedDeductions) {
-                    const inventoryId = Number(deduction.inventory_id);
-                    const stockQuantity = Number(deduction.quantity_deducted);
-                    const realStockQuantity = Number(deduction.real_stock_deducted);
-                    if (!inventoryId || !Number.isFinite(stockQuantity) || stockQuantity <= 0) continue;
-
-                    await conn.execute(
-                        `UPDATE inventories
-                         SET stock_available = stock_available + ?,
-                             real_stock = real_stock + ?,
-                             is_available = IF(stock_available + ? > 0, 1, is_available)
-                         WHERE id = ?`,
-                        [
-                            stockQuantity,
-                            Number.isFinite(realStockQuantity) ? Math.max(0, realStockQuantity) : 0,
-                            stockQuantity,
-                            inventoryId
-                        ]
-                    );
-                }
-            } else {
-                const [savedVariantNames] = await conn.execute(
-                    'SELECT variant_name FROM order_item_variants WHERE order_item_id = ?',
-                    [item.id]
-                );
-                const [matchingVariants] = savedVariantNames.length > 0
-                    ? await conn.execute(
-                        `SELECT id FROM product_variants
-                         WHERE product_id = ?
-                           AND LOWER(TRIM(name)) IN (${savedVariantNames.map(() => '?').join(',')})`,
-                        [item.product_id, ...savedVariantNames.map(row => String(row.variant_name).trim().toLowerCase())]
-                    )
-                    : [[], []];
-
-                await productRecipeModel.restoreInventoryStockForProduct(
-                    conn,
-                    item.product_id,
-                    item.quantity,
-                    matchingVariants.map(variant => variant.id)
-                );
-            }
-        }
+        await restoreInventoryForOrder(conn, orderId);
 
         await conn.execute(
             `UPDATE orders
@@ -478,6 +499,108 @@ export const cancelOrderByStaff = async (req, res) => {
         }
         logger.error(`Error cancelling order ${orderId}: ${error.message}`);
         return res.status(500).json({ error: 'Gagal membatalkan pesanan. Tidak ada perubahan yang disimpan.' });
+    } finally {
+        conn.release();
+    }
+};
+
+export const cancelPendingQrisPaymentByCustomer = async (req, res) => {
+    const orderId = req.params.id;
+    if (!req.customerOrderAccess || String(req.customerOrderId) !== String(orderId)) {
+        return res.status(403).json({ error: 'Hanya pemilik token pesanan yang dapat membatalkan pembayaran ini.' });
+    }
+
+    const conn = await db.getConnection();
+    let transactionStarted = false;
+    try {
+        await conn.beginTransaction();
+        transactionStarted = true;
+
+        const [rows] = await conn.execute(
+            `SELECT id, payment_method, payment_status, order_status,
+                    sumopod_payment_id, midtrans_order_id
+             FROM orders WHERE id = ? FOR UPDATE`,
+            [orderId]
+        );
+        if (!rows.length) {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+        }
+
+        const order = rows[0];
+        if (String(order.payment_method).toLowerCase() !== 'qris') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pembatalan dari halaman ini hanya berlaku untuk pembayaran QRIS.' });
+        }
+        if (String(order.payment_status).toLowerCase() === 'paid') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pembayaran sudah berhasil. Pesanan tidak dapat dibatalkan dari halaman QRIS.' });
+        }
+        if (String(order.order_status).toLowerCase() !== 'pending') {
+            await conn.rollback();
+            transactionStarted = false;
+            return res.status(409).json({ error: 'Pesanan tidak lagi berada pada status menunggu pembayaran.' });
+        }
+
+        const cancellationMode = String(process.env.QRIS_CANCEL_MODE || 'sandbox').toLowerCase();
+        if (cancellationMode === 'live') {
+            if (order.sumopod_payment_id) {
+                await conn.rollback();
+                transactionStarted = false;
+                return res.status(501).json({ error: 'Adapter pembatalan QRIS SumoPod belum dikonfigurasi.' });
+            }
+            if (!order.midtrans_order_id || String(order.midtrans_order_id).includes('-17')) {
+                await conn.rollback();
+                transactionStarted = false;
+                return res.status(409).json({ error: 'Referensi transaksi Midtrans tidak tersedia untuk pembatalan.' });
+            }
+            try {
+                await cancelMidtransTransaction(order.midtrans_order_id);
+            } catch (gatewayError) {
+                let latestStatus = null;
+                try {
+                    latestStatus = await checkMidtransStatus(order.midtrans_order_id);
+                } catch (statusError) {
+                    logger.warn(`Tidak dapat memastikan status Midtrans saat pembatalan #${orderId}: ${statusError.message}`);
+                }
+                if (['settlement', 'capture'].includes(String(latestStatus?.transaction_status || '').toLowerCase())) {
+                    const paidChanged = await notifyCashierAfterQrisPaid(conn, orderId, 'customer-cancel-race');
+                    await conn.commit();
+                    transactionStarted = false;
+                    return res.status(409).json({ error: 'Pembayaran sudah berhasil diterima. Pesanan diteruskan ke kasir.', payment_status: 'paid', notification_sent: paidChanged });
+                }
+                await conn.rollback();
+                transactionStarted = false;
+                return res.status(409).json({ error: gatewayError.message || 'Gateway menolak pembatalan QRIS.' });
+            }
+        }
+
+        await restoreInventoryForOrder(conn, orderId);
+        await conn.execute(
+            `UPDATE orders
+             SET order_status = 'cancelled', updated_at = CURRENT_TIMESTAMP(3)
+             WHERE id = ? AND payment_status = 'pending' AND order_status = 'pending'`,
+            [orderId]
+        );
+        await conn.commit();
+        transactionStarted = false;
+
+        return res.status(200).json({
+            message: cancellationMode === 'live' ? 'Pembayaran QRIS berhasil dibatalkan. Stok bahan telah dikembalikan.' : 'Pesanan QRIS berhasil dibatalkan dalam mode sandbox. Stok bahan telah dikembalikan.',
+            order_id: Number(orderId),
+            order_status: 'cancelled',
+            payment_status: 'pending',
+            cancellation_mode: cancellationMode
+        });
+    } catch (error) {
+        if (transactionStarted) {
+            try { await conn.rollback(); } catch (rollbackError) { logger.error(`QRIS cancellation rollback failed: ${rollbackError.message}`); }
+        }
+        logger.error(`Error cancelling customer QRIS payment #${orderId}: ${error.message}`);
+        return res.status(500).json({ error: 'Gagal membatalkan pembayaran QRIS. Tidak ada perubahan yang disimpan.' });
     } finally {
         conn.release();
     }
@@ -737,45 +860,60 @@ export const checkPaymentStatus = async (req, res) => {
     const conn = await db.getConnection();
     try {
         const [rows] = await conn.execute(
-            'SELECT midtrans_order_id, sumopod_payment_id, payment_status FROM orders WHERE id = ?',
+            `SELECT id, midtrans_order_id, sumopod_payment_id, payment_method,
+                    payment_status, order_status
+             FROM orders WHERE id = ?`,
             [orderId]
         );
         if (!rows.length) return res.status(404).json({ error: 'Order Not Found' });
 
-        const { midtrans_order_id, sumopod_payment_id, payment_status } = rows[0];
+        let order = rows[0];
+        const canCancelQris = String(order.payment_method).toLowerCase() === 'qris'
+            && String(order.payment_status).toLowerCase() === 'pending'
+            && String(order.order_status).toLowerCase() === 'pending';
 
-        if (payment_status === 'paid') return res.json({ payment_status: 'paid' });
+        if (String(order.order_status).toLowerCase() === 'cancelled') {
+            return res.json({ payment_status: order.payment_status || 'pending', order_status: 'cancelled', qris_cancel_supported: false });
+        }
+        if (String(order.payment_status).toLowerCase() === 'paid') {
+            return res.json({ payment_status: 'paid', order_status: order.order_status, qris_cancel_supported: false });
+        }
 
-        if (sumopod_payment_id) {
+        let confirmed = false;
+        if (order.sumopod_payment_id) {
             try {
-                const spStatus = await checkSumopodPaymentStatus(sumopod_payment_id);
-                const statusStr = (spStatus?.status || '').toUpperCase();
-                logger.info(`SumoPod status for ${sumopod_payment_id}: ${statusStr}`);
-
-                if (['SUCCESS', 'PAID', 'SETTLED', 'COMPLETED'].includes(statusStr)) {
-                    await orderModel.updatePaymentStatus(conn, orderId, 'paid');
-                    return res.json({ payment_status: 'paid' });
-                }
+                const spStatus = await checkSumopodPaymentStatus(order.sumopod_payment_id);
+                const statusStr = String(spStatus?.status || '').toUpperCase();
+                logger.info(`SumoPod status for ${order.sumopod_payment_id}: ${statusStr}`);
+                confirmed = ['SUCCESS', 'PAID', 'SETTLED', 'COMPLETED'].includes(statusStr);
             } catch (err) {
                 logger.warn(`Could not check SumoPod status: ${err.message}`);
             }
-        }
-
-        if (midtrans_order_id && !sumopod_payment_id && !midtrans_order_id.includes('-17')) {
+        } else if (order.midtrans_order_id && !String(order.midtrans_order_id).includes('-17')) {
             try {
-                const mtStatus = await checkMidtransStatus(midtrans_order_id);
-                logger.info(`Midtrans status for ${midtrans_order_id}: ${mtStatus.transaction_status}`);
-
-                if (mtStatus.transaction_status === 'settlement' || mtStatus.transaction_status === 'capture') {
-                    await orderModel.updatePaymentStatus(conn, orderId, 'paid');
-                    return res.json({ payment_status: 'paid' });
-                }
+                const mtStatus = await checkMidtransStatus(order.midtrans_order_id);
+                logger.info(`Midtrans status for ${order.midtrans_order_id}: ${mtStatus.transaction_status}`);
+                confirmed = ['settlement', 'capture'].includes(String(mtStatus.transaction_status || '').toLowerCase())
+                    && String(mtStatus.fraud_status || 'accept').toLowerCase() !== 'deny';
             } catch (err) {
                 logger.warn(`Could not check Midtrans status: ${err.message}`);
             }
         }
 
-        res.json({ payment_status: payment_status || 'pending' });
+        if (confirmed) {
+            await notifyCashierAfterQrisPaid(conn, orderId, 'customer-payment-poll');
+            const [updatedRows] = await conn.execute(
+                'SELECT payment_status, order_status FROM orders WHERE id = ?',
+                [orderId]
+            );
+            order = { ...order, ...(updatedRows[0] || {}) };
+        }
+
+        return res.json({
+            payment_status: order.payment_status || 'pending',
+            order_status: order.order_status,
+            qris_cancel_supported: !confirmed && canCancelQris
+        });
     } catch (error) {
         logger.error(`Error checking payment status for order ${orderId}: ${error.message}`);
         res.status(500).json({ error: 'Internal Server Error' });
@@ -831,10 +969,11 @@ export const handleSumopodWebhook = async (req, res) => {
             const conn = await db.getConnection();
             try {
                 if (dbOrderId) {
-                    await orderModel.updatePaymentStatus(conn, dbOrderId, 'paid');
+                    await notifyCashierAfterQrisPaid(conn, dbOrderId, 'sumopod-webhook');
                     logger.info(`Payment confirmed via SumoPod webhook for order ID: ${dbOrderId}`);
                 } else if (paymentIdRaw) {
-                    await conn.query('UPDATE orders SET payment_status = ? WHERE sumopod_payment_id = ?', ['paid', paymentIdRaw]);
+                    const [matchedOrders] = await conn.execute('SELECT id FROM orders WHERE sumopod_payment_id = ? LIMIT 1', [paymentIdRaw]);
+                    if (matchedOrders[0]) await notifyCashierAfterQrisPaid(conn, matchedOrders[0].id, 'sumopod-webhook');
                     logger.info(`Payment confirmed via SumoPod webhook for payment ID: ${paymentIdRaw}`);
                 }
             } finally {
@@ -866,7 +1005,7 @@ export const handleMidtransNotification = async (req, res) => {
             (transaction_status === 'settlement' || transaction_status === 'capture') &&
             fraud_status !== 'deny'
         ) {
-            await orderModel.updatePaymentStatus(conn, dbOrderId, 'paid');
+            await notifyCashierAfterQrisPaid(conn, dbOrderId, 'midtrans-webhook');
             logger.info(`Payment confirmed via webhook for order ID: ${dbOrderId}`);
         }
         res.json({ status: 'ok' });

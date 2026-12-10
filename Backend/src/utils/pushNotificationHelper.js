@@ -56,6 +56,9 @@ export const removePushSubscription = async ({ userId, endpoint }) => {
 };
 
 export const sendNewOrderPush = async (order) => {
+    if (String(order?.paymentMethod || '').toLowerCase() === 'qris' && String(order?.paymentStatus || '').toLowerCase() !== 'paid') {
+        return { sent: 0, skipped: true, reason: 'qris_not_paid' };
+    }
     if (!getVapidConfiguration()) return { sent: 0, skipped: true };
 
     const [subscriptions] = await db.execute(`

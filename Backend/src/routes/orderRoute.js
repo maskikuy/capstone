@@ -16,6 +16,7 @@ router.get('/order/:id', authorizeOrderRead, orderController.getOrderById);
 router.get('/order/:id/getStatus', authorizeOrderRead, orderController.getOrderStatus);
 router.get('/order/:id/payment-status', authorizeOrderRead, orderController.checkPaymentStatus);
 router.get('/order/:id/midtrans-status', authorizeOrderRead, orderController.checkMidtransPaymentStatus);
+router.post('/order/:id/cancel-payment', authorizeOrderRead, orderController.cancelPendingQrisPaymentByCustomer);
 
 // Public QR table checkout is allowed. If a staff JWT exists, the controller recognizes it.
 router.post('/order', optionalVerifyToken, orderController.createOrder);

@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../utils/api';
 import { ChefHat, CheckCircle2, Banknote, XCircle } from 'lucide-react';
-import { notifySuccess, notifyError } from '../../utils/notify';
+import { notifySuccess, notifyError, confirmAction } from '../../utils/notify';
 
 const KitchenDashboard = () => {
   const [orders, setOrders] = useState([]);
   const [cancellingOrderId, setCancellingOrderId] = useState(null);
-  const [cancelOrderToConfirm, setCancelOrderToConfirm] = useState(null);
 
   useEffect(() => {
     fetchOrders();
@@ -55,19 +54,22 @@ const KitchenDashboard = () => {
     }
   };
 
-  const handleCancelOrder = (order) => {
-    setCancelOrderToConfirm(order);
-  };
+  const handleCancelOrder = async (order) => {
+    if (!order || cancellingOrderId) return;
 
-  const confirmCancelOrder = async () => {
-    if (!cancelOrderToConfirm || cancellingOrderId) return;
+    const isConfirmed = await confirmAction(
+      'Batalkan Pesanan?',
+      `Apakah Anda yakin ingin membatalkan pesanan #${order.id}? Stok bahan yang sudah terpotong akan dikembalikan ke inventori.`,
+      'Ya, Batalkan!'
+    );
 
-    const id = cancelOrderToConfirm.id;
+    if (!isConfirmed) return;
+
+    const id = order.id;
     setCancellingOrderId(id);
     try {
       const response = await api.post(`/order/${id}/cancel`);
       notifySuccess(response.data?.message || `Pesanan #${id} berhasil dibatalkan.`);
-      setCancelOrderToConfirm(null);
       await fetchOrders();
     } catch (err) {
       console.error('Error membatalkan pesanan:', err);
@@ -403,144 +405,6 @@ const KitchenDashboard = () => {
         })}
       </div>
 
-      {cancelOrderToConfirm && (
-        <div
-          role="presentation"
-          onClick={() => { if (!cancellingOrderId) setCancelOrderToConfirm(null); }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 20000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-            backgroundColor: 'rgba(0, 0, 0, 0.78)',
-            backdropFilter: 'blur(3px)'
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cancel-order-title"
-            aria-describedby="cancel-order-description"
-            onClick={event => event.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: '400px',
-              minHeight: 'min(500px, calc(100vh - 32px))',
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '48px 36px 32px',
-              backgroundColor: '#171923',
-              border: '1px solid #252838',
-              borderRadius: '6px',
-              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.55)',
-              textAlign: 'center'
-            }}
-          >
-            <div
-              aria-hidden="true"
-              style={{
-                width: '110px',
-                height: '110px',
-                flex: '0 0 110px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: '42px',
-                border: '5px solid #ffb77f',
-                borderRadius: '50%',
-                color: '#ffb77f',
-                fontSize: '76px',
-                fontWeight: 300,
-                lineHeight: 1
-              }}
-            >
-              !
-            </div>
-            <h2
-              id="cancel-order-title"
-              style={{
-                color: '#f8fafc',
-                fontSize: '36px',
-                fontWeight: 500,
-                lineHeight: 1.2,
-                margin: '0 0 24px'
-              }}
-            >
-              Batalkan Pesanan?
-            </h2>
-            <p
-              id="cancel-order-description"
-              style={{
-                maxWidth: '320px',
-                color: '#f1f5f9',
-                fontSize: '21px',
-                fontWeight: 400,
-                lineHeight: 1.42,
-                margin: '0 0 36px'
-              }}
-            >
-              Apakah Anda yakin ingin membatalkan pesanan ini? Tindakan ini tidak dapat dibatalkan.
-            </p>
-            <div
-              style={{
-                width: '100%',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '12px'
-              }}
-            >
-              <button
-                type="button"
-                disabled={Boolean(cancellingOrderId)}
-                onClick={() => setCancelOrderToConfirm(null)}
-                style={{
-                  minWidth: '94px',
-                  minHeight: '55px',
-                  padding: '12px 22px',
-                  border: 'none',
-                  borderRadius: '5px',
-                  backgroundColor: '#252838',
-                  color: '#f8fafc',
-                  fontSize: '17px',
-                  fontWeight: 700,
-                  cursor: cancellingOrderId ? 'not-allowed' : 'pointer',
-                  opacity: cancellingOrderId ? 0.6 : 1
-                }}
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(cancellingOrderId)}
-                onClick={confirmCancelOrder}
-                style={{
-                  minWidth: '156px',
-                  minHeight: '55px',
-                  padding: '12px 20px',
-                  border: 'none',
-                  borderRadius: '5px',
-                  backgroundColor: '#d8a744',
-                  color: '#171923',
-                  fontSize: '17px',
-                  fontWeight: 800,
-                  cursor: cancellingOrderId ? 'not-allowed' : 'pointer',
-                  opacity: cancellingOrderId ? 0.7 : 1
-                }}
-              >
-                {cancellingOrderId ? 'Memproses...' : 'Ya, Lakukan!'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
