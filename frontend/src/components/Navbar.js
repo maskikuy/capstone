@@ -3,6 +3,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { confirmAction } from '../utils/notify';
 import { User, LogOut } from 'lucide-react';
 import { useKasirOrderNotifications } from './KasirOrderNotifications';
+import api from '../utils/api';
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -18,6 +19,13 @@ const Navbar = () => {
     );
 
     if (isConfirmed) {
+      try {
+        if (role === 'kasir' || role === 'kitchen') {
+          await api.delete('/notifications/push-subscriptions');
+        }
+      } catch (error) {
+        console.warn('Registrasi push notification tidak dapat dihapus saat logout:', error);
+      }
       localStorage.clear();
       navigate('/');
     }
@@ -56,7 +64,7 @@ const Navbar = () => {
           aria-label="Billion Coffee"
         >
           <img
-            src="/images/bilion-cafe-logo.png"
+            src="/images/bilion-coffee-logo.png"
             alt="Billion Coffee"
             style={{
               display: 'block',

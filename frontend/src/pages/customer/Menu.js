@@ -714,7 +714,7 @@ const Menu = () => {
         >
           <div className="dining-modal-body" style={{ padding: '36px 28px 28px', textAlign: 'center' }}>
             <div className="dining-modal-brand-icon">
-              <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
+              <img src="/images/bilion-coffee-logo.png" alt="Logo Billion Coffee" />
             </div>
 
             <div className="dining-title-divider">
@@ -770,7 +770,7 @@ const Menu = () => {
               type="button"
               className="dining-about-trigger"
               onClick={() => setShowAboutModal(true)}
-              aria-label="Buka informasi tentang tim Billion Cafe"
+              aria-label="Buka informasi tentang tim Billion Coffee"
             >
               <span className="dining-about-trigger-icon">
                 <Info size={20} strokeWidth={1.8} />
@@ -823,8 +823,8 @@ const Menu = () => {
         <div style={{ minWidth: 0 }}>
           <div className="d-flex align-items-center gap-2">
             <img
-              src="/images/bilion-cafe-logo.png"
-              alt="Logo Billion Cafe"
+              src="/images/bilion-coffee-logo.png"
+              alt="Logo Billion Coffee"
               style={{ width: '132px', height: '52px', objectFit: 'contain', flexShrink: 0, background: 'transparent', border: 0, borderRadius: 0, boxShadow: 'none', mixBlendMode: 'normal' }}
             />
             <h1 className="mb-0 fw-bold" style={{ color: '#ffffff', fontSize: '1.3rem', fontFamily: "Georgia, 'Times New Roman', serif", letterSpacing: '0.3px', minWidth: 0 }}>
@@ -1323,7 +1323,7 @@ const Menu = () => {
               <div className="modal-body dining-modal-body">
 
                 <div className="dining-modal-brand-icon">
-                  <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
+                  <img src="/images/bilion-coffee-logo.png" alt="Logo Billion Coffee" />
                 </div>
 
                 <div className="dining-title-divider">
@@ -1396,7 +1396,7 @@ const Menu = () => {
                     const query = searchParams.toString();
                     navigate(query ? `/customer/about?${query}` : '/customer/about');
                   }}
-                  aria-label="Buka informasi tentang tim Billion Cafe"
+                  aria-label="Buka informasi tentang tim Billion Coffee"
                 >
                   <span className="dining-about-trigger-icon">
                     <Info size={20} strokeWidth={1.8} />
@@ -1442,7 +1442,7 @@ const Menu = () => {
             <header className="about-modal-header">
               <div className="about-modal-header-title">
                 <span className="about-modal-header-icon">
-                  <img src="/images/bilion-cafe-logo.png" alt="Logo Billion Cafe" />
+                  <img src="/images/bilion-coffee-logo.png" alt="Logo Billion Coffee" />
                 </span>
 
                 <div>
@@ -1483,14 +1483,14 @@ const Menu = () => {
 
                 <span className="about-project-badge">CAPSTONE PROJECT</span>
 
-                <h2>Billion Cafe</h2>
+                <h2>Billion Coffee</h2>
 
                 <p>
                   Kami merupakan tim pengembang yang merancang dan mengembangkan
-                  sistem informasi Billion Cafe sebagai bagian dari Capstone Project.
+                  sistem informasi Billion Coffee sebagai bagian dari Capstone Project.
                   Melalui pengembangan sistem ini, kami berupaya menghadirkan solusi
                   digital yang mendukung proses pemesanan mandiri serta pengelolaan
-                  inventaris cafe berbasis web.
+                  inventaris coffee berbasis web.
                 </p>
               </section>
 
@@ -1505,7 +1505,7 @@ const Menu = () => {
                 <div className="about-team-photo-card">
                   <img
                     src="/images/team-kami.jpg"
-                    alt="Foto bersama Tim Pengembang Billion Cafe"
+                    alt="Foto bersama Tim Pengembang Billion Coffee"
                   />
                 </div>
 
@@ -1577,7 +1577,7 @@ const Menu = () => {
                   Segala puji dan syukur kami panjatkan ke hadirat Allah SWT atas
                   rahmat, karunia, kesehatan, dan kemudahan yang telah diberikan
                   sehingga kami dapat menyelesaikan proses pengembangan sistem
-                  Billion Cafe ini.
+                  Billion Coffee ini.
                 </p>
 
                 <p>
@@ -1597,17 +1597,17 @@ const Menu = () => {
                   Setiap proses dan tantangan yang kami lalui menjadi pengalaman
                   serta pembelajaran berharga bagi kami. Semoga sistem yang
                   dikembangkan dapat memberikan manfaat dan menjadi langkah
-                  kecil dalam mendukung digitalisasi layanan Billion Cafe.
+                  kecil dalam mendukung digitalisasi layanan Billion Coffee.
                 </p>
 
                 <div className="about-thanks-divider" />
 
                 <h6>With Gratitude,</h6>
-                <span>Tim Pengembang Billion Cafe</span>
+                <span>Tim Pengembang Billion Coffee</span>
               </section>
 
               <footer className="about-modal-footer">
-                <p>Billion Cafe · Capstone Project</p>
+                <p>Billion Coffee · Capstone Project</p>
                 <span>Teknologi Informasi · Universitas Muhammadiyah Yogyakarta</span>
               </footer>
 

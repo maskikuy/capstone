@@ -28,7 +28,7 @@ export const printReceipt = (order, type = 'customer') => {
   if (!order) return false;
 
   const isKitchen = type === 'kitchen';
-  const logoUrl = `${window.location.origin}/images/bilion-cafe-logo-black.png`;
+  const logoUrl = `${window.location.origin}/images/bilion-coffee-logo-black.png`;
   const items = Array.isArray(order.items) ? order.items : [];
   const orderId = escapeHtml(order.id ?? order.order_id ?? '-');
   const customerName = escapeHtml(order.customer_name || 'Guest');
@@ -89,7 +89,7 @@ export const printReceipt = (order, type = 'customer') => {
   <html lang="id"><head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${isKitchen ? 'Tiket Dapur' : 'Nota Pesanan'} #${orderId} - Billion Cafe</title>
+    <title>${isKitchen ? 'Tiket Dapur' : 'Nota Pesanan'} #${orderId} - Billion Coffee</title>
     <style>
       *{box-sizing:border-box}
       html,body{margin:0;padding:0;background:#f1f2f5;color:#000;min-width:0}

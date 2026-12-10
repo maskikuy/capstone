@@ -192,6 +192,21 @@ const Dashboard = () => {
     );
   }, [periodPaidOrders]);
 
+  const paymentMethodRevenue = useMemo(() => {
+    return periodPaidOrders.reduce((totals, order) => {
+      const method = String(order.payment_method || '').trim().toLowerCase();
+      const amount = Number(order.total_amount) || 0;
+      if (method === 'qris') {
+        totals.qris += amount;
+        totals.qrisCount += 1;
+      } else if (method === 'cash' || method === 'tunai') {
+        totals.cash += amount;
+        totals.cashCount += 1;
+      }
+      return totals;
+    }, { qris: 0, cash: 0, qrisCount: 0, cashCount: 0 });
+  }, [periodPaidOrders]);
+
   const modalOrders = useMemo(() => {
     let result = periodPaidOrders;
 
@@ -1063,6 +1078,19 @@ const Dashboard = () => {
                   )}
                 </strong>
               </div>
+
+              <div className="revenue-method-breakdown">
+                <div className="revenue-method-stat revenue-method-qris">
+                  <span>Total Pembayaran QRIS</span>
+                  <strong>{formatRupiah(paymentMethodRevenue.qris)}</strong>
+                  <small>{paymentMethodRevenue.qrisCount} transaksi lunas</small>
+                </div>
+                <div className="revenue-method-stat revenue-method-cash">
+                  <span>Total Pembayaran Tunai</span>
+                  <strong>{formatRupiah(paymentMethodRevenue.cash)}</strong>
+                  <small>{paymentMethodRevenue.cashCount} transaksi lunas</small>
+                </div>
+              </div>
             </div>
 
 
@@ -1401,6 +1429,46 @@ const Dashboard = () => {
               font-size: 16px;
               font-weight: 700;
             }
+
+            .revenue-method-breakdown {
+              grid-column: 1 / -1;
+              display: grid;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 12px;
+              padding-top: 4px;
+            }
+
+            .revenue-method-stat {
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+              min-width: 0;
+              padding: 13px 15px;
+              border: 1px solid #303140;
+              border-radius: 10px;
+              background: #11131b;
+            }
+
+            .revenue-method-stat span {
+              color: #929bad;
+              font-size: 11.5px;
+              font-weight: 650;
+            }
+
+            .revenue-method-stat strong {
+              overflow-wrap: anywhere;
+              color: #f1f5f9;
+              font-size: 18px;
+              font-weight: 800;
+            }
+
+            .revenue-method-stat small {
+              color: #7f8ba3;
+              font-size: 10.5px;
+            }
+
+            .revenue-method-qris { border-left: 3px solid #d8a744; }
+            .revenue-method-cash { border-left: 3px solid #38bdf8; }
 
             /* Search and Filter */
             .revenue-tools {
@@ -1836,6 +1904,19 @@ const Dashboard = () => {
 
               .revenue-summary-stat strong {
                 font-size: 13px;
+              }
+
+              .revenue-method-breakdown {
+                grid-template-columns: 1fr;
+                gap: 8px;
+              }
+
+              .revenue-method-stat {
+                padding: 11px 12px;
+              }
+
+              .revenue-method-stat strong {
+                font-size: 16px;
               }
 
               .revenue-tools {

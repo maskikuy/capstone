@@ -1757,7 +1757,7 @@ const KasirPOS = () => {
 
               <div className="text-center pb-2 mb-2" style={{ borderBottom: '2px dashed #94a3b8' }}>
                 <img
-                  src="/images/bilion-cafe-logo-black.png"
+                  src="/images/bilion-coffee-logo-black.png"
                   alt="Billion Coffee"
                   style={{ display: 'block', width: 'min(220px, 82%)', maxHeight: '84px', height: 'auto', objectFit: 'contain', margin: '0 auto 8px' }}
                 />

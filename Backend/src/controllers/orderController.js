@@ -8,6 +8,7 @@ import baseLogger from '../utils/logger.js';
 import { createQrisCharge, checkMidtransStatus, verifyMidtransSignature } from '../utils/midtransHelper.js';
 import { createSumopodPayment, checkSumopodPaymentStatus, verifySumopodWebhook } from '../utils/sumopodHelper.js';
 import * as productRecipeModel from '../models/productRecipeModel.js';
+import { sendNewOrderPush } from '../utils/pushNotificationHelper.js';
 
 const logger = baseLogger.child({ context: 'OrderController' });
 
@@ -289,6 +290,15 @@ export const createOrder = async (req, res) => {
 
         await conn.commit();
         transactionStarted = false;
+
+        sendNewOrderPush({
+            id: orderId,
+            customerName: orderInfo.customer_name,
+            paymentMethod: orderInfo.payment_method,
+            paymentStatus: orderInfo.payment_status
+        }).catch(pushError => {
+            logger.warn(`Push notification untuk pesanan #${orderId} tidak terkirim: ${pushError.message}`);
+        });
 
         let qrisImage = '';
         let paymentLinkUrl = '';

@@ -51,7 +51,7 @@ export const CustomerReceipt = ({ order, receiptRef }) => {
     >
       <div className="text-center mb-3 pb-2" style={{ borderBottom: '2px dashed #000' }}>
         <img
-          src="/images/bilion-cafe-logo-black.png"
+          src="/images/bilion-coffee-logo-black.png"
           alt="Billion Coffee"
           style={{ display: 'block', width: 'min(220px, 82%)', maxHeight: '84px', height: 'auto', objectFit: 'contain', margin: '0 auto 8px' }}
         />

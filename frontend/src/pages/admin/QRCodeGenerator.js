@@ -257,7 +257,7 @@ const QRCodeGenerator = () => {
                         <Coffee className="poster-brand-cup" />
 
                         <h2 className="poster-brand">
-                          BILLION CAFE
+                          BILLION COFFEE
                         </h2>
 
                         <Coffee className="poster-brand-cup" />

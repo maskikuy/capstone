@@ -10,6 +10,13 @@ const MAX_PAGES_PER_POLL = 30;
 const MAX_SEEN_IDS = 5000;
 const CURSOR_END_ID = 0;
 
+const base64UrlToUint8Array = (value) => {
+  const padding = '='.repeat((4 - (value.length % 4)) % 4);
+  const base64 = `${value}${padding}`.replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  return Uint8Array.from([...raw].map(character => character.charCodeAt(0)));
+};
+
 const getUserStorageKey = (base) => {
   const userId = localStorage.getItem('userId') || localStorage.getItem('username') || 'kasir';
   return `${base}_${String(userId).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
@@ -76,6 +83,12 @@ export const KasirOrderNotificationProvider = ({ children }) => {
   const [unreadOrderIds, setUnreadOrderIds] = useState(() => readStoredIds(unreadKey));
   const [activeAlertIds, setActiveAlertIds] = useState(() => readStoredIds(alertKey));
   const [soundBlocked, setSoundBlocked] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const wakeLockRef = useRef(null);
+  const keepAwakeKey = `${userStorageKey}_keep_screen_awake`;
   const audioRef = useRef(null);
   const unreadIdsRef = useRef(readStoredIds(unreadKey));
   const alertIdsRef = useRef(readStoredIds(alertKey));
@@ -130,20 +143,165 @@ export const KasirOrderNotificationProvider = ({ children }) => {
   }, [isKasir]);
 
   useEffect(() => {
-    if (!isKasir || !audioRef.current) return;
-    if (activeAlertIds.length > 0) {
-      audioRef.current.play()
-        .then(() => setSoundBlocked(false))
-        .catch(error => {
-          console.warn(`Audio notifikasi membutuhkan interaksi browser. Pastikan ${ORDER_SOUND_PATH} tersedia.`, error);
-          setSoundBlocked(true);
-        });
-    } else {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      setSoundBlocked(false);
-    }
+    if (!isKasir || !audioRef.current) return undefined;
+    const syncAudio = () => {
+      const shouldPlay = activeAlertIds.length > 0 && document.visibilityState === 'visible';
+      if (shouldPlay) {
+        audioRef.current.play()
+          .then(() => setSoundBlocked(false))
+          .catch(error => {
+            console.warn(`Audio notifikasi membutuhkan interaksi browser. Pastikan ${ORDER_SOUND_PATH} tersedia.`, error);
+            setSoundBlocked(true);
+          });
+      } else {
+        audioRef.current.pause();
+        if (activeAlertIds.length === 0) audioRef.current.currentTime = 0;
+      }
+    };
+    syncAudio();
+    document.addEventListener('visibilitychange', syncAudio);
+    return () => document.removeEventListener('visibilitychange', syncAudio);
   }, [isKasir, activeAlertIds.length]);
+
+  const requestScreenWakeLock = useCallback(async () => {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') {
+      setWakeLockActive(false);
+      return false;
+    }
+    try {
+      if (wakeLockRef.current && !wakeLockRef.current.released) {
+        setWakeLockActive(true);
+        return true;
+      }
+      const lock = await navigator.wakeLock.request('screen');
+      wakeLockRef.current = lock;
+      setWakeLockActive(true);
+      lock.addEventListener('release', () => {
+        if (wakeLockRef.current === lock) wakeLockRef.current = null;
+        setWakeLockActive(false);
+      }, { once: true });
+      return true;
+    } catch (error) {
+      setWakeLockActive(false);
+      console.warn('Screen Wake Lock tidak dapat diaktifkan:', error);
+      return false;
+    }
+  }, []);
+
+  const activateBackgroundNotifications = useCallback(async () => {
+    if (!isKasir || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      setPushMessage('Browser ini belum mendukung notifikasi latar belakang.');
+      return;
+    }
+
+    let wakeLockPromise = null;
+    if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+      wakeLockPromise = requestScreenWakeLock();
+    }
+
+    setPushBusy(true);
+    setPushMessage('');
+    try {
+      let permission = Notification.permission;
+      if (permission === 'default') permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Izin notifikasi belum diberikan. Izinkan notifikasi untuk situs ini melalui pengaturan browser.');
+
+      const registration = await navigator.serviceWorker.register('/service-worker.js');
+      const keyResponse = await api.get('/notifications/push-public-key');
+      const publicKey = keyResponse?.data?.publicKey;
+      if (!publicKey) throw new Error('Kunci notifikasi belum tersedia di server. Periksa konfigurasi VAPID.');
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: base64UrlToUint8Array(publicKey)
+        });
+      }
+
+      await api.post('/notifications/push-subscriptions', subscription.toJSON());
+      setPushEnabled(true);
+      setPushMessage('Notifikasi latar belakang aktif. Suara notifikasi mengikuti pengaturan Windows/browser saat tab ditutup.');
+      if (wakeLockPromise) {
+        const locked = await wakeLockPromise;
+        if (locked) localStorage.setItem(keepAwakeKey, '1');
+        else setPushMessage('Notifikasi latar belakang aktif. Browser tidak dapat menjaga layar tetap menyala pada kondisi ini.');
+      }
+      if (audioRef.current) {
+        audioRef.current.play().then(() => {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+          setSoundBlocked(false);
+        }).catch(() => setSoundBlocked(true));
+      }
+    } catch (error) {
+      if (wakeLockPromise) {
+        const lockSucceeded = await wakeLockPromise;
+        if (lockSucceeded && wakeLockRef.current) {
+          await wakeLockRef.current.release();
+          wakeLockRef.current = null;
+        }
+      }
+      const message = error?.response?.data?.error || error.message || 'Gagal mengaktifkan notifikasi latar belakang.';
+      setPushMessage(message);
+    } finally {
+      setPushBusy(false);
+    }
+  }, [isKasir, keepAwakeKey, requestScreenWakeLock]);
+
+  useEffect(() => {
+    if (!isKasir || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return undefined;
+    let cancelled = false;
+    const syncExistingSubscription = async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('/service-worker.js');
+        const keyResponse = await api.get('/notifications/push-public-key');
+        if (!keyResponse?.data?.publicKey) return;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription && Notification.permission === 'granted') {
+          await api.post('/notifications/push-subscriptions', subscription.toJSON());
+          if (!cancelled) setPushEnabled(true);
+        }
+      } catch (error) {
+        if (!cancelled) console.warn('Subscription notifikasi belum tersinkron:', error?.response?.data || error);
+      }
+    };
+    syncExistingSubscription();
+    return () => { cancelled = true; };
+  }, [isKasir]);
+
+  useEffect(() => {
+    if (!isKasir) return undefined;
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && localStorage.getItem(keepAwakeKey) === '1') {
+        requestScreenWakeLock();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    handleVisibility();
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [isKasir, keepAwakeKey, requestScreenWakeLock]);
+
+  useEffect(() => {
+    if (!isKasir || !('serviceWorker' in navigator)) return undefined;
+    const handleWorkerMessage = event => {
+      if (event.data?.type !== 'DISMISS_NEW_ORDER_ALERT') return;
+      const closedIds = new Set((event.data.orderIds || []).map(id => String(id)));
+      if (closedIds.size === 0) {
+        dismissAlert();
+        return;
+      }
+      const remainingIds = alertIdsRef.current.filter(id => !closedIds.has(String(id)));
+      alertIdsRef.current = remainingIds;
+      setActiveAlertIds(remainingIds);
+      writeStoredIds(alertKey, remainingIds);
+      if (remainingIds.length === 0 && audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handleWorkerMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', handleWorkerMessage);
+  }, [isKasir, dismissAlert, alertKey]);
 
   useEffect(() => {
     if (!isKasir) return undefined;
@@ -249,12 +407,28 @@ export const KasirOrderNotificationProvider = ({ children }) => {
     activeAlertCount: activeAlertIds.length,
     dismissAlert,
     enableSound,
-    soundBlocked
-  }), [unreadOrderIds.length, activeAlertIds.length, dismissAlert, enableSound, soundBlocked]);
+    soundBlocked,
+    pushEnabled,
+    wakeLockActive,
+    activateBackgroundNotifications
+  }), [unreadOrderIds.length, activeAlertIds.length, dismissAlert, enableSound, soundBlocked, pushEnabled, wakeLockActive, activateBackgroundNotifications]);
 
   return (
     <KasirOrderNotificationContext.Provider value={contextValue}>
       {children}
+      {isKasir && !pushEnabled && (
+        <div style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1190, width: 'min(330px, calc(100vw - 36px))', padding: '12px 14px', borderRadius: '12px', background: '#171923', border: '1px solid #4b4028', boxShadow: '0 10px 28px rgba(0,0,0,.3)' }}>
+          <div style={{ color: '#f1f5f9', fontSize: '0.78rem', fontWeight: 800, marginBottom: '4px' }}>Aktifkan notifikasi latar belakang</div>
+          <div style={{ color: '#9ca3af', fontSize: '0.68rem', lineHeight: 1.45, marginBottom: '9px' }}>Agar pesanan tetap memberi notifikasi saat tab tidak terbuka.</div>
+          <button type="button" disabled={pushBusy} onClick={activateBackgroundNotifications} style={{ width: '100%', border: 0, borderRadius: '8px', padding: '8px 10px', background: '#d8a744', color: '#171923', fontWeight: 800, fontSize: '0.72rem', cursor: pushBusy ? 'wait' : 'pointer', opacity: pushBusy ? 0.7 : 1 }}>
+            {pushBusy ? 'Mengaktifkan...' : 'Aktifkan Notifikasi & Jaga Layar'}
+          </button>
+          {pushMessage && <div role="status" style={{ color: '#e5bd65', fontSize: '0.65rem', marginTop: '7px', lineHeight: 1.4 }}>{pushMessage}</div>}
+        </div>
+      )}
+      {isKasir && pushEnabled && pushMessage && (
+        <div role="status" style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1180, maxWidth: '300px', padding: '8px 11px', borderRadius: '9px', background: '#171923', border: '1px solid #315b43', color: '#86efac', fontSize: '0.66rem' }}>{pushMessage}</div>
+      )}
       {isKasir && (
         <KasirNewOrderBanner
           count={activeAlertIds.length}

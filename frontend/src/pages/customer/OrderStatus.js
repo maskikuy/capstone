@@ -131,7 +131,7 @@ const OrderStatus = () => {
         const blob = await new Promise((resolve, reject) => {
           canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Gagal membuat gambar nota')), 'image/png');
         });
-        const file = new File([blob], `Nota-Billion-Cafe-${orderId}.png`, { type: 'image/png' });
+        const file = new File([blob], `Nota-Billion-Coffee-${orderId}.png`, { type: 'image/png' });
 
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: `Nota Pesanan ${orderId}` });
@@ -139,7 +139,7 @@ const OrderStatus = () => {
           const imageUrl = URL.createObjectURL(blob);
           const link = document.createElement('a');
           link.href = imageUrl;
-          link.download = `Nota-Billion-Cafe-${orderId}.png`;
+          link.download = `Nota-Billion-Coffee-${orderId}.png`;
           document.body.appendChild(link);
           link.click();
           link.remove();

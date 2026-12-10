@@ -85,7 +85,7 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
       {isOpen && (
         <div
           role="menu"
-          aria-label="Menu Billion Cafe"
+          aria-label="Menu Billion Coffee"
           style={{
             position: 'absolute',
             top: 'calc(100% + 8px)',

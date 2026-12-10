@@ -63,8 +63,8 @@ const About = () => {
         </button>
 
         <img
-          src="/images/bilion-cafe-logo.png"
-          alt="Logo Billion Cafe"
+          src="/images/bilion-coffee-logo.png"
+          alt="Logo Billion Coffee"
           style={{ width: '140px', height: '54px', objectFit: 'contain', flexShrink: 0, background: 'transparent', border: 0, borderRadius: 0, boxShadow: 'none', mixBlendMode: 'normal' }}
         />
 
@@ -136,7 +136,7 @@ const About = () => {
             color: '#f1f5f9',
             fontSize: '1.7rem'
           }}>
-            Billion Cafe
+            Billion Coffee
           </h2>
 
           <p className="mb-0 mx-auto" style={{
@@ -146,10 +146,10 @@ const About = () => {
             maxWidth: '600px'
           }}>
             Kami merupakan tim pengembang yang merancang dan mengembangkan
-            sistem informasi Billion Cafe sebagai bagian dari Capstone Project.
+            sistem informasi Billion Coffee sebagai bagian dari Capstone Project.
             Melalui pengembangan sistem ini, kami berupaya menghadirkan solusi
             digital yang mendukung proses pemesanan mandiri serta pengelolaan
-            inventaris cafe berbasis web.
+            inventaris coffee berbasis web.
           </p>
         </section>
 
@@ -189,7 +189,7 @@ const About = () => {
           }}>
             <img
               src="/images/team-kami.jpg"
-              alt="Foto bersama Tim Pengembang Billion Cafe"
+              alt="Foto bersama Tim Pengembang Billion Coffee"
               style={{
                 display: 'block',
                 width: '100%',
@@ -301,7 +301,7 @@ const About = () => {
             Segala puji dan syukur kami panjatkan ke hadirat Allah SWT atas
             rahmat, karunia, kesehatan, dan kemudahan yang telah diberikan
             sehingga kami dapat menyelesaikan proses pengembangan sistem
-            Billion Cafe ini.
+            Billion Coffee ini.
           </p>
 
           <p style={{
@@ -335,7 +335,7 @@ const About = () => {
             Setiap proses dan tantangan yang kami lalui menjadi pengalaman
             serta pembelajaran berharga bagi kami. Semoga sistem yang
             dikembangkan dapat memberikan manfaat dan menjadi langkah
-            kecil dalam mendukung digitalisasi layanan Billion Cafe.
+            kecil dalam mendukung digitalisasi layanan Billion Coffee.
           </p>
 
           <div style={{
@@ -357,7 +357,7 @@ const About = () => {
             fontSize: '0.85rem',
             fontWeight: '600'
           }}>
-            Tim Pengembang Billion Cafe
+            Tim Pengembang Billion Coffee
           </span>
 
         </section>
@@ -368,7 +368,7 @@ const About = () => {
             color: '#64748b',
             fontSize: '0.72rem'
           }}>
-            Billion Cafe · Capstone Project
+            Billion Coffee · Capstone Project
           </p>
 
           <p className="mb-0" style={{

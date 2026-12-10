@@ -221,6 +221,20 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE product_variant_recipes MODIFY COLUMN quantity_adjustment DECIMAL(18,3) NOT NULL");
         logger.info('Ensured product_variant_recipes table exists');
 
+        await conn.query(`CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            user_role VARCHAR(20) NOT NULL,
+            endpoint TEXT NOT NULL,
+            endpoint_hash CHAR(64) NOT NULL,
+            subscription_json LONGTEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_push_subscriptions_endpoint_hash (endpoint_hash),
+            INDEX idx_push_subscriptions_role_user (user_role, user_id)
+        ) ENGINE=InnoDB;`);
+        logger.info('Ensured push_subscriptions table exists');
+
         const [rows] = await conn.query('SELECT COUNT(*) as c FROM inventories');
         if (rows && rows[0] && Number(rows[0].c) === 0) {
             const insertSql = `INSERT INTO inventories (name, category_id, selling_price, initial_cost, price_type, retail_price_per_unit, grosir_price_per_unit, grosir_min_qty, stock_available, stock_unit, low_stock_threshold, warehouse_stock, real_stock, is_available) VALUES ?`;

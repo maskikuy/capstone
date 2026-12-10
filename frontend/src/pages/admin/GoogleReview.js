@@ -95,7 +95,7 @@ const GoogleReview = () => {
               marginBottom: '12px'
             }}
           >
-            BILLION CAFE
+            BILLION COFFEE
           </span>
 
           <h2
@@ -120,7 +120,7 @@ const GoogleReview = () => {
             }}
           >
             Kelola tautan ulasan Google untuk memudahkan pelanggan
-            memberikan penilaian dan pengalaman mereka terhadap Billion Cafe.
+            memberikan penilaian dan pengalaman mereka terhadap Billion Coffee.
           </p>
         </div>
 
@@ -267,7 +267,7 @@ const GoogleReview = () => {
                     marginTop: '8px'
                   }}
                 >
-                  Contoh: https://g.page/r/billion-cafe/review
+                  Contoh: https://g.page/r/billion-coffee/review
                 </small>
               </div>
 

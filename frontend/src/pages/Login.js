@@ -56,7 +56,7 @@ const Login = () => {
 
         <div className="text-center">
           <div className="login-brand-icon">
-            <img src="/images/bilion-cafe-logo.png" alt="Billion Coffee" />
+            <img src="/images/bilion-coffee-logo.png" alt="Billion Coffee" />
           </div>
 
           <div className="login-title-divider">

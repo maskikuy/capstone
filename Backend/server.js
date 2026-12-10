@@ -18,6 +18,7 @@ import { ensureInventoryTable } from './src/utils/initDb.js';
 import settingsRoute from './src/routes/settingsRoute.js';
 import productRecipeRoute from './src/routes/productRecipeRoute.js';
 import discountRoute from './src/routes/discountRoute.js';
+import pushNotificationRoute from './src/routes/pushNotificationRoute.js';
 
 dotenv.config();
 
@@ -34,6 +35,7 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(httpLogger);
 app.use('/api', orderRoute);
+app.use('/api', pushNotificationRoute);
 app.use('/api/auth', authRoute, limiter.authLimiter);
 app.use('/uploads', express.static('./src/uploads'));
 app.use('/api', productRoute);
