@@ -237,11 +237,11 @@ const Welcome = () => {
                 <br />
                 To Experience
                 <br />
-                <span>Billion Coffee.</span>
+                <span>Billion Cafe.</span>
               </h1>
 
               <p className="welcome-hero-description">
-                Pengalaman coffee yang lebih praktis melalui pemesanan mandiri
+                Pengalaman cafe yang lebih praktis melalui pemesanan mandiri
                 dan pengelolaan operasional yang terintegrasi dalam satu
                 platform digital.
               </p>
@@ -268,7 +268,7 @@ const Welcome = () => {
                 </span>
 
                 <div>
-                  <strong>Integrated Coffee Management</strong>
+                  <strong>Integrated Cafe Management</strong>
                   <small>Ordering · Inventory · Analytics</small>
                 </div>
               </div>
@@ -296,7 +296,7 @@ const Welcome = () => {
                   <div className="welcome-mockup-topbar">
                     <div className="welcome-mockup-brand">
                       <Coffee size={14} />
-                      Billion Coffee
+                      Billion Cafe
                     </div>
                     <div className="welcome-window-dots">
                       <span />
@@ -360,8 +360,8 @@ const Welcome = () => {
                         >
                           <defs>
                             <linearGradient id="billionChartGradient" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="#d8a744" stopOpacity=".35" />
-                              <stop offset="100%" stopColor="#d8a744" stopOpacity="0" />
+                              <stop offset="0%" stopColor="#d4d4d4" stopOpacity=".35" />
+                              <stop offset="100%" stopColor="#d4d4d4" stopOpacity="0" />
                             </linearGradient>
                           </defs>
 
@@ -373,16 +373,16 @@ const Welcome = () => {
                           <path
                             d="M0 110 L75 90 L145 98 L220 52 L290 69 L365 28 L430 43 L500 9"
                             fill="none"
-                            stroke="#d8a744"
+                            stroke="#d4d4d4"
                             strokeWidth="3"
                             strokeLinecap="round"
                             strokeLinejoin="round"
                           />
 
-                          <circle cx="75" cy="90" r="4" fill="#f2d58a" />
-                          <circle cx="220" cy="52" r="4" fill="#f2d58a" />
-                          <circle cx="365" cy="28" r="4" fill="#f2d58a" />
-                          <circle cx="500" cy="9" r="4" fill="#f2d58a" />
+                          <circle cx="75" cy="90" r="4" fill="#f4f4f4" />
+                          <circle cx="220" cy="52" r="4" fill="#f4f4f4" />
+                          <circle cx="365" cy="28" r="4" fill="#f4f4f4" />
+                          <circle cx="500" cy="9" r="4" fill="#f4f4f4" />
                         </svg>
 
                         <div className="welcome-chart-labels">
@@ -430,7 +430,7 @@ const Welcome = () => {
                 <div className="welcome-phone-screen">
                   <div className="welcome-phone-brand">
                     <Coffee size={14} />
-                    <strong>Billion Coffee</strong>
+                    <strong>Billion Cafe</strong>
                   </div>
 
                   <div className="welcome-phone-greeting">
@@ -510,15 +510,15 @@ const Welcome = () => {
               <h2>
                 More than just
                 <br />
-                <span>a coffee website.</span>
+                <span>a cafe website.</span>
               </h2>
             </div>
 
             <div className="welcome-about-description">
               <p>
-                Billion Coffee merupakan sistem informasi manajemen coffee
+                Billion Cafe merupakan sistem informasi manajemen cafe
                 yang dikembangkan untuk mendukung proses operasional
-                coffee melalui teknologi berbasis web.
+                cafe melalui teknologi berbasis web.
               </p>
 
               <p>
@@ -550,7 +550,7 @@ const Welcome = () => {
 
               <p>
                 Dirancang untuk membantu proses pemesanan dan
-                pengelolaan coffee menjadi lebih praktis.
+                pengelolaan cafe menjadi lebih praktis.
               </p>
             </div>
 
@@ -607,7 +607,7 @@ const Welcome = () => {
                 </div>
                 <small>STEP 01</small>
                 <h3>Scan QR Code</h3>
-                <p>Pelanggan memindai QR Code yang tersedia di meja coffee.</p>
+                <p>Pelanggan memindai QR Code yang tersedia di meja cafe.</p>
               </article>
 
               <div className="welcome-process-connector">
@@ -696,7 +696,7 @@ const Welcome = () => {
                 </h2>
 
                 <p>
-                  Di balik Billion Coffee terdapat empat anggota tim pengembang
+                  Di balik Billion Cafe terdapat empat anggota tim pengembang
                   yang bekerja melalui kolaborasi, kreativitas, dan penerapan
                   teknologi untuk menghadirkan solusi digital yang bermanfaat.
                 </p>
@@ -720,7 +720,7 @@ const Welcome = () => {
                 <div className="welcome-team-photo">
                   <img
                     src="/images/team-kami.jpg"
-                    alt="Foto bersama Tim Pengembang Billion Coffee"
+                    alt="Foto bersama Tim Pengembang Billion Cafe"
                   />
                 </div>
 
@@ -834,11 +834,11 @@ const Welcome = () => {
               <h2>
                 Welcome to
                 <br />
-                <span>Billion Coffee.</span>
+                <span>Billion Cafe.</span>
               </h2>
 
               <p>
-                Masuk dan jelajahi sistem manajemen coffee yang terintegrasi.
+                Masuk dan jelajahi sistem manajemen cafe yang terintegrasi.
               </p>
 
               <button
@@ -866,13 +866,13 @@ const Welcome = () => {
             </a>
 
             <p>
-              A digital platform for smarter coffee management
+              A digital platform for smarter cafe management
               and better customer experiences.
             </p>
           </div>
 
           <div className="welcome-footer-bottom">
-            <span>© 2026 Billion Coffee. All rights reserved.</span>
+            <span>© 2026 Billion Cafe. All rights reserved.</span>
             <span>Capstone Project · Teknologi Informasi UMY</span>
           </div>
 
