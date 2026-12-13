@@ -156,21 +156,21 @@ const OrderStatus = () => {
     return (
       <div
         style={{
-          background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.12), transparent 55%), #0c0d12',
+          background: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.08), transparent 55%), #0a0a0a',
           minHeight: '100vh',
-          color: '#f1f5f9'
+          color: '#f5f5f5'
         }}
         className="d-flex flex-column align-items-center justify-content-center px-3 text-center"
       >
-        <h4 className="fw-bold mb-3" style={{ fontFamily: "Georgia, 'Times New Roman', serif", color: '#e3bd69' }}>
+        <h4 className="fw-bold mb-3" style={{ fontFamily: "Georgia, 'Times New Roman', serif", color: '#ffffff' }}>
           Data pesanan tidak ditemukan.
         </h4>
         <Link
           to="/customer/menu"
           className="btn py-2 px-4 fw-bold"
           style={{
-            background: 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)',
-            color: '#141414',
+            background: 'linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%)',
+            color: '#0a0a0a',
             borderRadius: '999px',
             border: 'none'
           }}
@@ -185,16 +185,16 @@ const OrderStatus = () => {
     return (
       <div
         style={{
-          background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.12), transparent 55%), #0c0d12',
+          background: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.08), transparent 55%), #0a0a0a',
           minHeight: '100vh',
-          color: '#f1f5f9'
+          color: '#f5f5f5'
         }}
         className="d-flex flex-column justify-content-center align-items-center"
       >
-        <div className="spinner-border" style={{ width: '3rem', height: '3rem', color: '#d8a744' }} role="status">
+        <div className="spinner-border" style={{ width: '3rem', height: '3rem', color: '#ffffff' }} role="status">
           <span className="visually-hidden">Loading...</span>
         </div>
-        <p className="mt-3" style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Mengambil status pesanan...</p>
+        <p className="mt-3" style={{ color: '#a3a3a3', fontSize: '0.9rem' }}>Mengambil status pesanan...</p>
       </div>
     );
   }
@@ -209,28 +209,28 @@ const OrderStatus = () => {
             desc: fullOrder?.payment_method === 'cash'
               ? 'Pesananmu sudah masuk ke kasir. Silakan lakukan pembayaran langsung kepada kasir.'
               : 'Pesanan belum diteruskan ke dapur karena pembayaran belum berhasil.',
-            accentColor: '#e3bd69'
+            accentColor: '#ffffff'
           };
         }
         return {
           icon: <Hourglass size={44} strokeWidth={1.5} />,
           title: 'Pesanan Diterima',
           desc: 'Pembayaran berhasil. Pesanan sedang menunggu untuk diproses.',
-          accentColor: '#e3bd69'
+          accentColor: '#ffffff'
         };
       case 'processing':
         return {
           icon: <ChefHat size={46} strokeWidth={1.5} />,
           title: 'Sedang Dimasak',
           desc: 'Koki kami sedang menyiapkan hidangan spesial untukmu!',
-          accentColor: '#e3bd69'
+          accentColor: '#ffffff'
         };
       case 'completed':
         return {
           icon: <Check size={46} strokeWidth={1.8} />,
           title: 'Pesanan Selesai',
           desc: 'Pesananmu sudah selesai disiapkan. Selamat menikmati!',
-          accentColor: '#e3bd69'
+          accentColor: '#ffffff'
         };
       case 'cancelled':
         if (String(fullOrder?.payment_method || '').toLowerCase() === 'qris') {
@@ -238,21 +238,21 @@ const OrderStatus = () => {
             icon: <X size={46} strokeWidth={1.8} />,
             title: 'Pembayaran Dibatalkan',
             desc: 'Kamu membatalkan pembayaran QRIS sebelum pembayaran berhasil. Pesanan tidak diteruskan ke kasir.',
-            accentColor: '#ef4444'
+            accentColor: '#d4d4d4'
           };
         }
         return {
           icon: <X size={46} strokeWidth={1.8} />,
           title: 'Pesanan Ditolak',
           desc: 'Pesanan kamu dibatalkan oleh kasir. Silakan temui kasir jika membutuhkan informasi lebih lanjut.',
-          accentColor: '#ef4444'
+          accentColor: '#d4d4d4'
         };
       default:
         return {
           icon: <HelpCircle size={44} strokeWidth={1.5} />,
           title: 'Status Tidak Diketahui',
           desc: '',
-          accentColor: '#94a3b8'
+          accentColor: '#a3a3a3'
         };
     }
   };
@@ -284,7 +284,7 @@ const OrderStatus = () => {
           <div
             className="status-icon-ring"
             style={{
-              borderColor: status === 'cancelled' ? 'rgba(239, 68, 68, 0.6)' : '#c9973b',
+              borderColor: status === 'cancelled' ? 'rgba(255, 255, 255, 0.4)' : '#ffffff',
               color: info.accentColor
             }}
           >
@@ -316,15 +316,15 @@ const OrderStatus = () => {
                 maxWidth: '520px',
                 padding: '10px 14px',
                 borderRadius: '10px',
-                background: 'rgba(216, 167, 68, 0.08)',
-                border: '1px solid rgba(216, 167, 68, 0.22)',
-                color: '#cbd5e1',
+                background: 'rgba(255, 255, 255, 0.06)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                color: '#d4d4d4',
                 textAlign: 'center',
                 fontSize: '12.5px',
                 lineHeight: 1.5
               }}
             >
-              Mau membatalkan pesanan? <strong style={{ color: '#e3bd69' }}>Temui kasir.</strong>
+              Mau membatalkan pesanan? <strong style={{ color: '#ffffff' }}>Temui kasir.</strong>
             </div>
           )}
 
@@ -415,7 +415,7 @@ const OrderStatus = () => {
         <div
           className="modal show d-block"
           style={{
-            background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.15), transparent 55%), rgba(10, 11, 16, 0.96)',
+            background: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.08), transparent 55%), rgba(10, 10, 10, 0.96)',
             backdropFilter: 'blur(10px)',
             zIndex: 1060,
             overflowY: 'auto'
@@ -433,15 +433,15 @@ const OrderStatus = () => {
 
               <div className="rating-brand-header">
                 <svg className="brand-ornament-svg" viewBox="0 0 220 22" fill="none">
-                  <path d="M15 16 H85 C93 16 96 6 110 6 C124 6 127 16 135 16 H205" stroke="#c9973b" strokeWidth="1.2" />
-                  <circle cx="110" cy="12" r="2.5" fill="#e5bd65" />
+                  <path d="M15 16 H85 C93 16 96 6 110 6 C124 6 127 16 135 16 H205" stroke="#a3a3a3" strokeWidth="1.2" />
+                  <circle cx="110" cy="12" r="2.5" fill="#ffffff" />
                 </svg>
 
                 <h2 className="rating-brand-title">Billion Coffee</h2>
 
                 <svg className="brand-ornament-svg" viewBox="0 0 220 22" fill="none">
-                  <path d="M15 6 H85 C93 6 96 16 110 16 C124 16 127 6 135 6 H205" stroke="#c9973b" strokeWidth="1.2" />
-                  <circle cx="110" cy="10" r="2.5" fill="#e5bd65" />
+                  <path d="M15 6 H85 C93 6 96 16 110 16 C124 16 127 6 135 6 H205" stroke="#a3a3a3" strokeWidth="1.2" />
+                  <circle cx="110" cy="10" r="2.5" fill="#ffffff" />
                 </svg>
               </div>
 
@@ -451,15 +451,15 @@ const OrderStatus = () => {
                 <div className="rating-coffee-icon">
                   <svg width="76" height="76" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
 
-                    <path d="M27 10C25 14 29 16 27 20" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
-                    <path d="M35 8C33 13 37 15 35 20" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M27 10C25 14 29 16 27 20" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M35 8C33 13 37 15 35 20" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
 
-                    <ellipse cx="30" cy="26" rx="14" ry="4" stroke="#e3bd69" strokeWidth="2" fill="rgba(216, 167, 68, 0.12)" />
-                    <path d="M16 26C16 37 21 44 30 44C39 44 44 37 44 26" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
+                    <ellipse cx="30" cy="26" rx="14" ry="4" stroke="#ffffff" strokeWidth="2" fill="rgba(255, 255, 255, 0.1)" />
+                    <path d="M16 26C16 37 21 44 30 44C39 44 44 37 44 26" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
 
-                    <path d="M44 29H47C50.3137 29 53 31.6863 53 35C53 38.3137 50.3137 41 47 41H41.5" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M44 29H47C50.3137 29 53 31.6863 53 35C53 38.3137 50.3137 41 47 41H41.5" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
 
-                    <path d="M12 46C12 49.5 20 52 30 52C40 52 48 49.5 48 46" stroke="#e3bd69" strokeWidth="2" strokeLinecap="round" />
+                    <path d="M12 46C12 49.5 20 52 30 52C40 52 48 49.5 48 46" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </div>
 
@@ -480,7 +480,7 @@ const OrderStatus = () => {
                   }}
                 >
                   <span>Beri Ulasan di Google</span>
-                  <Star size={16} fill="#141414" stroke="#141414" style={{ marginLeft: '7px', marginTop: '-2px' }} />
+                  <Star size={16} fill="#0a0a0a" stroke="#0a0a0a" style={{ marginLeft: '7px', marginTop: '-2px' }} />
                 </a>
               </div>
             </div>
@@ -491,8 +491,8 @@ const OrderStatus = () => {
       <style>{`
         .billion-status-page {
           min-height: 100vh;
-          background: radial-gradient(ellipse at top, rgba(216, 167, 68, 0.14), transparent 55%), #0c0d12;
-          color: #f1f5f9;
+          background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.08), transparent 55%), #0a0a0a;
+          color: #f5f5f5;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -512,19 +512,19 @@ const OrderStatus = () => {
         .status-top-divider > span:not(.status-divider-dot) {
           height: 1px;
           flex: 1;
-          background: linear-gradient(90deg, transparent, rgba(201, 151, 59, 0.75));
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55));
         }
 
         .status-top-divider > span:last-child {
-          background: linear-gradient(90deg, rgba(201, 151, 59, 0.75), transparent);
+          background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent);
         }
 
         .status-divider-dot {
           width: 7px;
           height: 7px;
           border-radius: 50%;
-          background: #e5bd65;
-          box-shadow: 0 0 10px rgba(229, 189, 101, 0.65);
+          background: #ffffff;
+          box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
         }
 
         .status-main-wrapper {
@@ -543,18 +543,18 @@ const OrderStatus = () => {
         }
 
         .status-customer-subtitle {
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 14px;
           margin: 0;
         }
 
         .status-luxury-card {
-          background: radial-gradient(ellipse at top, rgba(216, 167, 68, 0.08), transparent 55%), #171821;
-          border: 1px solid rgba(216, 167, 68, 0.48);
+          background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.05), transparent 55%), #141414;
+          border: 1px solid rgba(255, 255, 255, 0.28);
           border-radius: 22px;
           padding: 36px 24px 30px;
           text-align: center;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 25px rgba(216, 167, 68, 0.06);
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 25px rgba(255, 255, 255, 0.04);
         }
 
         .status-icon-ring {
@@ -562,9 +562,9 @@ const OrderStatus = () => {
           height: 104px;
           margin: 0 auto 22px;
           border-radius: 50%;
-          border: 2.5px solid #c9973b;
-          box-shadow: inset 0 0 18px rgba(216, 167, 68, 0.14), 0 0 20px rgba(216, 167, 68, 0.1);
-          background: radial-gradient(circle, rgba(216, 167, 68, 0.12), rgba(22, 23, 32, 0.92));
+          border: 2.5px solid #ffffff;
+          box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.1), 0 0 20px rgba(255, 255, 255, 0.08);
+          background: radial-gradient(circle, rgba(255, 255, 255, 0.09), rgba(20, 20, 20, 0.92));
           display: flex;
           align-items: center;
           justify-content: center;
@@ -578,7 +578,7 @@ const OrderStatus = () => {
         }
 
         .status-card-desc {
-          color: #e2e8f0;
+          color: #d4d4d4;
           font-size: 13.5px;
           line-height: 1.55;
           max-width: 280px;
@@ -596,14 +596,14 @@ const OrderStatus = () => {
         .gold-realtime-spinner {
           width: 16px;
           height: 16px;
-          border: 2.2px solid rgba(216, 167, 68, 0.25);
-          border-top-color: #d8a744;
+          border: 2.2px solid rgba(255, 255, 255, 0.22);
+          border-top-color: #ffffff;
           border-radius: 50%;
           animation: billion-spin 1s linear infinite;
         }
 
         .status-realtime-text {
-          color: #8b95a5;
+          color: #a3a3a3;
           font-size: 12.5px;
         }
 
@@ -625,9 +625,9 @@ const OrderStatus = () => {
           width: 100%;
           padding: 14px 20px;
           border-radius: 999px;
-          background: #171821;
-          border: 1px solid rgba(216, 167, 68, 0.55);
-          color: #f8fafc;
+          background: #141414;
+          border: 1px solid rgba(255, 255, 255, 0.45);
+          color: #f5f5f5;
           font-size: 14.5px;
           font-weight: 600;
           cursor: pointer;
@@ -635,8 +635,8 @@ const OrderStatus = () => {
         }
 
         .btn-billion-outline:hover {
-          border-color: #e5bd65;
-          background: rgba(216, 167, 68, 0.1);
+          border-color: #ffffff;
+          background: rgba(255, 255, 255, 0.1);
           color: #ffffff;
         }
 
@@ -644,9 +644,9 @@ const OrderStatus = () => {
           width: 100%;
           padding: 14px 20px;
           border-radius: 999px;
-          background: rgba(239, 68, 68, 0.08);
-          border: 1px solid rgba(239, 68, 68, 0.6);
-          color: #f87171;
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.4);
+          color: #d4d4d4;
           font-size: 14.5px;
           font-weight: 700;
           cursor: pointer;
@@ -654,22 +654,22 @@ const OrderStatus = () => {
         }
 
         .btn-cancel-order:hover {
-          background: rgba(239, 68, 68, 0.14);
-          border-color: #ef4444;
-          color: #fca5a5;
+          background: rgba(255, 255, 255, 0.14);
+          border-color: #ffffff;
+          color: #ffffff;
         }
 
         .btn-billion-gold {
           width: 100%;
           padding: 14px 20px;
           border-radius: 999px;
-          background: linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%);
+          background: linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%);
           border: none;
-          color: #141414;
+          color: #0a0a0a;
           font-size: 14.5px;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 8px 24px rgba(216, 167, 68, 0.25);
+          box-shadow: 0 8px 24px rgba(255, 255, 255, 0.16);
           transition: all 0.2s ease;
           display: inline-flex;
           align-items: center;
@@ -678,7 +678,7 @@ const OrderStatus = () => {
 
         .btn-billion-gold:hover {
           filter: brightness(1.06);
-          color: #141414;
+          color: #0a0a0a;
         }
         .rating-brand-header {
           margin-bottom: 24px;
@@ -695,7 +695,7 @@ const OrderStatus = () => {
           font-family: Georgia, 'Times New Roman', serif;
           font-size: 30px;
           font-weight: 700;
-          color: #e3bd69;
+          color: #ffffff;
           margin: 4px 0;
           letter-spacing: 0.4px;
         }
@@ -708,7 +708,7 @@ const OrderStatus = () => {
           margin: 0 auto 18px;
           display: flex;
           justify-content: center;
-          filter: drop-shadow(0 0 12px rgba(216, 167, 68, 0.18));
+          filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.16));
         }
 
         .rating-card-heading {
