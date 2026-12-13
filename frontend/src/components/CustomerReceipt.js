@@ -109,7 +109,7 @@ export const CustomerReceipt = ({ order, receiptRef }) => {
                   </div>
                 )}
                 {item.notes && (
-                  <div style={{ fontSize: '11px', paddingLeft: '10px', color: '#b91c1c', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                  <div style={{ fontSize: '11px', paddingLeft: '10px', color: '#333333', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                     Catatan: {item.notes}
                   </div>
                 )}
