@@ -48,7 +48,7 @@ const diningStylesCSS = `
 
   .dining-eyebrow {
     margin: 0 0 3px;
-    color: #c9973b;
+    color: #d4d4d4;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 2.4px;
@@ -56,7 +56,7 @@ const diningStylesCSS = `
 
   .dining-modal-title {
     margin: 0;
-    color: #f8e4b0;
+    color: #ffffff;
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 27px;
     font-weight: 700;
@@ -75,24 +75,24 @@ const diningStylesCSS = `
   .dining-title-divider > span:not(.dining-divider-dot) {
     height: 1px;
     flex: 1;
-    background: linear-gradient(90deg, transparent, #c9973b);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55));
   }
 
   .dining-title-divider > span:last-child {
-    background: linear-gradient(90deg, #c9973b, transparent);
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent);
   }
 
   .dining-divider-dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #e5bd65;
-    box-shadow: 0 0 8px rgba(229,189,101,0.4);
+    background: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
   }
 
   .dining-modal-subtitle {
     margin: 0 0 22px;
-    color: #aab1c0;
+    color: #a3a3a3;
     font-size: 12.5px;
     line-height: 1.5;
   }
@@ -113,30 +113,30 @@ const diningStylesCSS = `
     align-items: center;
     justify-content: center;
     text-align: center;
-    border: 1px solid #343444;
+    border: 1px solid #333333;
     border-radius: 16px;
-    background: linear-gradient(145deg, #20212c, #191a24 75%);
-    color: #f1f5f9;
+    background: linear-gradient(145deg, #1c1c1c, #121212 75%);
+    color: #f5f5f5;
     cursor: pointer;
     transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     overflow: hidden;
   }
 
   .dining-choice-card:hover {
-    border-color: rgba(216,167,68,0.72);
-    background: linear-gradient(145deg, #292638, #1b1c26 75%);
+    border-color: rgba(255, 255, 255, 0.72);
+    background: linear-gradient(145deg, #262626, #171717 75%);
     transform: translateY(-2px);
-    box-shadow: 0 8px 23px rgba(0,0,0,0.22);
+    box-shadow: 0 8px 23px rgba(0,0,0,0.35);
   }
 
   .dining-choice-card.selected {
-    border: 1.5px solid #d8a744;
-    background: linear-gradient(145deg, rgba(216,167,68,0.16), #1c1d27 78%);
-    box-shadow: inset 0 0 0 1px rgba(216,167,68,0.08), 0 0 20px rgba(216,167,68,0.08);
+    border: 1.5px solid #ffffff;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), #171717 78%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 0 20px rgba(255, 255, 255, 0.08);
   }
 
   .dining-choice-card:focus-visible {
-    outline: 2px solid #f0cf7a;
+    outline: 2px solid #ffffff;
     outline-offset: 3px;
   }
 
@@ -149,14 +149,14 @@ const diningStylesCSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(216,167,68,0.4);
+    border: 1px solid rgba(255, 255, 255, 0.45);
     border-radius: 50%;
-    color: #171717;
+    color: #0a0a0a;
     background: transparent;
   }
 
   .dining-choice-card.selected .dining-choice-check {
-    background: #d8a744;
+    background: #ffffff;
   }
 
   .dining-choice-icon {
@@ -166,16 +166,16 @@ const diningStylesCSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(216,167,68,0.35);
+    border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 15px;
-    color: #e0b65d;
-    background: rgba(216,167,68,0.09);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
   }
 
   .dining-choice-title {
     display: block;
     margin-bottom: 7px;
-    color: #f6e5bd;
+    color: #ffffff;
     font-size: 15px;
     font-weight: 800;
     line-height: 1.25;
@@ -185,7 +185,7 @@ const diningStylesCSS = `
     display: block;
     max-width: 190px;
     margin: 0 auto;
-    color: #aeb4c1;
+    color: #a3a3a3;
     font-size: 11.5px;
     font-weight: 400;
     line-height: 1.5;
@@ -198,7 +198,7 @@ const diningStylesCSS = `
     width: 50%;
     height: 2px;
     border-radius: 99px;
-    background: linear-gradient(90deg, transparent, #d8a744, transparent);
+    background: linear-gradient(90deg, transparent, #ffffff, transparent);
     opacity: 0.7;
   }
 
@@ -212,10 +212,10 @@ const diningStylesCSS = `
     justify-content: center;
     gap: 9px;
     position: relative;
-    border: 1px solid rgba(216,167,68,0.38);
+    border: 1px solid rgba(255, 255, 255, 0.32);
     border-radius: 11px;
-    background: linear-gradient(110deg, rgba(216,167,68,0.08), rgba(216,167,68,0.025));
-    color: #e5bd65;
+    background: linear-gradient(110deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
+    color: #f5f5f5;
     font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
@@ -223,28 +223,28 @@ const diningStylesCSS = `
   }
 
   .dining-about-trigger:hover {
-    border-color: rgba(216,167,68,0.75);
-    background: rgba(216,167,68,0.13);
+    border-color: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.12);
   }
 
   .dining-about-trigger-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #d8a744;
+    color: #ffffff;
   }
 
   .dining-about-trigger-arrow {
     position: absolute;
     right: 12px;
-    color: #81899a;
+    color: #a3a3a3;
     font-size: 10px;
     font-weight: 500;
   }
 
   .dining-modal-footer {
     margin: 14px 0 0;
-    color: #737d90;
+    color: #737373;
     font-size: 10.5px;
     line-height: 1.5;
   }
@@ -543,15 +543,15 @@ const Menu = () => {
         <div
           className="h-100 d-flex flex-column justify-content-between transition-all"
           style={{
-            background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.08), transparent 60%), #171821',
-            border: '1px solid rgba(216, 167, 68, 0.35)',
+            background: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.06), transparent 60%), #141414',
+            border: '1px solid rgba(255, 255, 255, 0.22)',
             borderRadius: '20px',
             overflow: 'hidden',
             opacity: isAvailable ? 1 : 0.6,
             padding: '12px',
             minWidth: 0,
             boxSizing: 'border-box',
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45), 0 0 15px rgba(216, 167, 68, 0.04)'
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.55), 0 0 15px rgba(255, 255, 255, 0.03)'
           }}
         >
           <div style={{ minWidth: 0 }}>
@@ -561,8 +561,8 @@ const Menu = () => {
                 overflow: 'hidden',
                 position: 'relative',
                 borderRadius: '14px',
-                backgroundColor: '#12131a',
-                border: '1px solid rgba(216, 167, 68, 0.2)'
+                backgroundColor: '#111111',
+                border: '1px solid rgba(255, 255, 255, 0.14)'
               }}
             >
               <ProductImage
@@ -579,8 +579,8 @@ const Menu = () => {
                   <span
                     className="badge"
                     style={{
-                      backgroundColor: '#ef4444',
-                      color: '#fff',
+                      backgroundColor: '#ffffff',
+                      color: '#0a0a0a',
                       fontSize: '0.8rem',
                       padding: '6px 14px',
                       borderRadius: '8px',
@@ -600,7 +600,7 @@ const Menu = () => {
                 style={{
                   fontSize: '0.98rem',
                   fontFamily: "Georgia, 'Times New Roman', serif",
-                  color: isAvailable ? '#ffffff' : '#94a3b8',
+                  color: isAvailable ? '#ffffff' : '#8a8a8a',
                   textDecoration: !isAvailable ? 'line-through' : 'none',
                   display: '-webkit-box',
                   WebkitBoxOrient: 'vertical',
@@ -621,7 +621,7 @@ const Menu = () => {
 
               <div
                 style={{
-                  color: '#e5bd65',
+                  color: '#e5e5e5',
                   fontWeight: '700',
                   fontSize: '1.05rem',
                   fontFamily: "Georgia, 'Times New Roman', serif",
@@ -640,7 +640,7 @@ const Menu = () => {
                 <div
                   style={{
                     fontSize: '0.72rem',
-                    color: '#cbd5e1',
+                    color: '#bfbfbf',
                     fontWeight: '500',
                     marginBottom: '6px',
                     minWidth: 0,
@@ -661,14 +661,14 @@ const Menu = () => {
               type="button"
               className="w-100 border-0 fw-bold transition-all"
               style={{
-                background: isAvailable ? 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)' : '#1c1d27',
-                color: isAvailable ? '#141414' : '#64748b',
+                background: isAvailable ? 'linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%)' : '#1c1c1c',
+                color: isAvailable ? '#0a0a0a' : '#737373',
                 padding: '9px 0',
                 borderRadius: '999px',
                 fontSize: '0.88rem',
                 fontWeight: '700',
                 cursor: isAvailable ? 'pointer' : 'not-allowed',
-                boxShadow: isAvailable ? '0 4px 12px rgba(216, 167, 68, 0.25)' : 'none'
+                boxShadow: isAvailable ? '0 4px 12px rgba(255, 255, 255, 0.14)' : 'none'
               }}
               disabled={!isAvailable}
               onClick={(event) => {
@@ -689,27 +689,27 @@ const Menu = () => {
       <div
         className="billion-service-selection-page"
         style={{
-          backgroundColor: '#0c0d12',
-          backgroundImage: 'radial-gradient(ellipse at top, rgba(216,167,68,0.16), transparent 55%)',
+          backgroundColor: '#0a0a0a',
+          backgroundImage: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.09), transparent 55%)',
           minHeight: '100vh',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           padding: '24px 18px',
-          color: '#f1f5f9'
+          color: '#f5f5f5'
         }}
       >
         <div
           className="dining-modal-content border-0 shadow-lg w-100"
           style={{
             maxWidth: '460px',
-            background: 'radial-gradient(ellipse at top, rgba(216,167,68,0.12), transparent 48%), #161720',
-            border: '1px solid rgba(216,167,68,0.45)',
+            background: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.07), transparent 48%), #141414',
+            border: '1px solid rgba(255, 255, 255, 0.3)',
             borderRadius: '24px',
             overflow: 'hidden',
-            color: '#f1f5f9',
-            boxShadow: '0 25px 70px rgba(0,0,0,0.65), 0 0 35px rgba(216,167,68,0.1)'
+            color: '#f5f5f5',
+            boxShadow: '0 25px 70px rgba(0,0,0,0.75), 0 0 35px rgba(255, 255, 255, 0.05)'
           }}
         >
           <div className="dining-modal-body" style={{ padding: '36px 28px 28px', textAlign: 'center' }}>
@@ -800,10 +800,10 @@ const Menu = () => {
     <div
       className="billion-customer-menu-page"
       style={{
-        backgroundColor: '#0c0d12',
-        backgroundImage: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.14), transparent 55%)',
+        backgroundColor: '#0a0a0a',
+        backgroundImage: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.08), transparent 55%)',
         minHeight: '100vh',
-        color: '#f1f5f9',
+        color: '#f5f5f5',
         paddingBottom: '95px'
       }}
     >
@@ -812,12 +812,12 @@ const Menu = () => {
       <div
         className="d-flex justify-content-between align-items-center p-3 sticky-top"
         style={{
-          backgroundColor: 'rgba(18, 19, 26, 0.95)',
-          borderBottom: '1px solid rgba(216, 167, 68, 0.25)',
+          backgroundColor: 'rgba(14, 14, 14, 0.95)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.18)',
           backdropFilter: 'blur(10px)',
           top: 0,
           zIndex: 1020,
-          boxShadow: '0 4px 16px rgba(0,0,0,0.4)'
+          boxShadow: '0 4px 16px rgba(0,0,0,0.45)'
         }}
       >
         <div style={{ minWidth: 0 }}>
@@ -877,8 +877,8 @@ const Menu = () => {
           whiteSpace: 'nowrap',
           top: '77px',
           zIndex: 1010,
-          backgroundColor: 'rgba(12, 13, 18, 0.95)',
-          borderBottom: '1px solid rgba(216, 167, 68, 0.18)',
+          backgroundColor: 'rgba(10, 10, 10, 0.95)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.14)',
           backdropFilter: 'blur(8px)'
         }}
       >
@@ -890,12 +890,12 @@ const Menu = () => {
             fontSize: '0.85rem',
             fontWeight: '700',
             background: activeCategory === 'all'
-              ? 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)'
-              : '#171821',
-            color: activeCategory === 'all' ? '#141414' : '#94a3b8',
-            border: activeCategory === 'all' ? 'none' : '1px solid rgba(216, 167, 68, 0.25)',
+              ? 'linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%)'
+              : '#141414',
+            color: activeCategory === 'all' ? '#0a0a0a' : '#a3a3a3',
+            border: activeCategory === 'all' ? 'none' : '1px solid rgba(255, 255, 255, 0.22)',
             cursor: 'pointer',
-            boxShadow: activeCategory === 'all' ? '0 4px 14px rgba(216, 167, 68, 0.35)' : 'none'
+            boxShadow: activeCategory === 'all' ? '0 4px 14px rgba(255, 255, 255, 0.2)' : 'none'
           }}
           onClick={() => setActiveCategory('all')}
         >
@@ -915,12 +915,12 @@ const Menu = () => {
                 fontSize: '0.85rem',
                 fontWeight: '700',
                 background: isActive
-                  ? 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)'
-                  : '#171821',
-                color: isActive ? '#141414' : '#94a3b8',
-                border: isActive ? 'none' : '1px solid rgba(216, 167, 68, 0.25)',
+                  ? 'linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%)'
+                  : '#141414',
+                color: isActive ? '#0a0a0a' : '#a3a3a3',
+                border: isActive ? 'none' : '1px solid rgba(255, 255, 255, 0.22)',
                 cursor: 'pointer',
-                boxShadow: isActive ? '0 4px 14px rgba(216, 167, 68, 0.35)' : 'none'
+                boxShadow: isActive ? '0 4px 14px rgba(255, 255, 255, 0.2)' : 'none'
               }}
               onClick={() => setActiveCategory(cat.id)}
             >
@@ -993,13 +993,13 @@ const Menu = () => {
             <button
               className="w-100 border-0 d-flex justify-content-between align-items-center shadow-lg transition-all"
               style={{
-                background: 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)',
-                color: '#141414',
+                background: 'linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%)',
+                color: '#0a0a0a',
                 padding: '14px 24px',
                 borderRadius: '999px',
                 fontWeight: '700',
                 cursor: 'pointer',
-                boxShadow: '0 10px 32px rgba(216, 167, 68, 0.45)'
+                boxShadow: '0 10px 32px rgba(255, 255, 255, 0.2)'
               }}
               onClick={() => navigate('/customer/checkout')}
             >
@@ -1044,16 +1044,16 @@ const Menu = () => {
             <div
               className="modal-content border-0 customer-product-modal-content"
               style={{
-                background: 'radial-gradient(ellipse at top, rgba(216, 167, 68, 0.12), transparent 55%), #171821',
-                border: '1px solid rgba(216, 167, 68, 0.48)',
+                background: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.07), transparent 55%), #141414',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
                 borderRadius: '24px',
-                color: '#f1f5f9',
+                color: '#f5f5f5',
                 overflow: 'hidden',
                 height: 'auto',
                 minHeight: 0,
                 display: 'flex',
                 flexDirection: 'column',
-                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(216, 167, 68, 0.08)'
+                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 255, 255, 0.05)'
               }}
             >
               <div className="modal-header customer-product-modal-header border-0 pb-0 pt-4 px-4 d-flex justify-content-between align-items-start">
@@ -1072,14 +1072,14 @@ const Menu = () => {
                 <ProductImage
                   src={selectedProduct.image_url}
                   className="w-100 rounded mb-3 customer-product-detail-image"
-                  style={{ height: '150px', maxHeight: '150px', objectFit: 'cover', objectPosition: 'center', borderRadius: '16px', border: '1px solid rgba(216, 167, 68, 0.25)' }}
+                  style={{ height: '150px', maxHeight: '150px', objectFit: 'cover', objectPosition: 'center', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.18)' }}
                   alt={selectedProduct.name}
                 />
 
                 {selectedProduct.description && (
                   <div className="customer-product-description">
                     <p style={{
-                      color: '#cbd5e1',
+                      color: '#d4d4d4',
                       fontSize: '0.88rem',
                       lineHeight: '1.6',
                       margin: 0,
@@ -1095,8 +1095,8 @@ const Menu = () => {
                 {selectedProduct.price_type === 'grosir' && (
                   <div
                     style={{
-                      backgroundColor: 'rgba(216, 167, 68, 0.1)',
-                      border: '1px solid rgba(216, 167, 68, 0.35)',
+                      backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                      border: '1px solid rgba(255, 255, 255, 0.25)',
                       borderRadius: '14px',
                       padding: '12px 14px',
                       fontSize: '0.82rem',
@@ -1104,13 +1104,13 @@ const Menu = () => {
                     }}
                   >
                     <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1" style={{ minWidth: 0 }}>
-                      <strong style={{ color: '#e5bd65', minWidth: 0, overflowWrap: 'anywhere' }}>📦 Promo Grosir</strong>
+                      <strong style={{ color: '#ffffff', minWidth: 0, overflowWrap: 'anywhere' }}>📦 Promo Grosir</strong>
 
                       {orderQty >= selectedProduct.grosir_min_qty ? (
                         <span
                           style={{
-                            backgroundColor: '#22c55e',
-                            color: '#fff',
+                            backgroundColor: '#ffffff',
+                            color: '#0a0a0a',
                             fontSize: '0.7rem',
                             fontWeight: '700',
                             padding: '2px 8px',
@@ -1120,20 +1120,20 @@ const Menu = () => {
                           Harga Grosir Aktif
                         </span>
                       ) : (
-                        <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>
+                        <span style={{ color: '#a3a3a3', fontSize: '0.72rem' }}>
                           Kurang {selectedProduct.grosir_min_qty - orderQty} pcs
                         </span>
                       )}
                     </div>
 
-                    <div style={{ color: '#cbd5e1', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.5 }}>
+                    <div style={{ color: '#d4d4d4', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.5 }}>
                       Beli min {selectedProduct.grosir_min_qty} pcs:{' '}
-                      <strong style={{ color: '#e5bd65', overflowWrap: 'anywhere' }}>
+                      <strong style={{ color: '#ffffff', overflowWrap: 'anywhere' }}>
                         Rp {parseInt(selectedProduct.grosir_price_per_unit, 10).toLocaleString('id-ID')}
                       </strong>/pcs
                     </div>
 
-                    <div style={{ color: '#94a3b8', fontSize: '0.75rem', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.5 }}>
+                    <div style={{ color: '#a3a3a3', fontSize: '0.75rem', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.5 }}>
                       Harga Satuan Normal: Rp {parseInt(selectedProduct.base_price, 10).toLocaleString('id-ID')}/pcs
                     </div>
                   </div>
@@ -1141,7 +1141,7 @@ const Menu = () => {
 
                 {productVariants.filter(v => v.product_id === selectedProduct.id).length > 0 && (
                   <div className="mb-3">
-                    <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.85rem', marginBottom: '8px', display: 'block' }}>
+                    <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.85rem', marginBottom: '8px', display: 'block' }}>
                       Opsi Tambahan:
                     </label>
 
@@ -1160,8 +1160,8 @@ const Menu = () => {
                               minWidth: 0,
                               maxWidth: '100%',
                               padding: '10px 12px',
-                              backgroundColor: '#12131a',
-                              border: '1px solid rgba(216, 167, 68, 0.25)',
+                              backgroundColor: '#111111',
+                              border: '1px solid rgba(255, 255, 255, 0.18)',
                               borderRadius: '12px',
                               boxSizing: 'border-box',
                               overflow: 'hidden'
@@ -1174,19 +1174,19 @@ const Menu = () => {
                                 id={`var-${v.id}`}
                                 checked={selectedVariants.some(sv => sv.id === v.id)}
                                 onChange={() => handleVariantToggle(v)}
-                                style={{ cursor: 'pointer', backgroundColor: '#171821', borderColor: 'rgba(216, 167, 68, 0.4)', flex: '0 0 auto', width: '1rem', height: '1rem', margin: '2px 0 0' }}
+                                style={{ cursor: 'pointer', backgroundColor: '#141414', borderColor: 'rgba(255, 255, 255, 0.4)', flex: '0 0 auto', width: '1rem', height: '1rem', margin: '2px 0 0' }}
                               />
 
                               <label
                                 className="form-check-label mb-0"
                                 htmlFor={`var-${v.id}`}
-                                style={{ color: '#f1f5f9', fontSize: '0.85rem', cursor: 'pointer', display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45, margin: 0 }}
+                                style={{ color: '#f5f5f5', fontSize: '0.85rem', cursor: 'pointer', display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45, margin: 0 }}
                               >
                                 {v.name}
                               </label>
                             </div>
 
-                            <span style={{ color: '#e5bd65', fontSize: '0.82rem', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
+                            <span style={{ color: '#e5e5e5', fontSize: '0.82rem', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
                               +Rp {parseInt(v.extra_price, 10).toLocaleString('id-ID')}
                             </span>
                           </div>
@@ -1196,7 +1196,7 @@ const Menu = () => {
                 )}
 
                 <div className="mb-3">
-                  <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.85rem', marginBottom: '6px', display: 'block' }}>
+                  <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.85rem', marginBottom: '6px', display: 'block' }}>
                     Catatan Khusus
                   </label>
 
@@ -1207,9 +1207,9 @@ const Menu = () => {
                     value={orderNotes}
                     onChange={e => setOrderNotes(e.target.value)}
                     style={{
-                      backgroundColor: '#12131a',
-                      border: '1px solid rgba(216, 167, 68, 0.35)',
-                      color: '#f8fafc',
+                      backgroundColor: '#111111',
+                      border: '1px solid rgba(255, 255, 255, 0.25)',
+                      color: '#ffffff',
                       fontSize: '0.88rem',
                       borderRadius: '12px',
                       padding: '12px 14px'
@@ -1225,9 +1225,9 @@ const Menu = () => {
                     style={{
                       width: 42,
                       height: 42,
-                      backgroundColor: '#171821',
-                      border: '1px solid rgba(216, 167, 68, 0.45)',
-                      color: '#e5bd65',
+                      backgroundColor: '#1a1a1a',
+                      border: '1px solid rgba(255, 255, 255, 0.35)',
+                      color: '#ffffff',
                       fontSize: '1.25rem',
                       fontWeight: '600',
                       cursor: 'pointer',
@@ -1248,9 +1248,9 @@ const Menu = () => {
                     style={{
                       width: 42,
                       height: 42,
-                      backgroundColor: '#171821',
-                      border: '1px solid rgba(216, 167, 68, 0.45)',
-                      color: '#e5bd65',
+                      backgroundColor: '#1a1a1a',
+                      border: '1px solid rgba(255, 255, 255, 0.35)',
+                      color: '#ffffff',
                       fontSize: '1.25rem',
                       fontWeight: '600',
                       cursor: 'pointer',
@@ -1267,13 +1267,13 @@ const Menu = () => {
                   type="button"
                   className="w-100 border-0 fw-bold py-3 transition-all"
                   style={{
-                    background: 'linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%)',
-                    color: '#141414',
+                    background: 'linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%)',
+                    color: '#0a0a0a',
                     borderRadius: '999px',
                     fontSize: '1rem',
                     fontWeight: '700',
                     cursor: 'pointer',
-                    boxShadow: '0 8px 24px rgba(216, 167, 68, 0.35)'
+                    boxShadow: '0 8px 24px rgba(255, 255, 255, 0.18)'
                   }}
                   onClick={addToCart}
                 >
@@ -1304,12 +1304,12 @@ const Menu = () => {
             <div
               className="modal-content dining-modal-content border-0 shadow-lg mx-3 position-relative"
               style={{
-                background: 'radial-gradient(ellipse at top, rgba(216,167,68,0.10), transparent 48%), #161720',
-                border: '1px solid rgba(216,167,68,0.45)',
+                background: 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.06), transparent 48%), #141414',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
                 borderRadius: '22px',
                 overflow: 'hidden',
-                color: '#f1f5f9',
-                boxShadow: '0 22px 70px rgba(0,0,0,0.55), 0 0 30px rgba(216,167,68,0.08)'
+                color: '#f5f5f5',
+                boxShadow: '0 22px 70px rgba(0,0,0,0.65), 0 0 30px rgba(255, 255, 255, 0.05)'
               }}
             >
               <button
@@ -1625,7 +1625,7 @@ const Menu = () => {
               justify-content: center;
               padding: 26px 18px;
               overflow-y: auto;
-              background: rgba(5,6,10,0.58);
+              background: rgba(0, 0, 0, 0.72);
               backdrop-filter: blur(8px);
               -webkit-backdrop-filter: blur(8px);
             }
@@ -1641,10 +1641,10 @@ const Menu = () => {
               min-height: 0;
               margin: auto;
               overflow: hidden;
-              background: #101116;
-              border: 1px solid rgba(216,167,68,0.48);
+              background: #0a0a0a;
+              border: 1px solid rgba(255, 255, 255, 0.3);
               border-radius: 22px;
-              box-shadow: 0 28px 90px rgba(0,0,0,0.72), 0 0 35px rgba(216,167,68,0.09);
+              box-shadow: 0 28px 90px rgba(0,0,0,0.8), 0 0 35px rgba(255, 255, 255, 0.05);
               animation: aboutModalEnter 0.24s ease-out;
             }
 
@@ -1668,8 +1668,8 @@ const Menu = () => {
               justify-content: space-between;
               gap: 12px;
               padding: 15px 19px;
-              background: #161720;
-              border-bottom: 1px solid #292b3a;
+              background: #141414;
+              border-bottom: 1px solid #262626;
             }
 
             .about-modal-header-title {
@@ -1708,14 +1708,14 @@ const Menu = () => {
 
             .about-modal-header h5 {
               margin: 0 0 3px;
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 15px;
               font-weight: 700;
             }
 
             .about-modal-header p {
               margin: 0;
-              color: #8791a3;
+              color: #a3a3a3;
               font-size: 10.5px;
             }
 
@@ -1726,17 +1726,17 @@ const Menu = () => {
               display: flex;
               align-items: center;
               justify-content: center;
-              color: #cbd5e1;
-              background: #222433;
-              border: 1px solid #343749;
+              color: #d4d4d4;
+              background: #1f1f1f;
+              border: 1px solid #333333;
               border-radius: 10px;
               cursor: pointer;
               transition: background 0.2s ease, color 0.2s ease;
             }
 
             .about-modal-close:hover {
-              color: #fff;
-              background: #343749;
+              color: #ffffff;
+              background: #333333;
             }
 
             .about-modal-body {
@@ -1745,14 +1745,14 @@ const Menu = () => {
               overscroll-behavior: contain;
               padding: 20px;
               scrollbar-width: thin;
-              scrollbar-color: #55505a #15161e;
+              scrollbar-color: #525252 #141414;
             }
 
             .about-identity-card,
             .about-contact-card,
             .about-thanks-card {
-              background: #161720;
-              border: 1px solid #292b3b;
+              background: #141414;
+              border: 1px solid #262626;
               border-radius: 16px;
             }
 
@@ -1786,16 +1786,16 @@ const Menu = () => {
             .about-logo-separator {
               width: 1px;
               height: 62px;
-              background: #383b4d;
+              background: #333333;
             }
 
             .about-project-badge {
               display: inline-block;
               padding: 5px 12px;
               margin-bottom: 12px;
-              color: #d8a744;
-              background: rgba(216,167,68,0.1);
-              border: 1px solid rgba(216,167,68,0.3);
+              color: #ffffff;
+              background: rgba(255, 255, 255, 0.08);
+              border: 1px solid rgba(255, 255, 255, 0.28);
               border-radius: 20px;
               font-size: 10px;
               font-weight: 700;
@@ -1804,7 +1804,7 @@ const Menu = () => {
 
             .about-identity-card h2 {
               margin: 0 0 10px;
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 25px;
               font-weight: 700;
             }
@@ -1812,7 +1812,7 @@ const Menu = () => {
             .about-identity-card p {
               max-width: 570px;
               margin: 0 auto;
-              color: #94a3b8;
+              color: #a3a3a3;
               font-size: 12px;
               line-height: 1.85;
             }
@@ -1827,7 +1827,7 @@ const Menu = () => {
             }
 
             .about-section-heading > span {
-              color: #d8a744;
+              color: #d4d4d4;
               font-size: 10px;
               font-weight: 700;
               letter-spacing: 1.5px;
@@ -1835,22 +1835,22 @@ const Menu = () => {
 
             .about-section-heading h4 {
               margin: 5px 0 6px;
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 19px;
               font-weight: 700;
             }
 
             .about-section-heading p {
               margin: 0;
-              color: #94a3b8;
+              color: #a3a3a3;
               font-size: 11.5px;
             }
 
             .about-team-photo-card {
               padding: 9px;
               overflow: hidden;
-              background: #161720;
-              border: 1px solid #292b3b;
+              background: #141414;
+              border: 1px solid #262626;
               border-radius: 16px;
             }
 
@@ -1877,15 +1877,15 @@ const Menu = () => {
               align-items: center;
               gap: 11px;
               padding: 12px;
-              background: linear-gradient(145deg, #1b1c26, #15161e);
-              border: 1px solid #30313e;
+              background: linear-gradient(145deg, #1a1a1a, #121212);
+              border: 1px solid #2e2e2e;
               border-radius: 12px;
               transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
             }
 
             .about-team-member-card:hover {
-              background: linear-gradient(145deg, #22212a, #191a23);
-              border-color: rgba(216,167,68,0.55);
+              background: linear-gradient(145deg, #242424, #171717);
+              border-color: rgba(255, 255, 255, 0.55);
               transform: translateY(-2px);
             }
 
@@ -1894,11 +1894,11 @@ const Menu = () => {
               height: 66px;
               flex: 0 0 66px;
               overflow: hidden;
-              background-color: #292a34;
+              background-color: #262626;
               background-repeat: no-repeat;
-              border: 2px solid rgba(216,167,68,0.62);
+              border: 2px solid rgba(255, 255, 255, 0.55);
               border-radius: 50%;
-              box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+              box-shadow: 0 3px 12px rgba(0,0,0,0.35);
             }
 
             .about-team-member-info {
@@ -1911,7 +1911,7 @@ const Menu = () => {
             }
 
             .about-team-member-role {
-              color: #c69a4b;
+              color: #b3b3b3;
               font-size: 9px;
               font-weight: 700;
               letter-spacing: 0.7px;
@@ -1923,7 +1923,7 @@ const Menu = () => {
               align-items: flex-start;
               gap: 4px;
               max-width: 100%;
-              color: #f1f5f9;
+              color: #f5f5f5;
               font-size: 10.5px;
               font-weight: 800;
               line-height: 1.45;
@@ -1933,13 +1933,13 @@ const Menu = () => {
             }
 
             .about-team-member-name:hover {
-              color: #e5bd65;
+              color: #ffffff;
             }
 
             .about-team-member-name svg {
               flex: 0 0 14px;
               margin-top: 1px;
-              color: #d8a744;
+              color: #d4d4d4;
             }
 
             .about-team-member-portfolio {
@@ -1947,14 +1947,14 @@ const Menu = () => {
               align-items: center;
               gap: 5px;
               margin-top: 2px;
-              color: #e5bd65;
+              color: #e5e5e5;
               font-size: 9px;
               font-weight: 700;
               text-decoration: none;
             }
 
             .about-team-member-portfolio:hover {
-              color: #f5d98e;
+              color: #ffffff;
               text-decoration: underline;
             }
 
@@ -1971,15 +1971,15 @@ const Menu = () => {
               align-items: center;
               justify-content: center;
               margin: 0 auto 12px;
-              color: #e0b65d;
-              background: rgba(216,167,68,0.1);
-              border: 1px solid rgba(216,167,68,0.3);
+              color: #ffffff;
+              background: rgba(255, 255, 255, 0.08);
+              border: 1px solid rgba(255, 255, 255, 0.25);
               border-radius: 13px;
             }
 
             .about-contact-card h5 {
               margin: 0 0 12px;
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 17px;
               font-weight: 700;
             }
@@ -1989,11 +1989,11 @@ const Menu = () => {
               height: 2px;
               margin: 0 auto 13px;
               border-radius: 2px;
-              background: linear-gradient(90deg, #9c6e26, #f2d58a, #b6812c);
+              background: linear-gradient(90deg, #525252, #ffffff, #525252);
             }
 
             .about-contact-card a {
-              color: #cbd5e1;
+              color: #d4d4d4;
               font-size: 12.5px;
               font-weight: 500;
               text-decoration: none;
@@ -2001,14 +2001,14 @@ const Menu = () => {
             }
 
             .about-contact-card a:hover {
-              color: #e5bd65;
+              color: #ffffff;
             }
 
             .about-thanks-card {
               padding: 28px 25px;
-              border-color: #38312a;
+              border-color: #2e2e2e;
               text-align: center;
-              box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+              box-shadow: 0 8px 25px rgba(0,0,0,0.25);
             }
 
             .about-thanks-icon {
@@ -2018,22 +2018,22 @@ const Menu = () => {
               align-items: center;
               justify-content: center;
               margin: 0 auto 17px;
-              color: #d8a744;
-              background: rgba(216,167,68,0.12);
-              border: 1px solid rgba(216,167,68,0.3);
+              color: #ffffff;
+              background: rgba(255, 255, 255, 0.08);
+              border: 1px solid rgba(255, 255, 255, 0.25);
               border-radius: 50%;
             }
 
             .about-thanks-card h4 {
               margin: 0 0 17px;
-              color: #d8a744;
+              color: #ffffff;
               font-size: 20px;
               font-weight: 700;
             }
 
             .about-thanks-card p {
               margin: 0 0 12px;
-              color: #cbd5e1;
+              color: #d4d4d4;
               font-size: 12px;
               line-height: 1.85;
             }
@@ -2042,18 +2042,18 @@ const Menu = () => {
               width: 55px;
               height: 2px;
               margin: 22px auto 13px;
-              background: linear-gradient(90deg, #9c6e26, #f2d58a, #b6812c);
+              background: linear-gradient(90deg, #525252, #ffffff, #525252);
             }
 
             .about-thanks-card h6 {
               margin: 0 0 5px;
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 13px;
               font-weight: 700;
             }
 
             .about-thanks-card > span {
-              color: #d8a744;
+              color: #d4d4d4;
               font-size: 12px;
               font-weight: 600;
             }
@@ -2065,12 +2065,12 @@ const Menu = () => {
 
             .about-modal-footer p {
               margin: 0 0 4px;
-              color: #64748b;
+              color: #737373;
               font-size: 10px;
             }
 
             .about-modal-footer span {
-              color: #475569;
+              color: #525252;
               font-size: 9px;
             }
 
@@ -2151,14 +2151,14 @@ const Menu = () => {
             <div
               className="modal-content border-0 shadow-lg"
               style={{
-                backgroundColor: '#161720',
-                border: '1px solid #23253a',
+                backgroundColor: '#141414',
+                border: '1px solid #2e2e2e',
                 borderRadius: '20px',
-                color: '#f1f5f9'
+                color: '#f5f5f5'
               }}
             >
               <div className="modal-header border-0 pb-0 pt-4 px-4 d-flex justify-content-between align-items-center">
-                <h5 className="modal-title fw-bold" style={{ color: '#f1f5f9', fontSize: '1.2rem' }}>
+                <h5 className="modal-title fw-bold" style={{ color: '#ffffff', fontSize: '1.2rem' }}>
                   📜 Riwayat Pesanan
                 </h5>
 
@@ -2177,8 +2177,8 @@ const Menu = () => {
                         key={item.orderId}
                         className="p-3 transition-all"
                         style={{
-                          backgroundColor: '#1c1d27',
-                          border: '1px solid #282a36',
+                          backgroundColor: '#1a1a1a',
+                          border: '1px solid #2e2e2e',
                           borderRadius: '12px',
                           cursor: 'pointer'
                         }}
@@ -2197,8 +2197,8 @@ const Menu = () => {
                           <div>
                             <span
                               style={{
-                                backgroundColor: 'rgba(216, 167, 68, 0.2)',
-                                color: '#d8a744',
+                                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                                color: '#ffffff',
                                 fontSize: '0.75rem',
                                 fontWeight: '700',
                                 padding: '3px 8px',
@@ -2211,8 +2211,8 @@ const Menu = () => {
 
                             <span
                               style={{
-                                backgroundColor: '#222433',
-                                color: '#94a3b8',
+                                backgroundColor: '#262626',
+                                color: '#a3a3a3',
                                 fontSize: '0.72rem',
                                 padding: '3px 8px',
                                 borderRadius: '6px'
@@ -2222,7 +2222,7 @@ const Menu = () => {
                             </span>
                           </div>
 
-                          <small style={{ color: '#64748b', fontSize: '0.75rem' }}>
+                          <small style={{ color: '#737373', fontSize: '0.75rem' }}>
                             {new Date(item.date).toLocaleDateString('id-ID', {
                               day: 'numeric',
                               month: 'short',
@@ -2234,24 +2234,24 @@ const Menu = () => {
 
                         <div className="d-flex justify-content-between align-items-center mt-3">
                           <div>
-                            <span style={{ color: '#94a3b8', fontSize: '0.72rem', display: 'block' }}>
+                            <span style={{ color: '#a3a3a3', fontSize: '0.72rem', display: 'block' }}>
                               Total Pembayaran
                             </span>
 
-                            <span style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '0.95rem' }}>
+                            <span style={{ color: '#ffffff', fontWeight: '700', fontSize: '0.95rem' }}>
                               Rp {parseInt(item.totalAmount || 0, 10).toLocaleString('id-ID')}
                             </span>
                           </div>
 
                           <span
                             style={{
-                              backgroundColor: '#282a36',
-                              color: '#cbd5e1',
+                              backgroundColor: '#262626',
+                              color: '#e5e5e5',
                               fontSize: '0.75rem',
                               fontWeight: '600',
                               padding: '5px 12px',
                               borderRadius: '20px',
-                              border: '1px solid #333647'
+                              border: '1px solid #3a3a3a'
                             }}
                           >
                             Lacak Status ⚡
@@ -2261,7 +2261,7 @@ const Menu = () => {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-4" style={{ color: '#64748b' }}>
+                  <div className="text-center py-4" style={{ color: '#737373' }}>
                     <div style={{ fontSize: '2.5rem', marginBottom: '8px' }}>📭</div>
                     <p className="mb-0 small">Belum ada riwayat pesanan dari perangkat ini.</p>
                   </div>
@@ -2272,8 +2272,8 @@ const Menu = () => {
                 <button
                   className="w-100 border-0 fw-bold py-2"
                   style={{
-                    backgroundColor: '#282a36',
-                    color: '#cbd5e1',
+                    backgroundColor: '#262626',
+                    color: '#e5e5e5',
                     borderRadius: '10px',
                     fontSize: '0.88rem',
                     cursor: 'pointer'
@@ -2305,7 +2305,7 @@ const Menu = () => {
           align-items: center;
           gap: 12px;
           margin: 4px 0 14px;
-          color: #e5bd65;
+          color: #ffffff;
           font-family: Georgia, 'Times New Roman', serif;
           font-size: 1.05rem;
           font-weight: 700;
@@ -2317,17 +2317,17 @@ const Menu = () => {
           height: 1px;
           flex: 1;
           min-width: 12px;
-          background: linear-gradient(90deg, rgba(216, 167, 68, 0.55), transparent);
+          background: linear-gradient(90deg, rgba(255, 255, 255, 0.4), transparent);
         }
 
         .customer-menu-empty-category {
           width: 100%;
           min-width: 0;
           padding: 18px 16px;
-          border: 1px dashed rgba(216, 167, 68, 0.28);
+          border: 1px dashed rgba(255, 255, 255, 0.22);
           border-radius: 14px;
-          background: rgba(23, 24, 33, 0.72);
-          color: #94a3b8;
+          background: rgba(20, 20, 20, 0.72);
+          color: #a3a3a3;
           font-size: 0.86rem;
           line-height: 1.5;
           text-align: center;
@@ -2349,10 +2349,10 @@ const Menu = () => {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          border: 1px solid #343746;
+          border: 1px solid #333333;
           border-radius: 8px;
-          background: #22242f;
-          color: #b8bfce;
+          background: #1a1a1a;
+          color: #d4d4d4;
           font-size: 0.74rem;
           font-weight: 600;
           line-height: 1.2;
@@ -2365,7 +2365,7 @@ const Menu = () => {
           height: 24px;
           margin: 0 2px;
           flex: 0 0 1px;
-          background: linear-gradient(180deg, transparent, rgba(216, 167, 68, 0.8), transparent);
+          background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.5), transparent);
         }
 
         .customer-dining-method-button {
@@ -2376,32 +2376,32 @@ const Menu = () => {
           align-items: center;
           justify-content: center;
           gap: 7px;
-          border: 1px solid #e7bd62;
+          border: 1px solid #ffffff;
           border-radius: 10px;
-          background: linear-gradient(135deg, #e8c36f 0%, #d8a744 100%);
-          color: #191711;
+          background: linear-gradient(135deg, #ffffff 0%, #e5e5e5 100%);
+          color: #0a0a0a;
           font-size: 0.76rem;
           font-weight: 800;
           line-height: 1.2;
           cursor: pointer;
-          box-shadow: 0 3px 10px rgba(216, 167, 68, 0.2);
+          box-shadow: 0 3px 10px rgba(255, 255, 255, 0.14);
           transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
         }
 
         .customer-dining-method-button:hover {
-          background: linear-gradient(135deg, #f0d184 0%, #e2b34f 100%);
-          box-shadow: 0 5px 14px rgba(216, 167, 68, 0.3);
+          background: linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%);
+          box-shadow: 0 5px 14px rgba(255, 255, 255, 0.22);
           transform: translateY(-1px);
         }
 
         .customer-dining-method-button:focus-visible {
-          outline: 3px solid rgba(232, 195, 111, 0.45);
+          outline: 3px solid rgba(255, 255, 255, 0.45);
           outline-offset: 3px;
         }
 
         .customer-dining-method-button:active {
           transform: translateY(0);
-          box-shadow: 0 2px 6px rgba(216, 167, 68, 0.2);
+          box-shadow: 0 2px 6px rgba(255, 255, 255, 0.14);
         }
 
         .customer-dining-method-label {
@@ -2433,19 +2433,19 @@ const Menu = () => {
         .status-top-divider > span:not(.status-divider-dot) {
           height: 1px;
           flex: 1;
-          background: linear-gradient(90deg, transparent, rgba(201, 151, 59, 0.75));
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55));
         }
 
         .status-top-divider > span:last-child {
-          background: linear-gradient(90deg, rgba(201, 151, 59, 0.75), transparent);
+          background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent);
         }
 
         .status-divider-dot {
           width: 7px;
           height: 7px;
           border-radius: 50%;
-          background: #e5bd65;
-          box-shadow: 0 0 10px rgba(229, 189, 101, 0.65);
+          background: #ffffff;
+          box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
         }
 
         .customer-product-modal-dialog {
@@ -2487,9 +2487,9 @@ const Menu = () => {
           margin: 0 0 16px;
           padding: 9px 11px;
           overflow: visible;
-          border: 1px solid rgba(216, 167, 68, 0.18);
+          border: 1px solid rgba(255, 255, 255, 0.16);
           border-radius: 11px;
-          background: rgba(12, 13, 18, 0.48);
+          background: rgba(10, 10, 10, 0.55);
           overflow-wrap: anywhere;
           word-break: break-word;
         }
@@ -2499,8 +2499,28 @@ const Menu = () => {
           position: relative;
           z-index: 2;
           margin-top: 0;
-          background: #171821;
+          background: #141414;
           padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+
+        .billion-customer-menu-page .form-control:focus {
+          border-color: #ffffff;
+          box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.18);
+        }
+
+        .billion-customer-menu-page .form-control::placeholder {
+          color: #737373;
+        }
+
+        .billion-customer-menu-page .form-check-input:checked {
+          background-color: #ffffff !important;
+          border-color: #ffffff !important;
+          background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%230a0a0a' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+        }
+
+        .billion-customer-menu-page .form-check-input:focus {
+          border-color: #ffffff;
+          box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.2);
         }
 
         @media (max-width: 480px) {

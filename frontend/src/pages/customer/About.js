@@ -12,9 +12,9 @@ const About = () => {
 
   return (
     <div style={{
-      backgroundColor: '#101116',
+      backgroundColor: '#0a0a0a',
       minHeight: '100vh',
-      color: '#f1f5f9',
+      color: '#f5f5f5',
       paddingBottom: '40px'
     }}>
 
@@ -22,10 +22,10 @@ const About = () => {
       <header
         className="sticky-top d-flex align-items-center gap-3 p-3"
         style={{
-          backgroundColor: '#161720',
-          borderBottom: '1px solid #23253a',
+          backgroundColor: '#141414',
+          borderBottom: '1px solid #262626',
           zIndex: 1020,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
+          boxShadow: '0 4px 12px rgba(0,0,0,0.4)'
         }}
       >
         <button
@@ -38,10 +38,10 @@ const About = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#222433',
-            border: '1px solid #2c2f40',
+            backgroundColor: '#1f1f1f',
+            border: '1px solid #333333',
             borderRadius: '11px',
-            color: '#cbd5e1',
+            color: '#d4d4d4',
             cursor: 'pointer',
             flexShrink: 0
           }}
@@ -69,7 +69,7 @@ const About = () => {
         />
 
         <h5 className="mb-0 fw-bold" style={{
-          color: '#f1f5f9',
+          color: '#ffffff',
           fontSize: '1.1rem'
         }}>
           Tentang Kami
@@ -82,8 +82,8 @@ const About = () => {
         <section
           className="text-center p-4 p-md-5 mb-4"
           style={{
-            backgroundColor: '#161720',
-            border: '1px solid #23253a',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '20px'
           }}
         >
@@ -102,7 +102,7 @@ const About = () => {
             <div style={{
               width: '1px',
               height: '75px',
-              backgroundColor: '#383b4d'
+              backgroundColor: '#333333'
             }} />
 
             <img
@@ -119,9 +119,9 @@ const About = () => {
 
           <span style={{
             display: 'inline-block',
-            backgroundColor: 'rgba(216,167,68,0.12)',
-            color: '#d8a744',
-            border: '1px solid rgba(216,167,68,0.3)',
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            color: '#ffffff',
+            border: '1px solid rgba(255, 255, 255, 0.28)',
             borderRadius: '20px',
             padding: '6px 14px',
             fontSize: '0.75rem',
@@ -133,14 +133,14 @@ const About = () => {
           </span>
 
           <h2 className="fw-bold mb-3" style={{
-            color: '#f1f5f9',
+            color: '#ffffff',
             fontSize: '1.7rem'
           }}>
             Billion Coffee
           </h2>
 
           <p className="mb-0 mx-auto" style={{
-            color: '#94a3b8',
+            color: '#a3a3a3',
             fontSize: '0.9rem',
             lineHeight: '1.8',
             maxWidth: '600px'
@@ -158,7 +158,7 @@ const About = () => {
 
           <div className="text-center mb-4">
             <span style={{
-              color: '#d8a744',
+              color: '#d4d4d4',
               fontSize: '0.75rem',
               fontWeight: '700',
               letterSpacing: '1.5px'
@@ -167,13 +167,13 @@ const About = () => {
             </span>
 
             <h4 className="fw-bold mt-2 mb-2" style={{
-              color: '#f1f5f9'
+              color: '#ffffff'
             }}>
               Tim Pengembang
             </h4>
 
             <p style={{
-              color: '#94a3b8',
+              color: '#a3a3a3',
               fontSize: '0.85rem'
             }}>
               Bersama membangun inovasi melalui kolaborasi dan teknologi.
@@ -181,8 +181,8 @@ const About = () => {
           </div>
 
           <div style={{
-            backgroundColor: '#161720',
-            border: '1px solid #23253a',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '18px',
             padding: '12px',
             overflow: 'hidden'
@@ -208,13 +208,13 @@ const About = () => {
         <section
           className="p-4 mb-4 text-center"
           style={{
-            backgroundColor: '#161720',
-            border: '1px solid #23253a',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '18px'
           }}
         >
           <h5 className="fw-bold mb-3" style={{
-            color: '#f1f5f9',
+            color: '#ffffff',
             fontSize: '1.1rem'
           }}>
             Hubungi Tim Kami
@@ -223,7 +223,7 @@ const About = () => {
           <div style={{
             width: '65px',
             height: '2px',
-            backgroundColor: '#d8a744',
+            backgroundColor: '#ffffff',
             borderRadius: '2px',
             margin: '0 auto 16px'
           }} />
@@ -232,7 +232,7 @@ const About = () => {
             href="mailto:sarimicapstone@gmail.com"
             style={{
               display: 'inline-block',
-              color: '#cbd5e1',
+              color: '#d4d4d4',
               fontSize: '0.88rem',
               fontWeight: '500',
               textDecoration: 'none'
@@ -246,10 +246,10 @@ const About = () => {
         <section
           className="p-4 p-md-5 text-center"
           style={{
-            backgroundColor: '#161720',
-            border: '1px solid #38312a',
+            backgroundColor: '#141414',
+            border: '1px solid #2e2e2e',
             borderRadius: '20px',
-            boxShadow: '0 8px 25px rgba(0,0,0,0.15)'
+            boxShadow: '0 8px 25px rgba(0,0,0,0.25)'
           }}
         >
 
@@ -261,8 +261,8 @@ const About = () => {
             alignItems: 'center',
             justifyContent: 'center',
             margin: '0 auto 20px',
-            backgroundColor: 'rgba(216,167,68,0.12)',
-            border: '1px solid rgba(216,167,68,0.3)',
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            border: '1px solid rgba(255, 255, 255, 0.25)',
             borderRadius: '50%'
           }}>
             <svg
@@ -270,7 +270,7 @@ const About = () => {
               height="34"
               viewBox="0 0 40 40"
               fill="none"
-              stroke="#d8a744"
+              stroke="#ffffff"
               strokeWidth="1.7"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -286,14 +286,14 @@ const About = () => {
           </div>
 
           <h4 className="fw-bold mb-3" style={{
-            color: '#d8a744',
+            color: '#ffffff',
             fontSize: '1.25rem'
           }}>
             Ucapan Terima Kasih
           </h4>
 
           <p style={{
-            color: '#cbd5e1',
+            color: '#d4d4d4',
             fontSize: '0.88rem',
             lineHeight: '1.9',
             marginBottom: '14px'
@@ -305,7 +305,7 @@ const About = () => {
           </p>
 
           <p style={{
-            color: '#cbd5e1',
+            color: '#d4d4d4',
             fontSize: '0.88rem',
             lineHeight: '1.9',
             marginBottom: '14px'
@@ -316,7 +316,7 @@ const About = () => {
           </p>
 
           <p style={{
-            color: '#cbd5e1',
+            color: '#d4d4d4',
             fontSize: '0.88rem',
             lineHeight: '1.9',
             marginBottom: '14px'
@@ -328,7 +328,7 @@ const About = () => {
           </p>
 
           <p className="mb-0" style={{
-            color: '#cbd5e1',
+            color: '#d4d4d4',
             fontSize: '0.88rem',
             lineHeight: '1.9'
           }}>
@@ -341,19 +341,19 @@ const About = () => {
           <div style={{
             width: '55px',
             height: '2px',
-            backgroundColor: '#d8a744',
+            backgroundColor: '#ffffff',
             margin: '25px auto 15px'
           }} />
 
           <h6 className="fw-bold mb-1" style={{
-            color: '#f1f5f9',
+            color: '#ffffff',
             fontSize: '0.95rem'
           }}>
             With Gratitude,
           </h6>
 
           <span style={{
-            color: '#d8a744',
+            color: '#d4d4d4',
             fontSize: '0.85rem',
             fontWeight: '600'
           }}>
@@ -365,14 +365,14 @@ const About = () => {
         
         <footer className="text-center mt-4">
           <p className="mb-1" style={{
-            color: '#64748b',
+            color: '#737373',
             fontSize: '0.72rem'
           }}>
             Billion Coffee · Capstone Project
           </p>
 
           <p className="mb-0" style={{
-            color: '#475569',
+            color: '#525252',
             fontSize: '0.68rem'
           }}>
             Teknologi Informasi · Universitas Muhammadiyah Yogyakarta
