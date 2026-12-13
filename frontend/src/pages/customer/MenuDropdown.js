@@ -36,7 +36,7 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
     border: 0,
     borderRadius: '9px',
     backgroundColor: 'transparent',
-    color: '#cbd5e1',
+    color: '#d4d4d4',
     fontSize: '0.88rem',
     fontWeight: '600',
     textAlign: 'left',
@@ -67,8 +67,8 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#222433',
-          border: '1px solid #2c2f40',
+          backgroundColor: '#1a1a1a',
+          border: '1px solid #333333',
           borderRadius: '13px',
           cursor: 'pointer',
           padding: 0,
@@ -76,9 +76,9 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
         }}
       >
         <span style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span style={{ width: '19px', height: '2px', borderRadius: '3px', backgroundColor: '#cbd5e1' }} />
-          <span style={{ width: '19px', height: '2px', borderRadius: '3px', backgroundColor: '#cbd5e1' }} />
-          <span style={{ width: '19px', height: '2px', borderRadius: '3px', backgroundColor: '#cbd5e1' }} />
+          <span style={{ width: '19px', height: '2px', borderRadius: '3px', backgroundColor: '#e5e5e5' }} />
+          <span style={{ width: '19px', height: '2px', borderRadius: '3px', backgroundColor: '#e5e5e5' }} />
+          <span style={{ width: '19px', height: '2px', borderRadius: '3px', backgroundColor: '#e5e5e5' }} />
         </span>
       </button>
 
@@ -92,10 +92,10 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
             right: 0,
             width: '184px',
             padding: '6px',
-            backgroundColor: '#161720',
-            border: '1px solid #2c2f40',
+            backgroundColor: '#141414',
+            border: '1px solid #333333',
             borderRadius: '13px',
-            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.38)',
+            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.55)',
             zIndex: 1080
           }}
         >
@@ -108,7 +108,7 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
               onHistoryClick();
             }}
             onMouseEnter={(event) => {
-              event.currentTarget.style.backgroundColor = '#222433';
+              event.currentTarget.style.backgroundColor = '#262626';
             }}
             onMouseLeave={(event) => {
               event.currentTarget.style.backgroundColor = 'transparent';
@@ -120,7 +120,7 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
                 height="18"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#d8a744"
+                stroke="#ffffff"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -143,7 +143,7 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
               onAboutClick();
             }}
             onMouseEnter={(event) => {
-              event.currentTarget.style.backgroundColor = '#222433';
+              event.currentTarget.style.backgroundColor = '#262626';
             }}
             onMouseLeave={(event) => {
               event.currentTarget.style.backgroundColor = 'transparent';
@@ -155,7 +155,7 @@ const MenuDropdown = ({ onHistoryClick, onAboutClick }) => {
                 height="18"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#d8a744"
+                stroke="#ffffff"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
