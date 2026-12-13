@@ -192,10 +192,10 @@ const PaymentQris = () => {
 
 
         <div className="status-luxury-card mb-3">
-          <h2 className="status-card-title" style={{ color: '#e5bd65', fontSize: '24px' }}>
+          <h2 className="status-card-title" style={{ color: '#ffffff', fontSize: '24px' }}>
             Scan QRIS
           </h2>
-          <p style={{ color: '#94a3b8', fontSize: '0.82rem', marginBottom: '18px' }}>
+          <p style={{ color: '#a3a3a3', fontSize: '0.82rem', marginBottom: '18px' }}>
             Menerima GoPay, OVO, DANA, ShopeePay, BCA & Semua Bank
           </p>
 
@@ -204,7 +204,7 @@ const PaymentQris = () => {
             {qrisImage ? (
               <img src={qrisImage} alt="QRIS Code" className="img-fluid" style={{ width: '220px', height: '220px', display: 'block' }} />
             ) : (
-              <div className="d-flex align-items-center justify-content-center" style={{ width: '220px', height: '220px', background: '#f8fafc' }}>
+              <div className="d-flex align-items-center justify-content-center" style={{ width: '220px', height: '220px', background: '#f5f5f5' }}>
                 <span className="spinner-border text-secondary"></span>
               </div>
             )}
@@ -220,7 +220,7 @@ const PaymentQris = () => {
 
 
           <div className="qris-amount-box mb-3">
-            <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginBottom: '4px' }}>
+            <p style={{ color: '#a3a3a3', fontSize: '0.8rem', marginBottom: '4px' }}>
               Total yang harus dibayar:
             </p>
             <div className="d-flex justify-content-center align-items-center gap-2">
@@ -228,17 +228,17 @@ const PaymentQris = () => {
                 Rp {parseInt(totalAmount || 0, 10).toLocaleString('id-ID')}
               </h3>
             </div>
-            <small style={{ color: '#ef4444', fontSize: '0.72rem', fontStyle: 'italic', display: 'block', marginTop: '4px' }}>
+            <small style={{ color: '#d4d4d4', fontSize: '0.72rem', fontStyle: 'italic', display: 'block', marginTop: '4px' }}>
               *Pastikan nominal transfer sesuai persis
             </small>
           </div>
 
 
           <div className="qris-guide-box text-start">
-            <small className="d-block fw-bold mb-1" style={{ color: '#e5bd65', fontSize: '0.8rem' }}>
+            <small className="d-block fw-bold mb-1" style={{ color: '#ffffff', fontSize: '0.8rem' }}>
               💡 Petunjuk Pembayaran:
             </small>
-            <small style={{ color: '#cbd5e1', fontSize: '0.75rem', lineHeight: '1.5', display: 'block' }}>
+            <small style={{ color: '#d4d4d4', fontSize: '0.75rem', lineHeight: '1.5', display: 'block' }}>
               1. Buka aplikasi e-wallet / mobile banking Anda (GoPay, DANA, OVO, BCA, dll).<br />
               2. Scan kode QRIS di atas.<br />
               3. Selesaikan pembayaran. Sistem akan memeriksa status pembayaran secara otomatis.
@@ -280,8 +280,8 @@ const PaymentQris = () => {
               style={{
                 width: '100%',
                 minHeight: '44px',
-                borderColor: 'rgba(239,68,68,.55)',
-                color: '#fca5a5',
+                borderColor: 'rgba(255, 255, 255, 0.35)',
+                color: '#d4d4d4',
                 opacity: isCancellingPayment ? 0.65 : 1,
                 cursor: canCancelPayment && !isCancellingPayment ? 'pointer' : 'not-allowed'
               }}
@@ -304,8 +304,8 @@ const PaymentQris = () => {
       <style>{`
         .billion-qris-page {
           min-height: 100vh;
-          background: radial-gradient(ellipse at top, rgba(216, 167, 68, 0.14), transparent 55%), #0c0d12;
-          color: #f1f5f9;
+          background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.08), transparent 55%), #0a0a0a;
+          color: #f5f5f5;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -331,19 +331,19 @@ const PaymentQris = () => {
         .status-top-divider > span:not(.status-divider-dot) {
           height: 1px;
           flex: 1;
-          background: linear-gradient(90deg, transparent, rgba(201, 151, 59, 0.75));
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55));
         }
 
         .status-top-divider > span:last-child {
-          background: linear-gradient(90deg, rgba(201, 151, 59, 0.75), transparent);
+          background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent);
         }
 
         .status-divider-dot {
           width: 7px;
           height: 7px;
           border-radius: 50%;
-          background: #e5bd65;
-          box-shadow: 0 0 10px rgba(229, 189, 101, 0.65);
+          background: #ffffff;
+          box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
         }
 
         .status-table-title {
@@ -356,22 +356,22 @@ const PaymentQris = () => {
         }
 
         .status-customer-subtitle {
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 14px;
           margin: 0;
         }
 
         .qris-timer-card {
-          background: #171821;
-          border: 1px solid rgba(216, 167, 68, 0.35);
+          background: #141414;
+          border: 1px solid rgba(255, 255, 255, 0.22);
           border-radius: 16px;
           padding: 12px 18px;
           text-align: center;
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
         }
 
         .qris-timer-label {
-          color: #94a3b8;
+          color: #a3a3a3;
           text-transform: uppercase;
           font-weight: 700;
           font-size: 0.72rem;
@@ -382,19 +382,19 @@ const PaymentQris = () => {
         .qris-timer-clock {
           font-family: Georgia, 'Times New Roman', serif;
           font-weight: 700;
-          color: #e5bd65;
+          color: #ffffff;
           font-size: 1.85rem;
           letter-spacing: 1.5px;
           margin-top: 2px;
         }
 
         .status-luxury-card {
-          background: radial-gradient(ellipse at top, rgba(216, 167, 68, 0.08), transparent 55%), #171821;
-          border: 1px solid rgba(216, 167, 68, 0.48);
+          background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.05), transparent 55%), #141414;
+          border: 1px solid rgba(255, 255, 255, 0.28);
           border-radius: 22px;
           padding: 28px 22px 24px;
           text-align: center;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 25px rgba(216, 167, 68, 0.06);
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 25px rgba(255, 255, 255, 0.04);
         }
 
         .status-card-title {
@@ -409,8 +409,8 @@ const PaymentQris = () => {
           display: inline-block;
           border-radius: 18px;
           background: #ffffff;
-          border: 2px solid rgba(216, 167, 68, 0.4);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 0 20px rgba(216, 167, 68, 0.15);
+          border: 2px solid rgba(255, 255, 255, 0.4);
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.1);
         }
 
         .status-realtime-wrap {
@@ -423,14 +423,14 @@ const PaymentQris = () => {
         .gold-realtime-spinner {
           width: 16px;
           height: 16px;
-          border: 2.2px solid rgba(216, 167, 68, 0.25);
-          border-top-color: #d8a744;
+          border: 2.2px solid rgba(255, 255, 255, 0.22);
+          border-top-color: #ffffff;
           border-radius: 50%;
           animation: billion-spin 1s linear infinite;
         }
 
         .status-realtime-text {
-          color: #8b95a5;
+          color: #a3a3a3;
           font-size: 12.5px;
         }
 
@@ -441,22 +441,22 @@ const PaymentQris = () => {
         }
 
         .qris-amount-box {
-          background: #12131a;
-          border: 1px solid rgba(216, 167, 68, 0.35);
+          background: #111111;
+          border: 1px solid rgba(255, 255, 255, 0.22);
           border-radius: 14px;
           padding: 14px 16px;
         }
 
         .qris-amount-number {
           font-family: Georgia, 'Times New Roman', serif;
-          color: #e5bd65;
+          color: #ffffff;
           font-size: 1.75rem;
           font-weight: 700;
         }
 
         .qris-guide-box {
-          background: rgba(216, 167, 68, 0.08);
-          border: 1px solid rgba(216, 167, 68, 0.25);
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.18);
           border-radius: 14px;
           padding: 14px 16px;
         }
@@ -473,9 +473,9 @@ const PaymentQris = () => {
           width: 100%;
           padding: 14px 20px;
           border-radius: 999px;
-          background: #171821;
-          border: 1px solid rgba(216, 167, 68, 0.55);
-          color: #f8fafc;
+          background: #141414;
+          border: 1px solid rgba(255, 255, 255, 0.45);
+          color: #f5f5f5;
           font-size: 14.5px;
           font-weight: 600;
           cursor: pointer;
@@ -483,8 +483,8 @@ const PaymentQris = () => {
         }
 
         .btn-billion-outline:hover {
-          border-color: #e5bd65;
-          background: rgba(216, 167, 68, 0.1);
+          border-color: #ffffff;
+          background: rgba(255, 255, 255, 0.1);
           color: #ffffff;
         }
 
@@ -492,13 +492,13 @@ const PaymentQris = () => {
           width: 100%;
           padding: 14px 20px;
           border-radius: 999px;
-          background: linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%);
+          background: linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%);
           border: none;
-          color: #141414;
+          color: #0a0a0a;
           font-size: 14.5px;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 8px 24px rgba(216, 167, 68, 0.25);
+          box-shadow: 0 8px 24px rgba(255, 255, 255, 0.16);
           transition: all 0.2s ease;
           display: inline-flex;
           align-items: center;
@@ -507,13 +507,13 @@ const PaymentQris = () => {
 
         .btn-billion-gold:hover {
           filter: brightness(1.06);
-          color: #141414;
+          color: #0a0a0a;
         }
 
         .btn-qris-status-link {
           background: transparent;
           border: none;
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 13.5px;
           padding: 8px;
           cursor: pointer;
@@ -522,7 +522,7 @@ const PaymentQris = () => {
         }
 
         .btn-qris-status-link:hover {
-          color: #e5bd65;
+          color: #ffffff;
         }
       `}</style>
     </div>
