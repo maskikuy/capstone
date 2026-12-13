@@ -48,11 +48,11 @@ const CartItemQuantity = ({ quantity, onChange, onRemove }) => {
     <div
       className="d-flex align-items-center"
       style={{
-        border: '1px solid rgba(216, 167, 68, 0.35)',
+        border: '1px solid rgba(255, 255, 255, 0.28)',
         borderRadius: '999px',
         overflow: 'hidden',
         height: '34px',
-        backgroundColor: '#12131a'
+        backgroundColor: '#111111'
       }}
     >
       <button
@@ -64,8 +64,8 @@ const CartItemQuantity = ({ quantity, onChange, onRemove }) => {
           height: '100%',
           border: 'none',
           borderRadius: '0',
-          backgroundColor: '#171821',
-          color: '#e5bd65',
+          backgroundColor: '#1a1a1a',
+          color: '#ffffff',
           fontSize: '1rem',
           fontWeight: '600',
           cursor: 'pointer'
@@ -85,13 +85,13 @@ const CartItemQuantity = ({ quantity, onChange, onRemove }) => {
           height: '100%',
           borderTop: 'none',
           borderBottom: 'none',
-          borderLeft: '1px solid rgba(216, 167, 68, 0.25)',
-          borderRight: '1px solid rgba(216, 167, 68, 0.25)',
+          borderLeft: '1px solid rgba(255, 255, 255, 0.2)',
+          borderRight: '1px solid rgba(255, 255, 255, 0.2)',
           borderRadius: '0',
           fontSize: '0.9rem',
           outline: 'none',
           color: '#ffffff',
-          backgroundColor: '#12131a',
+          backgroundColor: '#111111',
           boxShadow: 'none'
         }}
       />
@@ -104,8 +104,8 @@ const CartItemQuantity = ({ quantity, onChange, onRemove }) => {
           height: '100%',
           border: 'none',
           borderRadius: '0',
-          backgroundColor: '#171821',
-          color: '#e5bd65',
+          backgroundColor: '#1a1a1a',
+          color: '#ffffff',
           fontSize: '1rem',
           fontWeight: '600',
           cursor: 'pointer'
@@ -275,9 +275,9 @@ const Checkout = () => {
   };
 
   const inputStyle = {
-    backgroundColor: '#12131a',
-    border: '1px solid rgba(216, 167, 68, 0.35)',
-    color: '#f8fafc',
+    backgroundColor: '#111111',
+    border: '1px solid rgba(255, 255, 255, 0.25)',
+    color: '#ffffff',
     borderRadius: '12px',
     padding: '12px 14px',
     fontSize: '0.92rem'
@@ -304,14 +304,14 @@ const Checkout = () => {
           <div
             className="p-3 px-4 d-flex justify-content-between align-items-center"
             style={{
-              borderBottom: '1px solid rgba(216, 167, 68, 0.25)',
-              background: 'rgba(216, 167, 68, 0.05)'
+              borderBottom: '1px solid rgba(255, 255, 255, 0.16)',
+              background: 'rgba(255, 255, 255, 0.04)'
             }}
           >
-            <h2 className="mb-0 fw-bold" style={{ color: '#e5bd65', fontSize: '1.05rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
+            <h2 className="mb-0 fw-bold" style={{ color: '#ffffff', fontSize: '1.05rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
               Ringkasan Pesanan (Meja {tableNumber})
             </h2>
-            <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+            <span style={{ fontSize: '0.8rem', color: '#a3a3a3' }}>
               {cart.length} item
             </span>
           </div>
@@ -376,20 +376,20 @@ const Checkout = () => {
           <div
             className="d-flex justify-content-between align-items-center py-3 px-4"
             style={{
-              backgroundColor: 'rgba(216, 167, 68, 0.08)',
-              borderTop: '1px solid rgba(216, 167, 68, 0.25)'
+              backgroundColor: 'rgba(255, 255, 255, 0.05)',
+              borderTop: '1px solid rgba(255, 255, 255, 0.16)'
             }}
           >
-            <span style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.95rem' }}>Total Bayar</span>
-            <span style={{ color: '#e5bd65', fontWeight: '800', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
+            <span style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.95rem' }}>Total Bayar</span>
+            <span style={{ color: '#ffffff', fontWeight: '800', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
               Rp {cartTotal.toLocaleString('id-ID')}
             </span>
           </div>
         </div>
 <div className="status-luxury-card mb-4" style={{ textAlign: 'left', padding: '24px' }}>
           <div className="mb-3">
-            <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.88rem', marginBottom: '8px', display: 'block' }}>
-              Nama Pemesan <span style={{ color: '#ef4444' }}>*</span>
+            <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.88rem', marginBottom: '8px', display: 'block' }}>
+              Nama Pemesan <span style={{ color: '#ffffff' }}>*</span>
             </label>
             <input
               type="text"
@@ -403,7 +403,7 @@ const Checkout = () => {
           </div>
 
           <div className="mb-3">
-            <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.88rem', marginBottom: '8px', display: 'block' }}>
+            <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.88rem', marginBottom: '8px', display: 'block' }}>
               Tipe Pelayanan
             </label>
             <div className="d-flex gap-2">
@@ -412,9 +412,9 @@ const Checkout = () => {
                 className="btn flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2"
                 style={{
                   borderRadius: '999px',
-                  backgroundColor: diningMethod === 'dine-in' ? 'rgba(216, 167, 68, 0.18)' : '#12131a',
-                  border: diningMethod === 'dine-in' ? '1.5px solid #d8a744' : '1px solid rgba(216, 167, 68, 0.25)',
-                  color: diningMethod === 'dine-in' ? '#e5bd65' : '#94a3b8',
+                  backgroundColor: diningMethod === 'dine-in' ? 'rgba(255, 255, 255, 0.15)' : '#111111',
+                  border: diningMethod === 'dine-in' ? '1.5px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.22)',
+                  color: diningMethod === 'dine-in' ? '#ffffff' : '#a3a3a3',
                   fontSize: '0.88rem',
                   transition: 'all 0.2s ease'
                 }}
@@ -430,9 +430,9 @@ const Checkout = () => {
                 className="btn flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2"
                 style={{
                   borderRadius: '999px',
-                  backgroundColor: diningMethod === 'takeaway' ? 'rgba(216, 167, 68, 0.18)' : '#12131a',
-                  border: diningMethod === 'takeaway' ? '1.5px solid #d8a744' : '1px solid rgba(216, 167, 68, 0.25)',
-                  color: diningMethod === 'takeaway' ? '#e5bd65' : '#94a3b8',
+                  backgroundColor: diningMethod === 'takeaway' ? 'rgba(255, 255, 255, 0.15)' : '#111111',
+                  border: diningMethod === 'takeaway' ? '1.5px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.22)',
+                  color: diningMethod === 'takeaway' ? '#ffffff' : '#a3a3a3',
                   fontSize: '0.88rem',
                   transition: 'all 0.2s ease'
                 }}
@@ -447,7 +447,7 @@ const Checkout = () => {
           </div>
 
           <div className="mb-1">
-            <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.88rem', marginBottom: '8px', display: 'block' }}>
+            <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.88rem', marginBottom: '8px', display: 'block' }}>
               Metode Pembayaran
             </label>
             <select
@@ -456,8 +456,8 @@ const Checkout = () => {
               onChange={e => setPaymentMethod(e.target.value)}
               style={inputStyle}
             >
-              <option value="qris" style={{ backgroundColor: '#12131a', color: '#f8fafc' }}>QRIS (Otomatis & Cepat)</option>
-              <option value="cash" style={{ backgroundColor: '#12131a', color: '#f8fafc' }}>Tunai (Bayar di Kasir)</option>
+              <option value="qris" style={{ backgroundColor: '#111111', color: '#ffffff' }}>QRIS (Otomatis & Cepat)</option>
+              <option value="cash" style={{ backgroundColor: '#111111', color: '#ffffff' }}>Tunai (Bayar di Kasir)</option>
             </select>
           </div>
         </div>
@@ -489,12 +489,22 @@ const Checkout = () => {
       <style>{`
         .billion-checkout-page {
           min-height: 100vh;
-          background: radial-gradient(ellipse at top, rgba(216, 167, 68, 0.14), transparent 55%), #0c0d12;
-          color: #f1f5f9;
+          background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.08), transparent 55%), #0a0a0a;
+          color: #f5f5f5;
           display: flex;
           flex-direction: column;
           align-items: center;
           padding: 24px 18px 40px;
+        }
+
+        .billion-checkout-page .form-control:focus,
+        .billion-checkout-page .form-select:focus {
+          border-color: #ffffff;
+          box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.18);
+        }
+
+        .billion-checkout-page .form-control::placeholder {
+          color: #737373;
         }
 
         .checkout-main-wrapper {
@@ -516,19 +526,19 @@ const Checkout = () => {
         .status-top-divider > span:not(.status-divider-dot) {
           height: 1px;
           flex: 1;
-          background: linear-gradient(90deg, transparent, rgba(201, 151, 59, 0.75));
+          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55));
         }
 
         .status-top-divider > span:last-child {
-          background: linear-gradient(90deg, rgba(201, 151, 59, 0.75), transparent);
+          background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), transparent);
         }
 
         .status-divider-dot {
           width: 7px;
           height: 7px;
           border-radius: 50%;
-          background: #e5bd65;
-          box-shadow: 0 0 10px rgba(229, 189, 101, 0.65);
+          background: #ffffff;
+          box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
         }
 
         .checkout-items {
@@ -540,7 +550,7 @@ const Checkout = () => {
           grid-template-columns: 64px minmax(0, 1fr);
           gap: 14px;
           padding: 16px 18px;
-          border-bottom: 1px solid rgba(216, 167, 68, 0.15);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         }
 
         .checkout-item-image-wrap {
@@ -548,8 +558,8 @@ const Checkout = () => {
           height: 64px;
           border-radius: 12px;
           overflow: hidden;
-          background: #11121a;
-          border: 1px solid rgba(216, 167, 68, 0.2);
+          background: #111111;
+          border: 1px solid rgba(255, 255, 255, 0.16);
           flex-shrink: 0;
         }
 
@@ -590,7 +600,7 @@ const Checkout = () => {
 
         .checkout-item-info span {
           display: block;
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 0.74rem;
           line-height: 1.45;
           margin-top: 3px;
@@ -606,7 +616,7 @@ const Checkout = () => {
         }
 
         .checkout-item-note-editor label {
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 0.7rem;
           font-weight: 600;
         }
@@ -620,11 +630,11 @@ const Checkout = () => {
           padding: 9px 11px;
           resize: vertical;
           overflow-y: auto;
-          border: 1px solid rgba(216, 167, 68, 0.25);
+          border: 1px solid rgba(255, 255, 255, 0.2);
           border-radius: 10px;
           outline: none;
-          background: #12131a;
-          color: #f1f5f9;
+          background: #111111;
+          color: #f5f5f5;
           font: inherit;
           font-size: 0.78rem;
           line-height: 1.45;
@@ -633,17 +643,17 @@ const Checkout = () => {
         }
 
         .checkout-item-note-input::placeholder {
-          color: #64748b;
+          color: #737373;
         }
 
         .checkout-item-note-input:focus {
-          border-color: #d8a744;
-          box-shadow: 0 0 0 2px rgba(216, 167, 68, 0.1);
+          border-color: #ffffff;
+          box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12);
         }
 
         .checkout-item-price {
           max-width: 42%;
-          color: #e5bd65;
+          color: #ffffff;
           font-size: 0.88rem;
           line-height: 1.3;
           text-align: right;
@@ -661,7 +671,7 @@ const Checkout = () => {
         }
 
         .checkout-item-unit {
-          color: #64748b;
+          color: #737373;
           font-size: 0.7rem;
           overflow-wrap: anywhere;
         }
@@ -676,16 +686,16 @@ const Checkout = () => {
         .checkout-empty {
           padding: 24px 18px;
           text-align: center;
-          color: #94a3b8;
+          color: #a3a3a3;
         }
 
         .btn-item-delete {
           width: 32px;
           height: 32px;
           border-radius: 50%;
-          border: 1px solid rgba(239, 68, 68, 0.55);
-          background: rgba(239, 68, 68, 0.08);
-          color: #ef4444;
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          background: rgba(255, 255, 255, 0.06);
+          color: #e5e5e5;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -729,25 +739,25 @@ const Checkout = () => {
         }
 
         .status-customer-subtitle {
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 14px;
           margin: 0;
         }
 
         .status-luxury-card {
-          background: radial-gradient(ellipse at top, rgba(216, 167, 68, 0.08), transparent 55%), #171821;
-          border: 1px solid rgba(216, 167, 68, 0.45);
+          background: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.05), transparent 55%), #141414;
+          border: 1px solid rgba(255, 255, 255, 0.28);
           border-radius: 22px;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 25px rgba(216, 167, 68, 0.06);
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 25px rgba(255, 255, 255, 0.04);
         }
 
         .btn-item-delete {
           width: 32px;
           height: 32px;
           border-radius: 50%;
-          background: #171821;
-          border: 1px solid rgba(239, 68, 68, 0.4);
-          color: #ef4444;
+          background: #141414;
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          color: #d4d4d4;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -757,8 +767,9 @@ const Checkout = () => {
         }
 
         .btn-item-delete:hover {
-          background: rgba(239, 68, 68, 0.15);
-          border-color: #ef4444;
+          background: rgba(255, 255, 255, 0.14);
+          border-color: #ffffff;
+          color: #ffffff;
         }
 
         .status-actions-group {
@@ -773,9 +784,9 @@ const Checkout = () => {
           width: 100%;
           padding: 14px 20px;
           border-radius: 999px;
-          background: #171821;
-          border: 1px solid rgba(216, 167, 68, 0.55);
-          color: #f8fafc;
+          background: #141414;
+          border: 1px solid rgba(255, 255, 255, 0.45);
+          color: #f5f5f5;
           font-size: 14.5px;
           font-weight: 600;
           cursor: pointer;
@@ -786,8 +797,8 @@ const Checkout = () => {
         }
 
         .btn-billion-outline:hover {
-          border-color: #e5bd65;
-          background: rgba(216, 167, 68, 0.1);
+          border-color: #ffffff;
+          background: rgba(255, 255, 255, 0.1);
           color: #ffffff;
         }
 
@@ -795,13 +806,13 @@ const Checkout = () => {
           width: 100%;
           padding: 14px 20px;
           border-radius: 999px;
-          background: linear-gradient(90deg, #b88728 0%, #e5c165 50%, #c49335 100%);
+          background: linear-gradient(90deg, #e5e5e5 0%, #ffffff 50%, #d4d4d4 100%);
           border: none;
-          color: #141414;
+          color: #0a0a0a;
           font-size: 14.5px;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 8px 24px rgba(216, 167, 68, 0.25);
+          box-shadow: 0 8px 24px rgba(255, 255, 255, 0.16);
           transition: all 0.2s ease;
           display: inline-flex;
           align-items: center;
@@ -810,7 +821,7 @@ const Checkout = () => {
 
         .btn-billion-gold:hover {
           filter: brightness(1.06);
-          color: #141414;
+          color: #0a0a0a;
         }
       `}</style>
     </div>
