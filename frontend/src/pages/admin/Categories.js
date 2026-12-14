@@ -167,15 +167,15 @@ const Categories = () => {
 
   return (
     <div style={{
-      backgroundColor: '#0d0d12',
-      color: '#f8fafc',
+      backgroundColor: '#0a0a0a',
+      color: '#f5f5f5',
       minHeight: '100vh',
       padding: '24px 28px 48px'
     }}>
 
 
       <h3 style={{
-        color: '#f1f5f9',
+        color: '#ffffff',
         fontWeight: '700',
         fontSize: '1.45rem',
         margin: '0 0 20px'
@@ -187,7 +187,7 @@ const Categories = () => {
       <div
         className="d-flex align-items-center gap-4 mb-4"
         style={{
-          borderBottom: '1px solid #282a36',
+          borderBottom: '1px solid #262626',
           overflowX: 'auto'
         }}
       >
@@ -204,8 +204,8 @@ const Categories = () => {
             gap: '8px',
             background: 'none',
             border: 'none',
-            borderBottom: activeTab === 'menu' ? '2px solid #d8a744' : '2px solid transparent',
-            color: activeTab === 'menu' ? '#d8a744' : '#94a3b8',
+            borderBottom: activeTab === 'menu' ? '2px solid #ffffff' : '2px solid transparent',
+            color: activeTab === 'menu' ? '#ffffff' : '#a3a3a3',
             fontWeight: activeTab === 'menu' ? '700' : '400',
             fontSize: '13px',
             padding: '10px 4px',
@@ -231,8 +231,8 @@ const Categories = () => {
             gap: '8px',
             background: 'none',
             border: 'none',
-            borderBottom: activeTab === 'inventory' ? '2px solid #d8a744' : '2px solid transparent',
-            color: activeTab === 'inventory' ? '#d8a744' : '#94a3b8',
+            borderBottom: activeTab === 'inventory' ? '2px solid #ffffff' : '2px solid transparent',
+            color: activeTab === 'inventory' ? '#ffffff' : '#a3a3a3',
             fontWeight: activeTab === 'inventory' ? '700' : '400',
             fontSize: '13px',
             padding: '10px 4px',
@@ -251,8 +251,8 @@ const Categories = () => {
 
 
         <div style={{
-          backgroundColor: '#161720',
-          border: '1px solid #282a36',
+          backgroundColor: '#141414',
+          border: '1px solid #2e2e2e',
           borderRadius: '8px',
           padding: '9px 14px',
           display: 'flex',
@@ -261,7 +261,7 @@ const Categories = () => {
           width: '100%',
           maxWidth: '340px'
         }}>
-          <Search size={16} color="#64748b" />
+          <Search size={16} color="#737373" />
 
           <input
             type="text"
@@ -272,7 +272,7 @@ const Categories = () => {
               backgroundColor: 'transparent',
               border: 'none',
               outline: 'none',
-              color: '#f1f5f9',
+              color: '#f5f5f5',
               fontSize: '13px',
               width: '100%'
             }}
@@ -286,7 +286,7 @@ const Categories = () => {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#64748b',
+                color: '#737373',
                 cursor: 'pointer',
                 padding: 0,
                 display: 'flex'
@@ -322,10 +322,10 @@ const Categories = () => {
             }}
             required
             style={{
-              backgroundColor: '#161720',
-              border: '1px solid #282a36',
+              backgroundColor: '#141414',
+              border: '1px solid #2e2e2e',
               borderRadius: '8px',
-              color: '#f1f5f9',
+              color: '#f5f5f5',
               padding: '9px 14px',
               fontSize: '13px',
               outline: 'none',
@@ -335,20 +335,20 @@ const Categories = () => {
               transition: 'border-color 0.15s ease'
             }}
             onFocus={(e) => {
-              e.currentTarget.style.borderColor = '#d8a744';
+              e.currentTarget.style.borderColor = '#ffffff';
             }}
             onBlur={(e) => {
-              e.currentTarget.style.borderColor = '#282a36';
+              e.currentTarget.style.borderColor = '#2e2e2e';
             }}
           />
-          {categoryError && <span style={{ width: '100%', color: '#ef4444', fontSize: '11.5px', textAlign: 'right' }}>{categoryError}</span>}
+          {categoryError && <span style={{ width: '100%', color: '#d4d4d4', fontSize: '11.5px', textAlign: 'right' }}>{categoryError}</span>}
 
           <button
             type="submit"
             disabled={saving || !newCategory.trim()}
             style={{
-              backgroundColor: '#c9973b',
-              color: '#fff',
+              backgroundColor: '#ffffff',
+              color: '#0a0a0a',
               fontWeight: '600',
               fontSize: '13px',
               padding: '9px 20px',
@@ -365,11 +365,11 @@ const Categories = () => {
             }}
             onMouseEnter={(e) => {
               if (!saving && newCategory.trim()) {
-                e.currentTarget.style.backgroundColor = '#d8a744';
+                e.currentTarget.style.backgroundColor = '#e5e5e5';
               }
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#c9973b';
+              e.currentTarget.style.backgroundColor = '#ffffff';
             }}
           >
             <Plus size={16} strokeWidth={2.5} />
@@ -380,8 +380,8 @@ const Categories = () => {
 
 
       <div style={{
-        backgroundColor: '#161720',
-        border: '1px solid #23253a',
+        backgroundColor: '#141414',
+        border: '1px solid #262626',
         borderRadius: '14px',
         overflow: 'hidden'
       }}>
@@ -389,12 +389,12 @@ const Categories = () => {
           <table style={{
             width: '100%',
             borderCollapse: 'collapse',
-            backgroundColor: '#161720',
-            color: '#cbd5e1'
+            backgroundColor: '#141414',
+            color: '#d4d4d4'
           }}>
 
             <thead>
-              <tr style={{ borderBottom: '1px solid #23253a' }}>
+              <tr style={{ borderBottom: '1px solid #262626' }}>
                 <th style={thStyle({ width: '75px', textAlign: 'center' })}>
                   No
                 </th>
@@ -417,12 +417,12 @@ const Categories = () => {
                     style={{
                       textAlign: 'center',
                       padding: '48px',
-                      color: '#94a3b8'
+                      color: '#a3a3a3'
                     }}
                   >
                     <div
                       className="spinner-border spinner-border-sm me-2"
-                      style={{ color: '#d8a744' }}
+                      style={{ color: '#ffffff' }}
                       role="status"
                     />
                     Memuat kategori...
@@ -432,29 +432,29 @@ const Categories = () => {
                 paginatedCategories.map((category, index) => (
                   <tr
                     key={category.id}
-                    style={{ borderBottom: '1px solid #1e2030' }}
+                    style={{ borderBottom: '1px solid #242424' }}
                     onMouseEnter={(e) => {
                       [...e.currentTarget.cells].forEach(cell => {
-                        cell.style.backgroundColor = '#1b1d2b';
+                        cell.style.backgroundColor = '#1c1c1c';
                       });
                     }}
                     onMouseLeave={(e) => {
                       [...e.currentTarget.cells].forEach(cell => {
-                        cell.style.backgroundColor = '#161720';
+                        cell.style.backgroundColor = '#141414';
                       });
                     }}
                   >
 
                     <td style={tdStyle({
                       textAlign: 'center',
-                      color: '#94a3b8'
+                      color: '#a3a3a3'
                     })}>
                       {startIndex + index + 1}
                     </td>
 
 
                     <td style={tdStyle({
-                      color: '#f1f5f9',
+                      color: '#ffffff',
                       fontWeight: '600',
                       fontSize: '14px'
                     })}>
@@ -471,8 +471,8 @@ const Categories = () => {
                           onClick={() => handleEditOpen(category)}
                           style={{
                             backgroundColor: 'transparent',
-                            color: '#c9973b',
-                            border: '1.5px solid #c9973b',
+                            color: '#e5e5e5',
+                            border: '1.5px solid #525252',
                             borderRadius: '7px',
                             padding: '5px 12px',
                             fontSize: '12.5px',
@@ -484,12 +484,12 @@ const Categories = () => {
                             transition: 'all 0.15s ease'
                           }}
                           onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#c9973b';
-                            e.currentTarget.style.color = '#fff';
+                            e.currentTarget.style.backgroundColor = '#ffffff';
+                            e.currentTarget.style.color = '#0a0a0a';
                           }}
                           onMouseLeave={(e) => {
                             e.currentTarget.style.backgroundColor = 'transparent';
-                            e.currentTarget.style.color = '#c9973b';
+                            e.currentTarget.style.color = '#e5e5e5';
                           }}
                         >
                           <SquarePen size={13} />
@@ -501,9 +501,9 @@ const Categories = () => {
                           type="button"
                           onClick={() => handleDelete(category)}
                           style={{
-                            backgroundColor: '#7f1d1d',
-                            color: '#fca5a5',
-                            border: 'none',
+                            backgroundColor: '#262626',
+                            color: '#d4d4d4',
+                            border: '1px solid #404040',
                             borderRadius: '7px',
                             padding: '5px 12px',
                             fontSize: '12.5px',
@@ -515,10 +515,12 @@ const Categories = () => {
                             transition: 'background-color 0.15s ease'
                           }}
                           onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#991b1b';
+                            e.currentTarget.style.backgroundColor = '#333333';
+                            e.currentTarget.style.color = '#ffffff';
                           }}
                           onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#7f1d1d';
+                            e.currentTarget.style.backgroundColor = '#262626';
+                            e.currentTarget.style.color = '#d4d4d4';
                           }}
                         >
                           <Trash2 size={13} />
@@ -536,7 +538,7 @@ const Categories = () => {
                     style={{
                       textAlign: 'center',
                       padding: '45px',
-                      color: '#64748b',
+                      color: '#737373',
                       fontSize: '13px'
                     }}
                   >
@@ -555,8 +557,8 @@ const Categories = () => {
 
       {!loading && filteredCategories.length > 0 && (
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
-          <div style={{ color: '#64748b', fontSize: '13px' }}>
-            Menampilkan <strong style={{ color: '#cbd5e1' }}>{startIndex + 1}</strong> - <strong style={{ color: '#cbd5e1' }}>{Math.min(startIndex + ITEMS_PER_PAGE, filteredCategories.length)}</strong> dari <strong style={{ color: '#cbd5e1' }}>{filteredCategories.length}</strong> kategori
+          <div style={{ color: '#737373', fontSize: '13px' }}>
+            Menampilkan <strong style={{ color: '#e5e5e5' }}>{startIndex + 1}</strong> - <strong style={{ color: '#e5e5e5' }}>{Math.min(startIndex + ITEMS_PER_PAGE, filteredCategories.length)}</strong> dari <strong style={{ color: '#e5e5e5' }}>{filteredCategories.length}</strong> kategori
           </div>
 
           <div className="d-flex align-items-center gap-2">
@@ -619,22 +621,22 @@ const Categories = () => {
             style={{
               width: '100%',
               maxWidth: '440px',
-              backgroundColor: '#161720',
-              border: '1px solid #303348',
+              backgroundColor: '#141414',
+              border: '1px solid #333333',
               borderRadius: '15px',
               padding: '24px',
-              boxShadow: '0 15px 50px rgba(0,0,0,0.45)'
+              boxShadow: '0 15px 50px rgba(0,0,0,0.6)'
             }}
           >
 
             <div className="d-flex justify-content-between align-items-center mb-4">
               <div className="d-flex align-items-center gap-2">
-                <SquarePen color="#d8a744" size={19} />
+                <SquarePen color="#ffffff" size={19} />
 
                 <h5
                   id="editCategoryTitle"
                   style={{
-                    color: '#f1f5f9',
+                    color: '#ffffff',
                     fontSize: '16px',
                     fontWeight: '700',
                     margin: 0
@@ -652,7 +654,7 @@ const Categories = () => {
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: '#a3a3a3',
                   cursor: 'pointer',
                   padding: '3px',
                   display: 'flex'
@@ -668,7 +670,7 @@ const Categories = () => {
                 htmlFor="editCategoryName"
                 style={{
                   display: 'block',
-                  color: '#94a3b8',
+                  color: '#a3a3a3',
                   fontSize: '12.5px',
                   fontWeight: '600',
                   marginBottom: '9px'
@@ -690,23 +692,23 @@ const Categories = () => {
                 required
                 style={{
                   width: '100%',
-                  backgroundColor: '#0d0d12',
-                  border: '1px solid #303348',
+                  backgroundColor: '#0f0f0f',
+                  border: '1px solid #333333',
                   borderRadius: '8px',
-                  color: '#f1f5f9',
+                  color: '#f5f5f5',
                   padding: '11px 14px',
                   fontSize: '13px',
                   outline: 'none',
                   marginBottom: '24px'
                 }}
                 onFocus={(e) => {
-                  e.currentTarget.style.borderColor = '#d8a744';
+                  e.currentTarget.style.borderColor = '#ffffff';
                 }}
                 onBlur={(e) => {
-                  e.currentTarget.style.borderColor = '#303348';
+                  e.currentTarget.style.borderColor = '#333333';
                 }}
               />
-              {editCategoryError && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '-16px', marginBottom: '16px' }}>{editCategoryError}</div>}
+              {editCategoryError && <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '-16px', marginBottom: '16px' }}>{editCategoryError}</div>}
 
               <div className="d-flex justify-content-end gap-2">
 
@@ -715,9 +717,9 @@ const Categories = () => {
                   disabled={saving}
                   onClick={() => { setEditingCategory(null); setEditCategoryError(''); }}
                   style={{
-                    backgroundColor: '#222433',
-                    color: '#cbd5e1',
-                    border: '1px solid #303348',
+                    backgroundColor: '#1f1f1f',
+                    color: '#d4d4d4',
+                    border: '1px solid #333333',
                     borderRadius: '8px',
                     padding: '9px 16px',
                     fontSize: '12.5px',
@@ -732,8 +734,8 @@ const Categories = () => {
                   type="submit"
                   disabled={saving || !editCategoryName.trim()}
                   style={{
-                    backgroundColor: '#c9973b',
-                    color: '#fff',
+                    backgroundColor: '#ffffff',
+                    color: '#0a0a0a',
                     border: 'none',
                     borderRadius: '8px',
                     padding: '9px 16px',
@@ -762,8 +764,8 @@ const Categories = () => {
 };
 
 const thStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#94a3b8',
+  backgroundColor: '#141414',
+  color: '#a3a3a3',
   fontSize: '13px',
   fontWeight: '600',
   padding: '16px 18px',
@@ -776,8 +778,8 @@ const thStyle = (extra = {}) => ({
 });
 
 const tdStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#cbd5e1',
+  backgroundColor: '#141414',
+  color: '#d4d4d4',
   fontSize: '13.5px',
   padding: '18px',
   verticalAlign: 'middle',
@@ -789,9 +791,9 @@ const tdStyle = (extra = {}) => ({
 });
 
 const pageBtnStyle = (active, disabled = false) => ({
-  backgroundColor: active ? '#c9973b' : '#161720',
-  border: active ? 'none' : '1px solid #282a36',
-  color: active ? '#fff' : disabled ? '#475569' : '#94a3b8',
+  backgroundColor: active ? '#ffffff' : '#141414',
+  border: active ? 'none' : '1px solid #2e2e2e',
+  color: active ? '#0a0a0a' : disabled ? '#525252' : '#a3a3a3',
   fontWeight: active ? '700' : '500',
   borderRadius: '8px',
   minWidth: '34px',

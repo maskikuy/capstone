@@ -176,8 +176,8 @@ const Users = () => {
   return (
     <div
       style={{
-        backgroundColor: '#0d0d12',
-        color: '#f8fafc',
+        backgroundColor: '#0a0a0a',
+        color: '#f5f5f5',
         minHeight: '100vh',
         padding: '24px 28px 48px'
       }}
@@ -187,7 +187,7 @@ const Users = () => {
       <div className="mb-4">
         <h3
           style={{
-            color: '#f1f5f9',
+            color: '#ffffff',
             fontWeight: '700',
             fontSize: '1.45rem',
             margin: '0 0 6px'
@@ -200,12 +200,12 @@ const Users = () => {
       {/* Form Card */}
       <div
         style={{
-          backgroundColor: '#161720',
-          border: '1px solid #23253a',
+          backgroundColor: '#141414',
+          border: '1px solid #262626',
           borderRadius: '14px',
           padding: '24px',
           marginBottom: '28px',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.2)'
+          boxShadow: '0 4px 14px rgba(0,0,0,0.35)'
         }}
       >
 
@@ -213,13 +213,13 @@ const Users = () => {
         <div
           className="d-flex align-items-center gap-2 mb-4 pb-3"
           style={{
-            borderBottom: '1px solid #23253a'
+            borderBottom: '1px solid #262626'
           }}
         >
           {isEditing ? (
-            <SquarePen size={18} color="#d8a744" />
+            <SquarePen size={18} color="#ffffff" />
           ) : (
-            <UserPlus size={18} color="#d8a744" />
+            <UserPlus size={18} color="#ffffff" />
           )}
 
           <h5
@@ -227,7 +227,7 @@ const Users = () => {
               margin: 0,
               fontSize: '14.5px',
               fontWeight: '600',
-              color: '#f1f5f9'
+              color: '#ffffff'
             }}
           >
             {isEditing ? 'Edit Pengguna' : 'Tambah Staf Kasir Baru'}
@@ -256,10 +256,10 @@ const Users = () => {
                   opacity: isEditing && editingRole === 'admin' ? 0.6 : 1
                 }}
                 onFocus={(e) => {
-                  e.currentTarget.style.borderColor = '#d8a744';
+                  e.currentTarget.style.borderColor = '#ffffff';
                 }}
                 onBlur={(e) => {
-                  e.currentTarget.style.borderColor = '#2a2d45';
+                  e.currentTarget.style.borderColor = '#333333';
                 }}
               />
             </div>
@@ -271,7 +271,7 @@ const Users = () => {
                 {isEditing && (
                   <span
                     style={{
-                      color: '#64748b',
+                      color: '#737373',
                       fontWeight: '400',
                       marginLeft: '6px'
                     }}
@@ -291,10 +291,10 @@ const Users = () => {
                 autoComplete="new-password"
                 style={inputStyle}
                 onFocus={(e) => {
-                  e.currentTarget.style.borderColor = '#d8a744';
+                  e.currentTarget.style.borderColor = '#ffffff';
                 }}
                 onBlur={(e) => {
-                  e.currentTarget.style.borderColor = '#2a2d45';
+                  e.currentTarget.style.borderColor = '#333333';
                 }}
               />
             </div>
@@ -315,11 +315,11 @@ const Users = () => {
                   }}
                   onMouseEnter={(e) => {
                     if (!saving) {
-                      e.currentTarget.style.backgroundColor = '#d8a744';
+                      e.currentTarget.style.backgroundColor = '#e5e5e5';
                     }
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#c9973b';
+                    e.currentTarget.style.backgroundColor = '#ffffff';
                   }}
                 >
                   {isEditing ? (
@@ -345,9 +345,9 @@ const Users = () => {
                     title="Batal edit"
                     aria-label="Batal edit"
                     style={{
-                      backgroundColor: '#222433',
-                      border: '1px solid #303348',
-                      color: '#cbd5e1',
+                      backgroundColor: '#1f1f1f',
+                      border: '1px solid #333333',
+                      color: '#d4d4d4',
                       borderRadius: '8px',
                       width: '39px',
                       minWidth: '39px',
@@ -373,13 +373,13 @@ const Users = () => {
         <div
           style={searchContainerStyle}
           onFocusCapture={(e) => {
-            e.currentTarget.style.borderColor = '#d8a744';
+            e.currentTarget.style.borderColor = '#ffffff';
           }}
           onBlurCapture={(e) => {
-            e.currentTarget.style.borderColor = '#282a36';
+            e.currentTarget.style.borderColor = '#2e2e2e';
           }}
         >
-          <Search size={16} color="#64748b" />
+          <Search size={16} color="#737373" />
 
           <input
             type="text"
@@ -390,7 +390,7 @@ const Users = () => {
               backgroundColor: 'transparent',
               border: 'none',
               outline: 'none',
-              color: '#f1f5f9',
+              color: '#f5f5f5',
               fontSize: '13px',
               width: '100%',
               minWidth: 0
@@ -405,7 +405,7 @@ const Users = () => {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#64748b',
+                color: '#737373',
                 cursor: 'pointer',
                 padding: 0,
                 display: 'flex'
@@ -418,7 +418,7 @@ const Users = () => {
 
         <span
           style={{
-            color: '#64748b',
+            color: '#737373',
             fontSize: '12px',
             fontWeight: '500'
           }}
@@ -430,8 +430,8 @@ const Users = () => {
       {/* User Table */}
       <div
         style={{
-          backgroundColor: '#161720',
-          border: '1px solid #23253a',
+          backgroundColor: '#141414',
+          border: '1px solid #262626',
           borderRadius: '14px',
           overflow: 'hidden'
         }}
@@ -442,13 +442,13 @@ const Users = () => {
               width: '100%',
               minWidth: '650px',
               borderCollapse: 'collapse',
-              backgroundColor: '#161720',
-              color: '#cbd5e1'
+              backgroundColor: '#141414',
+              color: '#d4d4d4'
             }}
           >
 
             <thead>
-              <tr style={{ borderBottom: '1px solid #23253a' }}>
+              <tr style={{ borderBottom: '1px solid #262626' }}>
                 <th style={thStyle({ width: '75px', textAlign: 'center' })}>
                   No
                 </th>
@@ -469,7 +469,7 @@ const Users = () => {
                   <td colSpan="3" style={emptyStyle}>
                     <div
                       className="spinner-border spinner-border-sm me-2"
-                      style={{ color: '#d8a744' }}
+                      style={{ color: '#ffffff' }}
                       role="status"
                     />
                     Memuat daftar pengguna...
@@ -484,16 +484,16 @@ const Users = () => {
                     <tr
                       key={user.id}
                       style={{
-                        borderBottom: '1px solid #1e2030'
+                        borderBottom: '1px solid #242424'
                       }}
                       onMouseEnter={(e) => {
                         [...e.currentTarget.cells].forEach(cell => {
-                          cell.style.backgroundColor = '#1b1d2b';
+                          cell.style.backgroundColor = '#1c1c1c';
                         });
                       }}
                       onMouseLeave={(e) => {
                         [...e.currentTarget.cells].forEach(cell => {
-                          cell.style.backgroundColor = '#161720';
+                          cell.style.backgroundColor = '#141414';
                         });
                       }}
                     >
@@ -502,7 +502,7 @@ const Users = () => {
                       <td
                         style={tdStyle({
                           textAlign: 'center',
-                          color: '#94a3b8'
+                          color: '#a3a3a3'
                         })}
                       >
                         {index + 1}
@@ -511,7 +511,7 @@ const Users = () => {
                       {/* Username */}
                       <td
                         style={tdStyle({
-                          color: '#f1f5f9',
+                          color: '#ffffff',
                           fontWeight: '600',
                           fontSize: '14px'
                         })}
@@ -521,12 +521,12 @@ const Users = () => {
                           {isAdmin ? (
                             <Shield
                               size={16}
-                              color="#d8a744"
+                              color="#ffffff"
                             />
                           ) : (
                             <User
                               size={16}
-                              color="#818cf8"
+                              color="#a3a3a3"
                             />
                           )}
 
@@ -535,9 +535,9 @@ const Users = () => {
                           {isAdmin && (
                             <span
                               style={{
-                                backgroundColor: 'rgba(201,151,59,0.15)',
-                                border: '1px solid #c9973b',
-                                color: '#d8a744',
+                                backgroundColor: 'rgba(255,255,255,0.12)',
+                                border: '1px solid rgba(255,255,255,0.35)',
+                                color: '#ffffff',
                                 fontSize: '10.5px',
                                 fontWeight: '700',
                                 padding: '2px 8px',
@@ -552,9 +552,9 @@ const Users = () => {
                           {isCurrentUser && (
                             <span
                               style={{
-                                backgroundColor: '#1f2235',
-                                border: '1px solid #2e3566',
-                                color: '#93c5fd',
+                                backgroundColor: '#262626',
+                                border: '1px solid #404040',
+                                color: '#d4d4d4',
                                 fontSize: '10.5px',
                                 fontWeight: '600',
                                 padding: '2px 8px',
@@ -577,12 +577,12 @@ const Users = () => {
                             onClick={() => handleEdit(user)}
                             style={editButtonStyle}
                             onMouseEnter={(e) => {
-                              e.currentTarget.style.backgroundColor = '#c9973b';
-                              e.currentTarget.style.color = '#fff';
+                              e.currentTarget.style.backgroundColor = '#ffffff';
+                              e.currentTarget.style.color = '#0a0a0a';
                             }}
                             onMouseLeave={(e) => {
                               e.currentTarget.style.backgroundColor = 'transparent';
-                              e.currentTarget.style.color = '#c9973b';
+                              e.currentTarget.style.color = '#e5e5e5';
                             }}
                           >
                             <SquarePen size={13} />
@@ -601,12 +601,14 @@ const Users = () => {
                               }}
                               onMouseEnter={(e) => {
                                 if (!isCurrentUser) {
-                                  e.currentTarget.style.backgroundColor = '#991b1b';
+                                  e.currentTarget.style.backgroundColor = '#333333';
+                                  e.currentTarget.style.color = '#ffffff';
                                 }
                               }}
                               onMouseLeave={(e) => {
                                 if (!isCurrentUser) {
-                                  e.currentTarget.style.backgroundColor = '#7f1d1d';
+                                  e.currentTarget.style.backgroundColor = '#262626';
+                                  e.currentTarget.style.color = '#d4d4d4';
                                 }
                               }}
                             >
@@ -627,7 +629,7 @@ const Users = () => {
                     <div className="d-flex flex-column align-items-center gap-2">
                       <User
                         size={28}
-                        color="#475569"
+                        color="#525252"
                         strokeWidth={1.5}
                       />
 
@@ -654,16 +656,16 @@ const Users = () => {
 const labelStyle = {
   display: 'block',
   fontSize: '12.5px',
-  color: '#94a3b8',
+  color: '#a3a3a3',
   fontWeight: '600',
   marginBottom: '7px'
 };
 
 const inputStyle = {
-  backgroundColor: '#0d0e17',
-  border: '1px solid #2a2d45',
+  backgroundColor: '#0f0f0f',
+  border: '1px solid #333333',
   borderRadius: '8px',
-  color: '#f1f5f9',
+  color: '#f5f5f5',
   fontSize: '13px',
   padding: '10px 14px',
   width: '100%',
@@ -673,8 +675,8 @@ const inputStyle = {
 };
 
 const submitButtonStyle = {
-  backgroundColor: '#c9973b',
-  color: '#101116',
+  backgroundColor: '#ffffff',
+  color: '#0a0a0a',
   fontWeight: '600',
   fontSize: '12.5px',
   padding: '10px 12px',
@@ -684,14 +686,14 @@ const submitButtonStyle = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: '6px',
-  boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+  boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
   whiteSpace: 'nowrap',
   transition: 'background-color 0.15s ease'
 };
 
 const searchContainerStyle = {
-  backgroundColor: '#161720',
-  border: '1px solid #282a36',
+  backgroundColor: '#141414',
+  border: '1px solid #2e2e2e',
   borderRadius: '8px',
   padding: '9px 13px',
   display: 'flex',
@@ -703,8 +705,8 @@ const searchContainerStyle = {
 };
 
 const thStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#94a3b8',
+  backgroundColor: '#141414',
+  color: '#a3a3a3',
   fontSize: '13px',
   fontWeight: '600',
   padding: '16px 18px',
@@ -717,8 +719,8 @@ const thStyle = (extra = {}) => ({
 });
 
 const tdStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#cbd5e1',
+  backgroundColor: '#141414',
+  color: '#d4d4d4',
   fontSize: '13.5px',
   padding: '18px',
   verticalAlign: 'middle',
@@ -731,8 +733,8 @@ const tdStyle = (extra = {}) => ({
 
 const editButtonStyle = {
   backgroundColor: 'transparent',
-  color: '#c9973b',
-  border: '1.5px solid #c9973b',
+  color: '#e5e5e5',
+  border: '1.5px solid #525252',
   borderRadius: '7px',
   padding: '5px 12px',
   fontSize: '12.5px',
@@ -747,9 +749,9 @@ const editButtonStyle = {
 };
 
 const deleteButtonStyle = {
-  backgroundColor: '#7f1d1d',
-  color: '#fca5a5',
-  border: 'none',
+  backgroundColor: '#262626',
+  color: '#d4d4d4',
+  border: '1px solid #404040',
   borderRadius: '7px',
   padding: '5px 12px',
   fontSize: '12.5px',
@@ -766,9 +768,9 @@ const deleteButtonStyle = {
 const emptyStyle = {
   textAlign: 'center',
   padding: '45px 20px',
-  color: '#64748b',
+  color: '#737373',
   fontSize: '13px',
-  backgroundColor: '#161720'
+  backgroundColor: '#141414'
 };
 
 export default Users;

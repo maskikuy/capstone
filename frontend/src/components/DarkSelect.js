@@ -72,9 +72,9 @@ const DarkSelect = ({ value, onChange, options = [], placeholder = 'Pilih piliha
     justifyContent: 'space-between',
     gap: '10px',
     padding: style.padding || '10px 14px',
-    backgroundColor: style.backgroundColor || '#1c1d27',
-    color: style.color || '#f1f5f9',
-    border: invalid ? '1px solid #ef4444' : style.border !== undefined ? style.border : `1px solid ${open ? '#d8a744' : '#282a36'}`,
+    backgroundColor: style.backgroundColor || '#1a1a1a',
+    color: style.color || '#f5f5f5',
+    border: invalid ? '1px solid #d4d4d4' : style.border !== undefined ? style.border : `1px solid ${open ? '#ffffff' : '#333333'}`,
     borderRadius: style.borderRadius || '8px',
     fontSize: style.fontSize || '13.5px',
     lineHeight: 1.4,
@@ -100,10 +100,10 @@ const DarkSelect = ({ value, onChange, options = [], placeholder = 'Pilih piliha
         onKeyDown={handleKeyDown}
         style={triggerStyle}
       >
-        <span style={{ minWidth: 0, flex: 1, overflow: nowrapOptions ? 'hidden' : 'visible', textOverflow: nowrapOptions ? 'ellipsis' : 'clip', overflowWrap: nowrapOptions ? 'normal' : 'anywhere', whiteSpace: nowrapOptions ? 'nowrap' : 'normal', color: selectedOption ? (style.color || '#f1f5f9') : '#94a3b8' }}>
+        <span style={{ minWidth: 0, flex: 1, overflow: nowrapOptions ? 'hidden' : 'visible', textOverflow: nowrapOptions ? 'ellipsis' : 'clip', overflowWrap: nowrapOptions ? 'normal' : 'anywhere', whiteSpace: nowrapOptions ? 'nowrap' : 'normal', color: selectedOption ? (style.color || '#f5f5f5') : '#a3a3a3' }}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
-        <ChevronDown size={16} color="#94a3b8" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s ease' }} />
+        <ChevronDown size={16} color="#a3a3a3" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s ease' }} />
       </button>
       {open && (
         <div
@@ -121,10 +121,10 @@ const DarkSelect = ({ value, onChange, options = [], placeholder = 'Pilih piliha
             overflowY: 'auto',
             overflowX: 'hidden',
             padding: '5px',
-            backgroundColor: '#1b1d27',
-            border: '1px solid #3a3d4c',
+            backgroundColor: '#141414',
+            border: '1px solid #333333',
             borderRadius: '10px',
-            boxShadow: '0 14px 32px rgba(0,0,0,0.48)'
+            boxShadow: '0 14px 32px rgba(0,0,0,0.6)'
           }}
         >
           {options.length > 0 ? options.map((option, index) => {
@@ -149,8 +149,8 @@ const DarkSelect = ({ value, onChange, options = [], placeholder = 'Pilih piliha
                   boxSizing: 'border-box',
                   border: 'none',
                   borderRadius: '7px',
-                  backgroundColor: selected ? 'rgba(216,167,68,0.16)' : active ? '#292c39' : 'transparent',
-                  color: option.disabled ? '#64748b' : selected ? '#e5bd65' : '#d5d9e2',
+                  backgroundColor: selected ? 'rgba(255,255,255,0.14)' : active ? '#262626' : 'transparent',
+                  color: option.disabled ? '#525252' : selected ? '#ffffff' : '#d4d4d4',
                   fontSize: '13px',
                   lineHeight: 1.4,
                   textAlign: 'left',
@@ -162,11 +162,11 @@ const DarkSelect = ({ value, onChange, options = [], placeholder = 'Pilih piliha
                 title={String(option.label)}
               >
                 <span style={{ minWidth: 0, flex: 1, overflow: nowrapOptions ? 'hidden' : 'visible', textOverflow: nowrapOptions ? 'ellipsis' : 'clip', overflowWrap: nowrapOptions ? 'normal' : 'anywhere', whiteSpace: nowrapOptions ? 'nowrap' : 'normal' }}>{option.label}</span>
-                {selected && <Check size={15} color="#d8a744" style={{ flexShrink: 0, marginTop: '1px' }} />}
+                {selected && <Check size={15} color="#ffffff" style={{ flexShrink: 0, marginTop: '1px' }} />}
               </button>
             );
           }) : (
-            <div style={{ padding: '10px', color: '#94a3b8', fontSize: '12px' }}>Tidak ada pilihan</div>
+            <div style={{ padding: '10px', color: '#a3a3a3', fontSize: '12px' }}>Tidak ada pilihan</div>
           )}
         </div>
       )}

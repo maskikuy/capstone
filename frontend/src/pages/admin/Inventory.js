@@ -107,35 +107,35 @@ const Inventory = () => {
       label: 'Semua',
       count: items.length,
       icon: LayoutGrid,
-      color: '#d8a744'
+      color: '#ffffff'
     },
     {
       id: 'low_stock',
       label: 'Stok Menipis',
       count: lowStockItems.length,
       icon: AlertTriangle,
-      color: '#f87171'
+      color: '#e5e5e5'
     },
     {
       id: 'bahan_baku',
       label: 'Bahan Baku',
       count: items.filter(i => (i.price_type || 'bahan_baku') === 'bahan_baku').length,
       icon: FlaskConical,
-      color: '#94a3b8'
+      color: '#a3a3a3'
     },
     {
       id: 'retail',
       label: 'Retail',
       count: items.filter(i => i.price_type === 'retail').length,
       icon: ShoppingBag,
-      color: '#60a5fa'
+      color: '#d4d4d4'
     },
     {
       id: 'grosir',
       label: 'Grosir',
       count: items.filter(i => i.price_type === 'grosir').length,
       icon: Boxes,
-      color: '#eab308'
+      color: '#f5f5f5'
     }
   ];
 
@@ -170,8 +170,8 @@ const Inventory = () => {
   return (
     <div
       style={{
-        backgroundColor: '#0d0d12',
-        color: '#f8fafc',
+        backgroundColor: '#0a0a0a',
+        color: '#f5f5f5',
         minHeight: '100vh',
         padding: '24px 28px 48px'
       }}
@@ -184,7 +184,7 @@ const Inventory = () => {
         <div>
           <h3
             style={{
-              color: '#f1f5f9',
+              color: '#ffffff',
               fontWeight: '700',
               fontSize: '1.45rem',
               margin: '0 0 6px'
@@ -200,10 +200,10 @@ const Inventory = () => {
             onClick={handleCreate}
             style={addButtonStyle}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#d8a744';
+              e.currentTarget.style.backgroundColor = '#e5e5e5';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#c9973b';
+              e.currentTarget.style.backgroundColor = '#ffffff';
             }}
           >
             <Plus size={16} strokeWidth={2.5} />
@@ -230,11 +230,11 @@ const Inventory = () => {
             <div
               className="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4"
               style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
+                backgroundColor: '#171717',
+                border: '1px solid #404040',
                 borderRadius: '12px',
                 padding: '14px 18px',
-                color: '#fca5a5'
+                color: '#e5e5e5'
               }}
             >
               <div className="d-flex align-items-center gap-3">
@@ -243,20 +243,20 @@ const Inventory = () => {
                     width: '38px',
                     height: '38px',
                     borderRadius: '10px',
-                    backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0
                   }}
                 >
-                  <AlertTriangle size={20} color="#ef4444" />
+                  <AlertTriangle size={20} color="#ffffff" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: '700', fontSize: '13.5px', color: '#fecaca', marginBottom: '2px' }}>
+                  <div style={{ fontWeight: '700', fontSize: '13.5px', color: '#ffffff', marginBottom: '2px' }}>
                     Peringatan Stok Rendah ({lowStockItems.length} Item Membutuhkan Perhatian)
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#f87171' }}>
+                  <div style={{ fontSize: '12.5px', color: '#a3a3a3' }}>
                     Harap segera lakukan restock!
                   </div>
                 </div>
@@ -266,8 +266,8 @@ const Inventory = () => {
                 type="button"
                 onClick={() => setActiveTab('low_stock')}
                 style={{
-                  backgroundColor: '#ef4444',
-                  color: '#ffffff',
+                  backgroundColor: '#ffffff',
+                  color: '#0a0a0a',
                   border: 'none',
                   borderRadius: '8px',
                   padding: '8px 14px',
@@ -277,8 +277,8 @@ const Inventory = () => {
                   transition: 'all 0.15s ease',
                   whiteSpace: 'nowrap'
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#dc2626'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ef4444'; }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
               >
                 Lihat Item Menipis
               </button>
@@ -289,7 +289,7 @@ const Inventory = () => {
           <div
             className="d-flex align-items-center gap-3 mb-4"
             style={{
-              borderBottom: '1px solid #282a36',
+              borderBottom: '1px solid #262626',
               overflowX: 'auto',
               scrollbarWidth: 'none'
             }}
@@ -311,9 +311,9 @@ const Inventory = () => {
                     background: 'none',
                     border: 'none',
                     borderBottom: isActive
-                      ? '2px solid #d8a744'
+                      ? '2px solid #ffffff'
                       : '2px solid transparent',
-                    color: isActive ? '#d8a744' : '#94a3b8',
+                    color: isActive ? '#ffffff' : '#a3a3a3',
                     fontWeight: isActive ? '700' : '500',
                     fontSize: '13px',
                     padding: '11px 5px',
@@ -333,7 +333,7 @@ const Inventory = () => {
                   <span
                     style={{
                       fontSize: '11px',
-                      color: isActive ? '#d8a744' : '#64748b',
+                      color: isActive ? '#ffffff' : '#737373',
                       fontWeight: '600'
                     }}
                   >
@@ -349,8 +349,8 @@ const Inventory = () => {
 
             <div
               style={{
-                backgroundColor: '#161720',
-                border: '1px solid #282a36',
+                backgroundColor: '#141414',
+                border: '1px solid #2e2e2e',
                 borderRadius: '8px',
                 padding: '9px 13px',
                 display: 'flex',
@@ -361,15 +361,15 @@ const Inventory = () => {
                 transition: 'border-color 0.15s ease'
               }}
               onFocus={(e) => {
-                e.currentTarget.style.borderColor = '#d8a744';
+                e.currentTarget.style.borderColor = '#ffffff';
               }}
               onBlur={(e) => {
-                e.currentTarget.style.borderColor = '#282a36';
+                e.currentTarget.style.borderColor = '#2e2e2e';
               }}
             >
               <Search
                 size={16}
-                color="#64748b"
+                color="#737373"
                 style={{ flexShrink: 0 }}
               />
 
@@ -382,7 +382,7 @@ const Inventory = () => {
                   backgroundColor: 'transparent',
                   border: 'none',
                   outline: 'none',
-                  color: '#f1f5f9',
+                  color: '#f5f5f5',
                   fontSize: '13px',
                   width: '100%',
                   minWidth: 0
@@ -397,7 +397,7 @@ const Inventory = () => {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#64748b',
+                    color: '#737373',
                     cursor: 'pointer',
                     padding: 0,
                     display: 'flex',
@@ -411,7 +411,7 @@ const Inventory = () => {
 
             <span
               style={{
-                color: '#64748b',
+                color: '#737373',
                 fontSize: '12px',
                 fontWeight: '500'
               }}
@@ -423,8 +423,8 @@ const Inventory = () => {
           
           <div
             style={{
-              backgroundColor: '#161720',
-              border: '1px solid #23253a',
+              backgroundColor: '#141414',
+              border: '1px solid #262626',
               borderRadius: '14px',
               overflow: 'hidden'
             }}
@@ -437,15 +437,15 @@ const Inventory = () => {
                 style={{
                   width: '100%',
                   borderCollapse: 'collapse',
-                  backgroundColor: '#161720',
-                  color: '#cbd5e1',
+                  backgroundColor: '#141414',
+                  color: '#d4d4d4',
                   minWidth: '1050px'
                 }}
               >
                 <thead>
                   <tr
                     style={{
-                      borderBottom: '1px solid #23253a'
+                      borderBottom: '1px solid #262626'
                     }}
                   >
                     <th style={thStyle({ width: '60px', textAlign: 'center' })}>
@@ -495,7 +495,7 @@ const Inventory = () => {
                       >
                         <div
                           className="spinner-border spinner-border-sm me-2"
-                          style={{ color: '#d8a744' }}
+                          style={{ color: '#ffffff' }}
                           role="status"
                         />
                         Memuat data inventori...
@@ -517,23 +517,23 @@ const Inventory = () => {
                         bahan_baku: {
                           label: 'Bahan Baku',
                           icon: FlaskConical,
-                          color: '#cbd5e1',
-                          background: 'rgba(100,116,139,0.15)',
-                          border: 'rgba(100,116,139,0.3)'
+                          color: '#d4d4d4',
+                          background: '#1f1f1f',
+                          border: '#333333'
                         },
                         retail: {
                           label: 'Retail',
                           icon: ShoppingBag,
-                          color: '#60a5fa',
-                          background: 'rgba(59,130,246,0.15)',
-                          border: 'rgba(59,130,246,0.3)'
+                          color: '#e5e5e5',
+                          background: 'rgba(255,255,255,0.08)',
+                          border: 'rgba(255,255,255,0.22)'
                         },
                         grosir: {
                           label: 'Grosir',
                           icon: Boxes,
-                          color: '#facc15',
-                          background: 'rgba(234,179,8,0.15)',
-                          border: 'rgba(234,179,8,0.3)'
+                          color: '#ffffff',
+                          background: 'rgba(255,255,255,0.14)',
+                          border: 'rgba(255,255,255,0.34)'
                         }
                       };
 
@@ -544,21 +544,21 @@ const Inventory = () => {
                         <tr
                           key={it.id}
                           style={{
-                            borderBottom: '1px solid #1e2030',
+                            borderBottom: '1px solid #242424',
                             borderLeft: isOutOfStock
-                              ? '3px solid #ef4444'
+                              ? '3px solid #ffffff'
                               : isLowStock
-                              ? '3px solid #f59e0b'
+                              ? '3px solid #a3a3a3'
                               : '3px solid transparent'
                           }}
                           onMouseEnter={(e) => {
                             [...e.currentTarget.cells].forEach(cell => {
-                              cell.style.backgroundColor = '#1b1d2b';
+                              cell.style.backgroundColor = '#1c1c1c';
                             });
                           }}
                           onMouseLeave={(e) => {
                             [...e.currentTarget.cells].forEach(cell => {
-                              cell.style.backgroundColor = '#161720';
+                              cell.style.backgroundColor = '#141414';
                             });
                           }}
                         >
@@ -566,7 +566,7 @@ const Inventory = () => {
                           <td
                             style={tdStyle({
                               textAlign: 'center',
-                              color: '#94a3b8'
+                              color: '#a3a3a3'
                             })}
                           >
                             {idx + 1}
@@ -575,7 +575,7 @@ const Inventory = () => {
                           
                           <td
                             style={tdStyle({
-                              color: '#f1f5f9',
+                              color: '#ffffff',
                               fontWeight: '600',
                               fontSize: '14px',
                               maxWidth: '240px',
@@ -590,7 +590,7 @@ const Inventory = () => {
                           
                           <td
                             style={tdStyle({
-                              color: '#94a3b8',
+                              color: '#a3a3a3',
                               fontSize: '13px'
                             })}
                           >
@@ -598,9 +598,9 @@ const Inventory = () => {
                           </td>
 
                           
-                          <td style={tdStyle({ color: '#cbd5e1' })}>
+                          <td style={tdStyle({ color: '#e5e5e5' })}>
                             {itemType === 'bahan_baku'
-                              ? <span style={{ color: '#64748b' }}>-</span>
+                              ? <span style={{ color: '#737373' }}>-</span>
                               : `Rp ${parseFloat(it.selling_price || 0).toLocaleString('id-ID')}`
                             }
                           </td>
@@ -631,32 +631,32 @@ const Inventory = () => {
                           
                           <td
                             style={tdStyle({
-                              color: '#94a3b8',
+                              color: '#a3a3a3',
                               fontSize: '13px'
                             })}
                           >
                             {itemType === 'grosir'
                               ? `Rp ${parseFloat(it.grosir_price_per_unit || 0).toLocaleString('id-ID')} (min ${it.grosir_min_qty || 3} ${it.stock_unit})`
-                              : <span style={{ color: '#64748b' }}>-</span>
+                              : <span style={{ color: '#737373' }}>-</span>
                             }
                           </td>
 
                           
                           <td
                             style={tdStyle({
-                              color: '#cbd5e1'
+                              color: '#d4d4d4'
                             })}
                           >
                             <div className="d-flex flex-column gap-1">
                               <span
                                 style={{
                                   fontWeight: '700',
-                                  color: isOutOfStock ? '#f87171' : isLowStock ? '#fbbf24' : '#f1f5f9'
+                                  color: isOutOfStock ? '#a3a3a3' : isLowStock ? '#e5e5e5' : '#ffffff'
                                 }}
                               >
                                 Stok: {it.stock_unit === 'gram' ? `${Math.round(stock)} gram` : `${parseInt(stock, 10)} pcs`}
                               </span>
-                              <span style={{ fontSize: '11px', color: '#64748b' }}>
+                              <span style={{ fontSize: '11px', color: '#737373' }}>
                                 Ambang: {it.stock_unit === 'gram' ? `${Math.round(threshold)} gram` : `${parseInt(threshold, 10)} pcs`}
                               </span>
                             </div>
@@ -677,9 +677,9 @@ const Inventory = () => {
                                 borderRadius: '9999px',
                                 fontSize: '11px',
                                 fontWeight: '600',
-                                backgroundColor: isOutOfStock ? 'rgba(239,68,68,0.12)' : isLowStock ? 'rgba(245,158,11,0.15)' : 'rgba(34,197,94,0.12)',
-                                color: isOutOfStock ? '#f87171' : isLowStock ? '#fbbf24' : '#4ade80',
-                                border: `1px solid ${isOutOfStock ? 'rgba(239,68,68,0.3)' : isLowStock ? 'rgba(245,158,11,0.35)' : 'rgba(34,197,94,0.3)'}`
+                                backgroundColor: isOutOfStock ? '#1a1a1a' : isLowStock ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.14)',
+                                color: isOutOfStock ? '#737373' : isLowStock ? '#d4d4d4' : '#ffffff',
+                                border: `1px solid ${isOutOfStock ? '#333333' : isLowStock ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.35)'}`
                               }}
                             >
                               {isOutOfStock ? 'Habis' : isLowStock ? 'Menipis' : 'Tersedia'}
@@ -700,7 +700,7 @@ const Inventory = () => {
                                 aria-label={`Edit ${it.name}`}
                                 style={editIconButtonStyle}
                                 onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor = 'rgba(216, 167, 68, 0.14)';
+                                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)';
                                 }}
                                 onMouseLeave={(e) => {
                                   e.currentTarget.style.backgroundColor = 'transparent';
@@ -715,10 +715,12 @@ const Inventory = () => {
                                 aria-label={`Hapus ${it.name}`}
                                 style={deleteIconButtonStyle}
                                 onMouseEnter={(e) => {
-                                  e.currentTarget.style.backgroundColor = '#991b1b';
+                                  e.currentTarget.style.backgroundColor = '#333333';
+                                  e.currentTarget.style.color = '#ffffff';
                                 }}
                                 onMouseLeave={(e) => {
-                                  e.currentTarget.style.backgroundColor = '#7f1d1d';
+                                  e.currentTarget.style.backgroundColor = '#262626';
+                                  e.currentTarget.style.color = '#d4d4d4';
                                 }}
                               >
                                 <Trash2 size={17} />
@@ -737,7 +739,7 @@ const Inventory = () => {
                         <div className="d-flex flex-column align-items-center gap-2">
                           <Package
                             size={28}
-                            color="#475569"
+                            color="#525252"
                             strokeWidth={1.5}
                           />
 
@@ -763,8 +765,8 @@ const Inventory = () => {
 };
 
 const thStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#94a3b8',
+  backgroundColor: '#141414',
+  color: '#a3a3a3',
   fontSize: '13px',
   fontWeight: '600',
   padding: '16px 18px',
@@ -777,8 +779,8 @@ const thStyle = (extra = {}) => ({
 });
 
 const tdStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#cbd5e1',
+  backgroundColor: '#141414',
+  color: '#d4d4d4',
   fontSize: '13.5px',
   padding: '18px',
   verticalAlign: 'middle',
@@ -790,8 +792,8 @@ const tdStyle = (extra = {}) => ({
 });
 
 const addButtonStyle = {
-  backgroundColor: '#c9973b',
-  color: '#fff',
+  backgroundColor: '#ffffff',
+  color: '#0a0a0a',
   fontWeight: '600',
   fontSize: '13px',
   padding: '9px 18px',
@@ -801,7 +803,7 @@ const addButtonStyle = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: '7px',
-  boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+  boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
   cursor: 'pointer',
   transition: 'background-color 0.15s ease',
   whiteSpace: 'nowrap'
@@ -812,8 +814,8 @@ const editIconButtonStyle = {
   height: '38px',
   padding: 0,
   backgroundColor: 'transparent',
-  border: '1.5px solid #c9973b',
-  color: '#d8a744',
+  border: '1.5px solid #525252',
+  color: '#e5e5e5',
   borderRadius: '8px',
   cursor: 'pointer',
   display: 'inline-flex',
@@ -827,9 +829,9 @@ const deleteIconButtonStyle = {
   width: '38px',
   height: '38px',
   padding: 0,
-  backgroundColor: '#7f1d1d',
-  border: '1px solid #991b1b',
-  color: '#fca5a5',
+  backgroundColor: '#262626',
+  border: '1px solid #404040',
+  color: '#d4d4d4',
   borderRadius: '8px',
   cursor: 'pointer',
   display: 'inline-flex',
@@ -842,9 +844,9 @@ const deleteIconButtonStyle = {
 const emptyStyle = {
   textAlign: 'center',
   padding: '45px 20px',
-  color: '#64748b',
+  color: '#737373',
   fontSize: '13px',
-  backgroundColor: '#161720'
+  backgroundColor: '#141414'
 };
 
 export default Inventory;

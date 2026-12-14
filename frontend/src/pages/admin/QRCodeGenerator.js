@@ -659,12 +659,12 @@ const QRCodeGenerator = () => {
         .qr-page {
           min-height: 100vh;
           padding: 28px 32px 60px;
-          background: #101116;
-          color: #f8fafc;
+          background: #0a0a0a;
+          color: #f5f5f5;
         }
 
         .qr-page-heading {
-          color: #f1f5f9;
+          color: #ffffff;
           font-size: 1.45rem;
           font-weight: 700;
           margin: 0 0 20px;
@@ -673,9 +673,9 @@ const QRCodeGenerator = () => {
         .qr-config-card {
           padding: 20px 24px;
           margin-bottom: 30px;
-          border: 1px solid #292c3e;
+          border: 1px solid #262626;
           border-radius: 14px;
-          background: #161720;
+          background: #141414;
         }
 
         .qr-info-box {
@@ -685,20 +685,20 @@ const QRCodeGenerator = () => {
           gap: 18px;
           padding: 12px 16px;
           margin-bottom: 20px;
-          border: 1px solid #303867;
+          border: 1px solid #333333;
           border-radius: 8px;
-          background: #1a1f35;
-          color: #94a3b8;
+          background: #1a1a1a;
+          color: #a3a3a3;
           font-size: 13px;
           line-height: 1.6;
         }
 
         .qr-info-box strong {
-          color: #f1f5f9;
+          color: #ffffff;
         }
 
         .gold-text {
-          color: #d8a744;
+          color: #ffffff;
           font-weight: 600;
         }
 
@@ -710,7 +710,7 @@ const QRCodeGenerator = () => {
           background: transparent;
           border: none;
           padding: 0;
-          color: #4ade80;
+          color: #ffffff;
           font-size: 13px;
           font-weight: 700;
           text-decoration: underline;
@@ -739,7 +739,7 @@ const QRCodeGenerator = () => {
         .config-field label {
           display: block;
           margin-bottom: 7px;
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 12px;
           font-weight: 600;
         }
@@ -748,17 +748,17 @@ const QRCodeGenerator = () => {
           width: 100%;
           height: 40px;
           padding: 0 13px;
-          border: 1px solid #2a2d45;
+          border: 1px solid #333333;
           border-radius: 8px;
           outline: none;
-          background: #0d0e17;
-          color: #f1f5f9;
+          background: #0f0f0f;
+          color: #f5f5f5;
           font-size: 13px;
           box-sizing: border-box;
         }
 
         .config-field input:focus {
-          border-color: #d8a744;
+          border-color: #ffffff;
         }
 
         .qr-config-actions {
@@ -784,14 +784,14 @@ const QRCodeGenerator = () => {
         }
 
         .save-btn {
-          border: 1px solid #166534;
-          background: #1e3a2f;
-          color: #4ade80;
+          border: 1px solid #404040;
+          background: #1f1f1f;
+          color: #e5e5e5;
         }
 
         .save-btn:hover {
-          background: #166534;
-          color: #fff;
+          background: #333333;
+          color: #ffffff;
         }
 
         .save-btn:disabled {
@@ -801,12 +801,12 @@ const QRCodeGenerator = () => {
 
         .print-btn {
           border: none;
-          background: #c9973b;
-          color: #fff;
+          background: #ffffff;
+          color: #0a0a0a;
         }
 
         .print-btn:hover {
-          background: #d8a744;
+          background: #e5e5e5;
         }
 
 
@@ -846,17 +846,17 @@ const QRCodeGenerator = () => {
 
           background: linear-gradient(
             135deg,
-            #8c601d 0%,
-            #c9973b 13%,
-            #f8df96 27%,
-            #d8a744 43%,
-            #fff0b5 55%,
-            #bd872e 70%,
-            #f5d781 84%,
-            #93651f 100%
+            #525252 0%,
+            #a3a3a3 13%,
+            #f5f5f5 27%,
+            #d4d4d4 43%,
+            #ffffff 55%,
+            #8a8a8a 70%,
+            #e5e5e5 84%,
+            #525252 100%
           );
 
-          box-shadow: 0 5px 16px rgba(0,0,0,0.32);
+          box-shadow: 0 5px 16px rgba(0,0,0,0.4);
         }
 
         .poster-inner {
@@ -864,9 +864,9 @@ const QRCodeGenerator = () => {
           width: 100%;
           height: 100%;
           overflow: hidden;
-          border: 2px solid #f3f0e6;
+          border: 2px solid #e5e5e5;
           border-radius: 22px;
-          background: #080c0b;
+          background: #0a0a0a;
         }
 
         /* No additional ::before / ::after border */
@@ -882,7 +882,7 @@ const QRCodeGenerator = () => {
           width: 100%;
           height: 100%;
           fill: none;
-          stroke: #c99a43;
+          stroke: #a3a3a3;
           stroke-width: 1.3;
           opacity: 0.17;
           pointer-events: none;
@@ -916,7 +916,7 @@ const QRCodeGenerator = () => {
           display: block;
           width: 25px;
           height: 45px;
-          border: 2px solid #d1a34c;
+          border: 2px solid #a3a3a3;
           border-radius: 55% 45% 55% 45%;
           transform: rotate(35deg);
         }
@@ -964,11 +964,11 @@ const QRCodeGenerator = () => {
 
           background: linear-gradient(
             135deg,
-            #95691f,
-            #f7dc91,
-            #c28b31,
-            #fff0b2,
-            #9b6c20
+            #737373,
+            #f5f5f5,
+            #a3a3a3,
+            #ffffff,
+            #737373
           );
 
           background-clip: text;
@@ -994,7 +994,7 @@ const QRCodeGenerator = () => {
           flex-shrink: 0;
           width: 4.1cqw;
           height: 4.1cqw;
-          color: #d8a744;
+          color: #e5e5e5;
           stroke-width: 1.6;
         }
 
@@ -1006,12 +1006,12 @@ const QRCodeGenerator = () => {
           color: transparent;
           background: linear-gradient(
             105deg,
-            #94651f 0%,
-            #eac66d 22%,
-            #fff0b2 38%,
-            #bc862e 57%,
-            #f9df99 77%,
-            #9b6921 100%
+            #737373 0%,
+            #d4d4d4 22%,
+            #ffffff 38%,
+            #a3a3a3 57%,
+            #f5f5f5 77%,
+            #737373 100%
           );
 
           background-clip: text;
@@ -1033,9 +1033,9 @@ const QRCodeGenerator = () => {
           background: linear-gradient(
             to right,
             transparent,
-            #bd8b37,
-            #f4da91,
-            #bd8b37,
+            #737373,
+            #ffffff,
+            #737373,
             transparent
           );
           opacity: 0.75;
@@ -1066,12 +1066,12 @@ const QRCodeGenerator = () => {
           border-radius: 5px;
           background: linear-gradient(
             110deg,
-            #9a6c22,
-            #e6bd60,
-            #f9e4a1,
-            #c38c32
+            #d4d4d4,
+            #ffffff,
+            #e5e5e5,
+            #a3a3a3
           );
-          color: #101010;
+          color: #0a0a0a;
           font-weight: 900;
           box-shadow: 0 2px 4px rgba(0,0,0,0.3);
         }
@@ -1116,10 +1116,10 @@ const QRCodeGenerator = () => {
             linear-gradient(#fff, #fff),
             linear-gradient(
               135deg,
-              #a47224,
-              #f7d982,
-              #c28a2d,
-              #ffe9a5
+              #737373,
+              #f5f5f5,
+              #a3a3a3,
+              #ffffff
             );
 
           background-origin: border-box;
@@ -1175,13 +1175,13 @@ const QRCodeGenerator = () => {
 
           background: linear-gradient(
             135deg,
-            #95661d,
-            #f9df94,
-            #c48d32,
-            #ffe9a5
+            #a3a3a3,
+            #ffffff,
+            #d4d4d4,
+            #f5f5f5
           );
 
-          color: #111;
+          color: #0a0a0a;
           font-family: Arial, sans-serif;
           font-size: 2.7cqw;
           font-weight: 900;
@@ -1192,7 +1192,7 @@ const QRCodeGenerator = () => {
           display: flex;
           align-items: center;
           justify-content: center;
-          color: #d9ad4e;
+          color: #d4d4d4;
         }
 
         .instruction-icon svg {
@@ -1234,7 +1234,7 @@ const QRCodeGenerator = () => {
           margin-left: calc(4.7cqw + 7.5cqw + 1.6cqw);
           padding: 0.4cqw 0 1.1cqw;
 
-          color: #e2b75d;
+          color: #d4d4d4;
           font-family: Arial, Helvetica, sans-serif;
           font-size: clamp(9px, 1.85cqw, 21px);
           font-weight: 500;
@@ -1271,10 +1271,10 @@ const QRCodeGenerator = () => {
           color: transparent;
           background: linear-gradient(
             110deg,
-            #9a6c22,
-            #f2d47f,
-            #c38b31,
-            #f7df9b
+            #737373,
+            #f5f5f5,
+            #a3a3a3,
+            #ffffff
           );
           background-clip: text;
           -webkit-background-clip: text;
@@ -1293,7 +1293,7 @@ const QRCodeGenerator = () => {
           font-weight: 900;
           line-height: 0.72;
           text-shadow:
-            2px 2px 0 #a5792b,
+            2px 2px 0 #737373,
             3px 4px 7px rgba(0,0,0,0.55);
         }
 
@@ -1306,10 +1306,10 @@ const QRCodeGenerator = () => {
           color: transparent;
           background: linear-gradient(
             100deg,
-            #9b6c23,
-            #e5bb60,
-            #ffe29a,
-            #bd852e
+            #a3a3a3,
+            #e5e5e5,
+            #ffffff,
+            #a3a3a3
           );
           background-clip: text;
           -webkit-background-clip: text;
@@ -1475,10 +1475,10 @@ const QRCodeGenerator = () => {
           width: 100%;
           max-width: 470px;
           overflow: hidden;
-          border: 1px solid #303348;
+          border: 1px solid #333333;
           border-radius: 16px;
-          background: #161720;
-          box-shadow: 0 20px 65px rgba(0,0,0,0.55);
+          background: #141414;
+          box-shadow: 0 20px 65px rgba(0,0,0,0.7);
           animation: qrModalAppear 0.18s ease-out;
         }
 
@@ -1493,7 +1493,7 @@ const QRCodeGenerator = () => {
           justify-content: space-between;
           gap: 12px;
           padding: 20px 22px;
-          border-bottom: 1px solid #282a3b;
+          border-bottom: 1px solid #262626;
         }
 
         .qr-print-modal-heading {
@@ -1509,22 +1509,22 @@ const QRCodeGenerator = () => {
           display: flex;
           align-items: center;
           justify-content: center;
-          color: #d8a744;
-          background: rgba(216,167,68,0.12);
-          border: 1px solid rgba(216,167,68,0.25);
+          color: #ffffff;
+          background: rgba(255,255,255,0.1);
+          border: 1px solid rgba(255,255,255,0.25);
           border-radius: 10px;
         }
 
         .qr-print-modal-heading h4 {
           margin: 0 0 5px;
-          color: #f1f5f9;
+          color: #ffffff;
           font-size: 15px;
           font-weight: 700;
         }
 
         .qr-print-modal-heading p {
           margin: 0;
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 12px;
         }
 
@@ -1535,16 +1535,16 @@ const QRCodeGenerator = () => {
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 1px solid #303348;
+          border: 1px solid #333333;
           border-radius: 8px;
-          background: #222433;
-          color: #94a3b8;
+          background: #1f1f1f;
+          color: #a3a3a3;
           cursor: pointer;
         }
 
         .qr-print-modal-close:hover {
-          background: #303348;
-          color: #fff;
+          background: #333333;
+          color: #ffffff;
         }
 
         .qr-print-modal-body {
@@ -1565,7 +1565,7 @@ const QRCodeGenerator = () => {
         .qr-print-modal-field label {
           display: block;
           margin-bottom: 8px;
-          color: #cbd5e1;
+          color: #d4d4d4;
           font-size: 12px;
           font-weight: 600;
         }
@@ -1575,31 +1575,31 @@ const QRCodeGenerator = () => {
           height: 44px;
           padding: 0 12px;
           box-sizing: border-box;
-          border: 1px solid #303348;
+          border: 1px solid #333333;
           border-radius: 8px;
           outline: none;
-          background: #0d0e17;
-          color: #f1f5f9;
+          background: #0f0f0f;
+          color: #f5f5f5;
           font-size: 14px;
         }
 
         .qr-print-modal-field input:focus {
-          border-color: #d8a744;
+          border-color: #ffffff;
         }
 
         .qr-print-modal-separator {
           padding-bottom: 14px;
-          color: #64748b;
+          color: #737373;
           font-size: 12px;
         }
 
         .qr-print-modal-error {
           margin: 12px 0 0;
           padding: 9px 11px;
-          border: 1px solid rgba(239,68,68,0.3);
+          border: 1px solid rgba(255,255,255,0.3);
           border-radius: 7px;
-          background: rgba(239,68,68,0.08);
-          color: #fca5a5;
+          background: rgba(255,255,255,0.08);
+          color: #e5e5e5;
           font-size: 11.5px;
           line-height: 1.5;
         }
@@ -1610,9 +1610,9 @@ const QRCodeGenerator = () => {
           gap: 12px;
           margin-top: 20px;
           padding: 14px;
-          border: 1px solid #292c3e;
+          border: 1px solid #262626;
           border-radius: 9px;
-          background: #11131e;
+          background: #0f0f0f;
         }
 
         .qr-print-modal-summary div {
@@ -1622,19 +1622,19 @@ const QRCodeGenerator = () => {
         }
 
         .qr-print-modal-summary span {
-          color: #94a3b8;
+          color: #a3a3a3;
           font-size: 11px;
         }
 
         .qr-print-modal-summary strong {
-          color: #e4bd68;
+          color: #ffffff;
           font-size: 16px;
           font-weight: 700;
         }
 
         .qr-print-modal-note {
           margin: 13px 0 0;
-          color: #64748b;
+          color: #737373;
           font-size: 11px;
           line-height: 1.55;
         }
@@ -1644,7 +1644,7 @@ const QRCodeGenerator = () => {
           justify-content: flex-end;
           gap: 9px;
           padding: 15px 22px 20px;
-          border-top: 1px solid #282a3b;
+          border-top: 1px solid #262626;
         }
 
         .qr-print-cancel,
@@ -1663,19 +1663,19 @@ const QRCodeGenerator = () => {
         }
 
         .qr-print-cancel {
-          border: 1px solid #303348;
-          background: #222433;
-          color: #cbd5e1;
+          border: 1px solid #333333;
+          background: #1f1f1f;
+          color: #d4d4d4;
         }
 
         .qr-print-cancel:hover {
-          background: #303348;
+          background: #333333;
         }
 
         .qr-print-confirm {
           border: none;
-          background: linear-gradient(110deg, #b17b29, #e5bd65, #c18b31);
-          color: #111;
+          background: linear-gradient(110deg, #d4d4d4, #ffffff, #e5e5e5);
+          color: #0a0a0a;
         }
 
         .qr-print-confirm:hover:not(:disabled) {
@@ -1844,10 +1844,10 @@ const QRCodeGenerator = () => {
 };
 
 const inputStyle = {
-  backgroundColor: '#0d0e17',
-  border: '1px solid #2a2d45',
+  backgroundColor: '#0f0f0f',
+  border: '1px solid #333333',
   borderRadius: '8px',
-  color: '#f1f5f9',
+  color: '#f5f5f5',
   fontSize: '13px',
   padding: '10px 14px',
   width: '100%',

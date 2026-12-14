@@ -52,8 +52,8 @@ const GoogleReview = () => {
   return (
     <div
       style={{
-        backgroundColor: '#101116',
-        color: '#f1f5f9',
+        backgroundColor: '#0a0a0a',
+        color: '#f5f5f5',
         minHeight: 'calc(100vh - 70px)',
         padding: '40px 20px 60px',
         display: 'flex',
@@ -79,7 +79,7 @@ const GoogleReview = () => {
             style={{
               width: '42px',
               height: '3px',
-              backgroundColor: '#d8a744',
+              backgroundColor: '#ffffff',
               borderRadius: '10px',
               margin: '0 auto 18px'
             }}
@@ -88,7 +88,7 @@ const GoogleReview = () => {
           <span
             style={{
               display: 'block',
-              color: '#d8a744',
+              color: '#d4d4d4',
               fontSize: '10px',
               fontWeight: '700',
               letterSpacing: '2.5px',
@@ -100,7 +100,7 @@ const GoogleReview = () => {
 
           <h2
             style={{
-              color: '#f1f5f9',
+              color: '#ffffff',
               fontWeight: '750',
               fontSize: 'clamp(25px, 4vw, 32px)',
               letterSpacing: '-0.8px',
@@ -112,7 +112,7 @@ const GoogleReview = () => {
 
           <p
             style={{
-              color: '#94a3b8',
+              color: '#a3a3a3',
               fontSize: '13px',
               lineHeight: '1.8',
               maxWidth: '450px',
@@ -132,7 +132,7 @@ const GoogleReview = () => {
             <div
               className="spinner-border"
               style={{
-                color: '#d8a744',
+                color: '#ffffff',
                 width: '30px',
                 height: '30px'
               }}
@@ -148,16 +148,16 @@ const GoogleReview = () => {
               width: '100%',
               maxWidth: '620px',
               margin: '0 auto',
-              background: 'linear-gradient(145deg, #191a25 0%, #151620 100%)',
-              border: '1px solid #2a2d40',
+              background: 'linear-gradient(145deg, #171717 0%, #121212 100%)',
+              border: '1px solid #2e2e2e',
               borderRadius: '20px',
               padding: 'clamp(22px, 5vw, 36px)',
-              boxShadow: '0 15px 45px rgba(0,0,0,0.25)',
+              boxShadow: '0 15px 45px rgba(0,0,0,0.4)',
               position: 'relative',
               overflow: 'hidden'
             }}
           >
-            {/* Gold Accent */}
+            {/* Accent */}
             <div
               style={{
                 position: 'absolute',
@@ -165,7 +165,7 @@ const GoogleReview = () => {
                 left: '36px',
                 width: '65px',
                 height: '3px',
-                backgroundColor: '#d8a744',
+                backgroundColor: '#ffffff',
                 borderRadius: '0 0 5px 5px'
               }}
             />
@@ -179,7 +179,7 @@ const GoogleReview = () => {
             >
               <h4
                 style={{
-                  color: '#f1f5f9',
+                  color: '#ffffff',
                   fontSize: '19px',
                   fontWeight: '700',
                   marginBottom: '9px'
@@ -190,7 +190,7 @@ const GoogleReview = () => {
 
               <p
                 style={{
-                  color: '#94a3b8',
+                  color: '#a3a3a3',
                   fontSize: '12.5px',
                   lineHeight: '1.7',
                   margin: 0
@@ -211,7 +211,7 @@ const GoogleReview = () => {
                   htmlFor="googleReviewUrl"
                   style={{
                     display: 'block',
-                    color: '#cbd5e1',
+                    color: '#d4d4d4',
                     fontSize: '11px',
                     fontWeight: '700',
                     letterSpacing: '0.8px',
@@ -232,9 +232,9 @@ const GoogleReview = () => {
                   <span
                     className="input-group-text"
                     style={{
-                      backgroundColor: '#1e212f',
-                      borderColor: '#2f3448',
-                      color: '#d8a744',
+                      backgroundColor: '#1f1f1f',
+                      borderColor: '#333333',
+                      color: '#ffffff',
                       padding: '12px 14px'
                     }}
                   >
@@ -250,9 +250,9 @@ const GoogleReview = () => {
                     onChange={(e) => setGoogleReviewUrl(e.target.value)}
                     required
                     style={{
-                      backgroundColor: '#13141d',
-                      borderColor: '#2f3448',
-                      color: '#f1f5f9',
+                      backgroundColor: '#0f0f0f',
+                      borderColor: '#333333',
+                      color: '#f5f5f5',
                       fontSize: '13px',
                       padding: '12px 14px'
                     }}
@@ -262,7 +262,7 @@ const GoogleReview = () => {
                 <small
                   style={{
                     display: 'block',
-                    color: '#64748b',
+                    color: '#737373',
                     fontSize: '11px',
                     marginTop: '8px'
                   }}
@@ -278,14 +278,14 @@ const GoogleReview = () => {
                   disabled={savingSettings}
                   className="btn d-inline-flex align-items-center gap-2"
                   style={{
-                    backgroundColor: '#d8a744',
-                    borderColor: '#d8a744',
-                    color: '#101116',
+                    backgroundColor: '#ffffff',
+                    borderColor: '#ffffff',
+                    color: '#0a0a0a',
                     fontSize: '13px',
                     fontWeight: '700',
                     padding: '10px 24px',
                     borderRadius: '10px',
-                    boxShadow: '0 8px 20px rgba(216, 167, 68, 0.25)',
+                    boxShadow: '0 8px 20px rgba(255, 255, 255, 0.12)',
                     transition: 'all 0.2s ease'
                   }}
                 >

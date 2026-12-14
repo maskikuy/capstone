@@ -378,7 +378,7 @@ const Dashboard = () => {
       >
         <div
           className="spinner-border"
-          style={{ color: '#d8a744' }}
+          style={{ color: '#ffffff' }}
           role="status"
         />
       </div>
@@ -387,8 +387,8 @@ const Dashboard = () => {
 
   return (
     <div style={{
-      backgroundColor: '#101116',
-      color: '#f8fafc',
+      backgroundColor: '#0a0a0a',
+      color: '#f5f5f5',
       paddingBottom: '30px'
     }}>
 
@@ -396,7 +396,7 @@ const Dashboard = () => {
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 pb-3 mb-2">
         <div>
           <h3 style={{
-            color: '#f1f5f9',
+            color: '#ffffff',
             fontWeight: '700',
             fontSize: '1.45rem',
             margin: 0
@@ -410,8 +410,8 @@ const Dashboard = () => {
           <div
             className="d-flex align-items-center p-1"
             style={{
-              backgroundColor: '#171821',
-              border: '1px solid #232530',
+              backgroundColor: '#141414',
+              border: '1px solid #262626',
               borderRadius: '10px'
             }}
           >
@@ -431,8 +431,8 @@ const Dashboard = () => {
                   padding: '6px 14px',
                   fontSize: '12px',
                   fontWeight: period === tab.key ? '700' : '500',
-                  backgroundColor: period === tab.key ? '#d8a744' : 'transparent',
-                  color: period === tab.key ? '#101116' : '#94a3b8',
+                  backgroundColor: period === tab.key ? '#ffffff' : 'transparent',
+                  color: period === tab.key ? '#0a0a0a' : '#a3a3a3',
                   cursor: 'pointer'
                 }}
               >
@@ -445,13 +445,13 @@ const Dashboard = () => {
             <div
               className="d-flex align-items-center gap-1.5 px-2 py-1"
               style={{
-                backgroundColor: '#171821',
-                border: '1px solid #d8a744',
+                backgroundColor: '#141414',
+                border: '1px solid #ffffff',
                 borderRadius: '10px',
-                boxShadow: '0 2px 8px rgba(216,167,68,0.15)'
+                boxShadow: '0 2px 8px rgba(255,255,255,0.08)'
               }}
             >
-              <Calendar size={14} style={{ color: '#d8a744', marginLeft: '2px' }} />
+              <Calendar size={14} style={{ color: '#ffffff', marginLeft: '2px' }} />
               <input
                 type="month"
                 value={customMonth}
@@ -464,7 +464,7 @@ const Dashboard = () => {
                   width: '160px',
                   minWidth: '160px',
                   backgroundColor: 'transparent',
-                  color: '#f1f5f9',
+                  color: '#f5f5f5',
                   padding: '4px 6px',
                   fontSize: '12.5px',
                   fontWeight: '600',
@@ -496,8 +496,8 @@ const Dashboard = () => {
               }
             }}
             style={{
-              backgroundColor: '#171821',
-              border: '1px solid #c9973b',
+              backgroundColor: '#141414',
+              border: '1px solid rgba(255,255,255,0.35)',
               borderRadius: '12px',
               padding: '16px 20px',
               height: '100%',
@@ -510,7 +510,7 @@ const Dashboard = () => {
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.boxShadow = '0 8px 24px rgba(216,167,68,0.15)';
+              e.currentTarget.style.boxShadow = '0 8px 24px rgba(255,255,255,0.08)';
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.transform = 'none';
@@ -526,14 +526,14 @@ const Dashboard = () => {
                   width: '26px',
                   height: '26px',
                   borderRadius: '6px',
-                  backgroundColor: 'rgba(216,167,68,0.13)',
-                  color: '#d8a744'
+                  backgroundColor: 'rgba(255,255,255,0.1)',
+                  color: '#ffffff'
                 }}>
                   <Banknote size={15} />
                 </span>
 
                 <span style={{
-                  color: '#d8a744',
+                  color: '#e5e5e5',
                   fontSize: '11px',
                   fontWeight: '700',
                   letterSpacing: '0.4px'
@@ -546,20 +546,20 @@ const Dashboard = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '3px',
-                backgroundColor: 'rgba(216,167,68,0.1)',
-                color: '#e5bd65',
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#ffffff',
                 fontSize: '10.5px',
                 fontWeight: '600',
                 padding: '2px 8px',
                 borderRadius: '9999px',
-                border: '1px solid rgba(216,167,68,0.25)'
+                border: '1px solid rgba(255,255,255,0.25)'
               }}>
                 Lihat Detail <ArrowUpRight size={12} />
               </span>
             </div>
 
             <div style={{
-              color: '#e5bd65',
+              color: '#ffffff',
               fontSize: '1.65rem',
               fontWeight: '700'
             }}>
@@ -570,12 +570,12 @@ const Dashboard = () => {
               className="d-flex align-items-center justify-content-between pt-1"
               style={{ fontSize: '11.5px' }}
             >
-              <span style={{ color: '#94a3b8' }}>
+              <span style={{ color: '#a3a3a3' }}>
                 {periodPaidOrders.length} pesanan berhasil
               </span>
 
               <span style={{
-                color: '#d8a744',
+                color: '#e5e5e5',
                 fontWeight: '600'
               }}>
                 Klik rincian &gt;
@@ -587,8 +587,8 @@ const Dashboard = () => {
 
         <div className="col-12 col-sm-6 col-xl-3">
           <div style={{
-            backgroundColor: '#171821',
-            border: '1px solid #303348',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '12px',
             padding: '16px 20px',
             height: '100%',
@@ -605,14 +605,14 @@ const Dashboard = () => {
                 width: '26px',
                 height: '26px',
                 borderRadius: '6px',
-                backgroundColor: 'rgba(148,163,184,0.12)',
-                color: '#94a3b8'
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#a3a3a3'
               }}>
                 <FileText size={15} />
               </span>
 
               <span style={{
-                color: '#aab3c4',
+                color: '#a3a3a3',
                 fontSize: '11px',
                 fontWeight: '700',
                 letterSpacing: '0.4px'
@@ -622,7 +622,7 @@ const Dashboard = () => {
             </div>
 
             <div style={{
-              color: '#f1f5f9',
+              color: '#ffffff',
               fontSize: '1.65rem',
               fontWeight: '700'
             }}>
@@ -634,17 +634,17 @@ const Dashboard = () => {
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: '7px',
-              color: '#9ca3af',
+              color: '#a3a3a3',
               fontSize: '11.5px',
               lineHeight: 1.4
             }}>
               <span>
-                <strong style={{ color: '#d8a744', fontWeight: '600' }}>QRIS</strong>
+                <strong style={{ color: '#ffffff', fontWeight: '600' }}>QRIS</strong>
                 {' '}{paymentMethodCounts.qris}
               </span>
-              <span style={{ color: '#515568' }}>•</span>
+              <span style={{ color: '#525252' }}>•</span>
               <span>
-                <strong style={{ color: '#aab3c4', fontWeight: '600' }}>Tunai</strong>
+                <strong style={{ color: '#d4d4d4', fontWeight: '600' }}>Tunai</strong>
                 {' '}{paymentMethodCounts.cash}
               </span>
             </div>
@@ -654,8 +654,8 @@ const Dashboard = () => {
 
         <div className="col-12 col-sm-6 col-xl-3">
           <div style={{
-            backgroundColor: '#171821',
-            border: '1px solid #38312a',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '12px',
             padding: '16px 20px',
             height: '100%',
@@ -672,14 +672,14 @@ const Dashboard = () => {
                 width: '26px',
                 height: '26px',
                 borderRadius: '6px',
-                backgroundColor: 'rgba(216,167,68,0.1)',
-                color: '#d8a744'
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#d4d4d4'
               }}>
                 <Users size={15} />
               </span>
 
               <span style={{
-                color: '#d8a744',
+                color: '#d4d4d4',
                 fontSize: '11px',
                 fontWeight: '700',
                 letterSpacing: '0.4px'
@@ -689,14 +689,14 @@ const Dashboard = () => {
             </div>
 
             <div style={{
-              color: '#e5bd65',
+              color: '#ffffff',
               fontSize: '1.65rem',
               fontWeight: '700'
             }}>
               {activeOrdersCount}
             </div>
 
-            <div style={{ color: '#9ca3af', fontSize: '11.5px' }}>
+            <div style={{ color: '#a3a3a3', fontSize: '11.5px' }}>
               Pending / Processing
             </div>
           </div>
@@ -705,8 +705,8 @@ const Dashboard = () => {
 
         <div className="col-12 col-sm-6 col-xl-3">
           <div style={{
-            backgroundColor: '#171821',
-            border: '1px solid #38312a',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '12px',
             padding: '16px 20px',
             height: '100%',
@@ -723,14 +723,14 @@ const Dashboard = () => {
                 width: '26px',
                 height: '26px',
                 borderRadius: '6px',
-                backgroundColor: 'rgba(148,163,184,0.12)',
-                color: '#94a3b8'
+                backgroundColor: 'rgba(255,255,255,0.08)',
+                color: '#a3a3a3'
               }}>
                 <Clock size={15} />
               </span>
 
               <span style={{
-                color: '#aab3c4',
+                color: '#a3a3a3',
                 fontSize: '11px',
                 fontWeight: '700',
                 letterSpacing: '0.4px'
@@ -740,7 +740,7 @@ const Dashboard = () => {
             </div>
 
             <div style={{
-              color: '#f1f5f9',
+              color: '#ffffff',
               fontSize: '1.65rem',
               fontWeight: '700'
             }}>
@@ -751,7 +751,7 @@ const Dashboard = () => {
               <Link
                 to="/admin/products"
                 style={{
-                  color: '#d8a744',
+                  color: '#e5e5e5',
                   fontSize: '11.5px',
                   textDecoration: 'none',
                   display: 'inline-flex',
@@ -772,15 +772,15 @@ const Dashboard = () => {
 
         <div className="col-12 col-lg-8">
           <div style={{
-            backgroundColor: '#171821',
-            border: '1px solid #232530',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '14px',
             padding: '20px 24px',
             height: '100%'
           }}>
             <div className="d-flex flex-wrap justify-content-between align-items-center mb-2">
               <h5 style={{
-                color: '#e2e8f0',
+                color: '#f5f5f5',
                 fontSize: '14.5px',
                 fontWeight: '600',
                 margin: 0
@@ -789,11 +789,11 @@ const Dashboard = () => {
               </h5>
 
               <small style={{
-                color: '#94a3b8',
+                color: '#a3a3a3',
                 fontSize: '11.5px'
               }}>
                 Omzet Periode:{' '}
-                <strong style={{ color: '#d8a744' }}>
+                <strong style={{ color: '#ffffff' }}>
                   {formatRupiah(periodRevenue)}
                 </strong>
               </small>
@@ -803,13 +803,13 @@ const Dashboard = () => {
               <div style={{
                 width: '32px',
                 height: '3px',
-                background: 'linear-gradient(90deg,#a7792e,#f2d58a,#c9973b)',
+                background: 'linear-gradient(90deg,#737373,#ffffff,#a3a3a3)',
                 borderRadius: '4px'
               }} />
 
               <span style={{
                 fontSize: '11.5px',
-                color: '#cbd5e1'
+                color: '#d4d4d4'
               }}>
                 Omzet (Rp)
               </span>
@@ -821,30 +821,30 @@ const Dashboard = () => {
                   data={chartData}
                   margin={{ top: 10, right: 15, left: -20, bottom: 5 }}
                 >
-                  <CartesianGrid stroke="#232634" />
+                  <CartesianGrid stroke="#242424" />
 
                   <XAxis
                     dataKey="name"
-                    stroke="#64748b"
-                    tick={{ fill: '#64748b', fontSize: 11 }}
+                    stroke="#737373"
+                    tick={{ fill: '#8a8a8a', fontSize: 11 }}
                     tickLine={false}
-                    axisLine={{ stroke: '#2e3242' }}
+                    axisLine={{ stroke: '#333333' }}
                   />
 
                   <YAxis
-                    stroke="#64748b"
-                    tick={{ fill: '#64748b', fontSize: 11 }}
+                    stroke="#737373"
+                    tick={{ fill: '#8a8a8a', fontSize: 11 }}
                     tickLine={false}
-                    axisLine={{ stroke: '#2e3242' }}
+                    axisLine={{ stroke: '#333333' }}
                     domain={[0, 'auto']}
                   />
 
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#171821',
-                      borderColor: '#38312a',
+                      backgroundColor: '#141414',
+                      borderColor: '#333333',
                       borderRadius: '8px',
-                      color: '#f8fafc',
+                      color: '#f5f5f5',
                       fontSize: '12px'
                     }}
                     formatter={(val) => [
@@ -859,10 +859,10 @@ const Dashboard = () => {
                   <Line
                     type="linear"
                     dataKey="omzet"
-                    stroke="#d8a744"
+                    stroke="#ffffff"
                     strokeWidth={2}
-                    dot={{ r: 3, fill: '#e5bd65', stroke: '#d8a744' }}
-                    activeDot={{ r: 5, fill: '#f2d58a' }}
+                    dot={{ r: 3, fill: '#ffffff', stroke: '#d4d4d4' }}
+                    activeDot={{ r: 5, fill: '#ffffff' }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -875,8 +875,8 @@ const Dashboard = () => {
 
 
           <div style={{
-            backgroundColor: '#171821',
-            border: '1px solid #232530',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '14px',
             padding: '20px',
             width: '100%',
@@ -886,7 +886,7 @@ const Dashboard = () => {
           }}>
             <div className="d-flex justify-content-between align-items-center mb-3" style={{ minWidth: 0, gap: '12px' }}>
               <h5 style={{
-                color: '#e2e8f0',
+                color: '#f5f5f5',
                 fontSize: '14.5px',
                 fontWeight: '600',
                 margin: 0
@@ -897,7 +897,7 @@ const Dashboard = () => {
               <Link
                 to="/admin/products"
                 style={{
-                  color: '#d8a744',
+                  color: '#e5e5e5',
                   fontSize: '11.5px',
                   textDecoration: 'none'
                 }}
@@ -926,7 +926,7 @@ const Dashboard = () => {
                       minWidth: '38px',
                       borderRadius: '8px',
                       overflow: 'hidden',
-                      backgroundColor: '#262835',
+                      backgroundColor: '#1f1f1f',
                       flex: '0 0 38px'
                     }}>
                       <ProductImage
@@ -937,7 +937,7 @@ const Dashboard = () => {
                     </div>
 
                     <span style={{
-                      color: '#f1f5f9',
+                      color: '#f5f5f5',
                       fontSize: '13.5px',
                       fontWeight: '500',
                       textTransform: 'lowercase',
@@ -956,7 +956,7 @@ const Dashboard = () => {
                   </div>
                 ))
               ) : (
-                <div style={{ color: '#9ca3af', fontSize: '13px' }}>
+                <div style={{ color: '#a3a3a3', fontSize: '13px' }}>
                   Belum ada menu.
                 </div>
               )}
@@ -965,13 +965,13 @@ const Dashboard = () => {
 
 
           <div style={{
-            backgroundColor: '#171821',
-            border: '1px solid #232530',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '14px',
             padding: '20px'
           }}>
             <h5 style={{
-              color: '#e2e8f0',
+              color: '#f5f5f5',
               fontSize: '14.5px',
               fontWeight: '600',
               marginBottom: '10px'
@@ -994,21 +994,21 @@ const Dashboard = () => {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 2px',
-                    borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #22242f',
-                    color: '#cbd5e1',
+                    borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #242424',
+                    color: '#d4d4d4',
                     textDecoration: 'none',
                     fontSize: '13px',
                     transition: 'color 0.15s ease'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#d8a744';
+                    e.currentTarget.style.color = '#ffffff';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.color = '#cbd5e1';
+                    e.currentTarget.style.color = '#d4d4d4';
                   }}
                 >
                   <span>{action.label}</span>
-                  <ChevronRight size={15} color="#64748b" />
+                  <ChevronRight size={15} color="#737373" />
                 </Link>
               ))}
             </div>
@@ -1308,7 +1308,7 @@ const Dashboard = () => {
               align-items: center;
               justify-content: center;
               padding: 22px;
-              background: rgba(5,6,10,0.78);
+              background: rgba(0,0,0,0.8);
               backdrop-filter: blur(7px);
               -webkit-backdrop-filter: blur(7px);
             }
@@ -1321,10 +1321,10 @@ const Dashboard = () => {
               display: flex;
               flex-direction: column;
               overflow: hidden;
-              background: #15161e;
-              border: 1px solid #303140;
+              background: #141414;
+              border: 1px solid #333333;
               border-radius: 15px;
-              box-shadow: 0 24px 75px rgba(0,0,0,0.55);
+              box-shadow: 0 24px 75px rgba(0,0,0,0.7);
               animation: revenueEnter 0.2s ease-out;
             }
 
@@ -1347,19 +1347,19 @@ const Dashboard = () => {
               justify-content: space-between;
               gap: 15px;
               padding: 18px 23px;
-              background: #191a23;
-              border-bottom: 1px solid #2a2c38;
+              background: #181818;
+              border-bottom: 1px solid #262626;
             }
 
             .revenue-header h4 {
               margin: 0 0 5px;
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 16px;
               font-weight: 700;
             }
 
             .revenue-period {
-              color: #9ca3af;
+              color: #a3a3a3;
               font-size: 12px;
             }
 
@@ -1370,18 +1370,18 @@ const Dashboard = () => {
               display: flex;
               align-items: center;
               justify-content: center;
-              background: #222431;
-              border: 1px solid #373949;
+              background: #1f1f1f;
+              border: 1px solid #333333;
               border-radius: 8px;
-              color: #cbd5e1;
+              color: #d4d4d4;
               cursor: pointer;
               transition: all 0.2s ease;
             }
 
             .revenue-close:hover {
-              color: #fff;
-              border-color: #c9973b;
-              background: #292a35;
+              color: #ffffff;
+              border-color: #ffffff;
+              background: #2e2e2e;
             }
 
             /* Summary */
@@ -1392,8 +1392,8 @@ const Dashboard = () => {
               align-items: center;
               gap: 22px;
               padding: 20px 23px;
-              background: #15161e;
-              border-bottom: 1px solid #2a2c38;
+              background: #141414;
+              border-bottom: 1px solid #262626;
             }
 
             .revenue-total {
@@ -1404,12 +1404,12 @@ const Dashboard = () => {
 
             .revenue-total span,
             .revenue-summary-stat span {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 12px;
             }
 
             .revenue-total strong {
-              color: #e5bd65;
+              color: #ffffff;
               font-size: 27px;
               font-weight: 800;
               line-height: 1.2;
@@ -1421,11 +1421,11 @@ const Dashboard = () => {
               flex-direction: column;
               gap: 7px;
               padding-left: 20px;
-              border-left: 1px solid #303140;
+              border-left: 1px solid #2e2e2e;
             }
 
             .revenue-summary-stat strong {
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 16px;
               font-weight: 700;
             }
@@ -1444,31 +1444,31 @@ const Dashboard = () => {
               gap: 6px;
               min-width: 0;
               padding: 13px 15px;
-              border: 1px solid #303140;
+              border: 1px solid #2e2e2e;
               border-radius: 10px;
-              background: #11131b;
+              background: #0f0f0f;
             }
 
             .revenue-method-stat span {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11.5px;
               font-weight: 650;
             }
 
             .revenue-method-stat strong {
               overflow-wrap: anywhere;
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 18px;
               font-weight: 800;
             }
 
             .revenue-method-stat small {
-              color: #7f8ba3;
+              color: #737373;
               font-size: 10.5px;
             }
 
-            .revenue-method-qris { border-left: 3px solid #d8a744; }
-            .revenue-method-cash { border-left: 3px solid #38bdf8; }
+            .revenue-method-qris { border-left: 3px solid #ffffff; }
+            .revenue-method-cash { border-left: 3px solid #737373; }
 
             /* Search and Filter */
             .revenue-tools {
@@ -1478,8 +1478,8 @@ const Dashboard = () => {
               justify-content: space-between;
               gap: 17px;
               padding: 15px 23px;
-              background: #191a23;
-              border-bottom: 1px solid #2a2c38;
+              background: #181818;
+              border-bottom: 1px solid #262626;
             }
 
             .revenue-search {
@@ -1491,15 +1491,15 @@ const Dashboard = () => {
               align-items: center;
               gap: 10px;
               padding: 0 13px;
-              background: #101116;
-              border: 1px solid #303140;
+              background: #0f0f0f;
+              border: 1px solid #333333;
               border-radius: 9px;
-              color: #8791a3;
+              color: #8a8a8a;
               transition: border-color 0.2s ease;
             }
 
             .revenue-search:focus-within {
-              border-color: #c9973b;
+              border-color: #ffffff;
             }
 
             .revenue-search input {
@@ -1508,12 +1508,12 @@ const Dashboard = () => {
               border: none;
               outline: none;
               background: transparent;
-              color: #f1f5f9;
+              color: #f5f5f5;
               font-size: 12px;
             }
 
             .revenue-search input::placeholder {
-              color: #788195;
+              color: #737373;
             }
 
             .revenue-search button {
@@ -1523,7 +1523,7 @@ const Dashboard = () => {
               padding: 0;
               border: none;
               background: transparent;
-              color: #94a3b8;
+              color: #a3a3a3;
               cursor: pointer;
             }
 
@@ -1535,7 +1535,7 @@ const Dashboard = () => {
             }
 
             .revenue-filter > span {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11px;
             }
 
@@ -1548,10 +1548,10 @@ const Dashboard = () => {
             .revenue-filter-options button {
               min-width: 55px;
               padding: 7px 12px;
-              border: 1px solid #303140;
+              border: 1px solid #333333;
               border-radius: 7px;
-              background: #222431;
-              color: #aab1c0;
+              background: #1f1f1f;
+              color: #a3a3a3;
               font-size: 11px;
               font-weight: 600;
               cursor: pointer;
@@ -1559,14 +1559,14 @@ const Dashboard = () => {
             }
 
             .revenue-filter-options button:hover {
-              border-color: #c9973b;
-              color: #e5bd65;
+              border-color: #ffffff;
+              color: #ffffff;
             }
 
             .revenue-filter-options button.active {
-              color: #171717;
-              background: linear-gradient(135deg,#f0d48b,#c9973b);
-              border-color: #d8a744;
+              color: #0a0a0a;
+              background: linear-gradient(135deg,#ffffff,#d4d4d4);
+              border-color: #ffffff;
             }
 
             /* List */
@@ -1579,7 +1579,7 @@ const Dashboard = () => {
               flex-direction: column;
               gap: 10px;
               scrollbar-width: thin;
-              scrollbar-color: #454451 #15161e;
+              scrollbar-color: #404040 #141414;
             }
 
             .revenue-list-heading {
@@ -1587,13 +1587,13 @@ const Dashboard = () => {
               justify-content: space-between;
               align-items: center;
               margin-bottom: 2px;
-              color: #e2e8f0;
+              color: #e5e5e5;
               font-size: 12px;
               font-weight: 700;
             }
 
             .revenue-list-heading span:last-child {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11px;
               font-weight: 500;
             }
@@ -1601,14 +1601,14 @@ const Dashboard = () => {
             /* Order Card */
             .revenue-order {
               padding: 15px 17px;
-              background: #1a1b25;
-              border: 1px solid #303140;
+              background: #1a1a1a;
+              border: 1px solid #2e2e2e;
               border-radius: 11px;
               transition: border-color 0.2s ease;
             }
 
             .revenue-order:hover {
-              border-color: #494453;
+              border-color: #525252;
             }
 
             .revenue-order-main {
@@ -1632,9 +1632,9 @@ const Dashboard = () => {
               justify-content: center;
               min-width: 39px;
               padding: 6px 8px;
-              color: #e5bd65;
-              background: rgba(216,167,68,0.1);
-              border: 1px solid rgba(216,167,68,0.22);
+              color: #ffffff;
+              background: rgba(255,255,255,0.08);
+              border: 1px solid rgba(255,255,255,0.22);
               border-radius: 6px;
               font-size: 11px;
               font-weight: 700;
@@ -1648,20 +1648,20 @@ const Dashboard = () => {
             }
 
             .revenue-customer strong {
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 13px;
               font-weight: 700;
               overflow-wrap: anywhere;
             }
 
             .revenue-customer span {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11px;
             }
 
             .revenue-order-total {
               flex-shrink: 0;
-              color: #e5bd65;
+              color: #ffffff;
               font-size: 16px;
               font-weight: 800;
               white-space: nowrap;
@@ -1695,23 +1695,23 @@ const Dashboard = () => {
             }
 
             .revenue-method {
-              color: #e5bd65;
-              background: rgba(216,167,68,0.1);
-              border: 1px solid rgba(216,167,68,0.2);
+              color: #e5e5e5;
+              background: rgba(255,255,255,0.08);
+              border: 1px solid rgba(255,255,255,0.2);
               text-transform: uppercase;
             }
 
             .revenue-status {
-              color: #86c99b;
-              background: rgba(34,197,94,0.08);
-              border: 1px solid rgba(34,197,94,0.18);
+              color: #ffffff;
+              background: rgba(255,255,255,0.14);
+              border: 1px solid rgba(255,255,255,0.3);
             }
 
             .revenue-date {
               display: inline-flex;
               align-items: center;
               gap: 6px;
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11px;
             }
 
@@ -1724,9 +1724,9 @@ const Dashboard = () => {
               margin-top: 12px;
               padding: 11px 0 0;
               border: none;
-              border-top: 1px solid #303140;
+              border-top: 1px solid #2e2e2e;
               background: transparent;
-              color: #d8a744;
+              color: #e5e5e5;
               font-size: 11.5px;
               font-weight: 600;
               text-align: left;
@@ -1740,7 +1740,7 @@ const Dashboard = () => {
             }
 
             .revenue-detail-toggle:hover {
-              color: #f2d58a;
+              color: #ffffff;
             }
 
             .revenue-item-count {
@@ -1750,9 +1750,9 @@ const Dashboard = () => {
               min-width: 19px;
               height: 19px;
               padding: 0 5px;
-              background: rgba(216,167,68,0.12);
+              background: rgba(255,255,255,0.12);
               border-radius: 5px;
-              color: #e5bd65;
+              color: #ffffff;
               font-size: 10px;
             }
 
@@ -1760,8 +1760,8 @@ const Dashboard = () => {
             .revenue-items {
               margin-top: 11px;
               padding: 12px 14px;
-              background: #12131b;
-              border: 1px solid #2d2f3b;
+              background: #101010;
+              border: 1px solid #262626;
               border-radius: 8px;
             }
 
@@ -1771,7 +1771,7 @@ const Dashboard = () => {
               align-items: flex-start;
               gap: 14px;
               padding: 10px 0;
-              border-bottom: 1px solid #282a36;
+              border-bottom: 1px solid #242424;
             }
 
             .revenue-item:first-child {
@@ -1791,31 +1791,31 @@ const Dashboard = () => {
             }
 
             .revenue-item-description strong {
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 12px;
               font-weight: 600;
             }
 
             .revenue-item-description span {
-              color: #aab1c0;
+              color: #a3a3a3;
               font-size: 11px;
             }
 
             .revenue-item-description small {
-              color: #8f9aad;
+              color: #8a8a8a;
               font-size: 10.5px;
             }
 
             .revenue-item-subtotal {
               flex-shrink: 0;
-              color: #e5bd65;
+              color: #ffffff;
               font-size: 12px;
               font-weight: 700;
               white-space: nowrap;
             }
 
             .revenue-no-items {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11px;
             }
 
@@ -1828,16 +1828,16 @@ const Dashboard = () => {
               justify-content: center;
               gap: 10px;
               text-align: center;
-              color: #d8a744;
+              color: #d4d4d4;
             }
 
             .revenue-empty strong {
-              color: #f1f5f9;
+              color: #ffffff;
               font-size: 13px;
             }
 
             .revenue-empty span {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11px;
             }
 
@@ -1848,12 +1848,12 @@ const Dashboard = () => {
               align-items: center;
               justify-content: flex-start;
               padding: 14px 23px;
-              background: #191a23;
-              border-top: 1px solid #2a2c38;
+              background: #181818;
+              border-top: 1px solid #262626;
             }
 
             .revenue-count {
-              color: #929bad;
+              color: #a3a3a3;
               font-size: 11px;
             }
 
@@ -1886,7 +1886,7 @@ const Dashboard = () => {
               .revenue-total {
                 grid-column: 1 / -1;
                 padding-bottom: 12px;
-                border-bottom: 1px solid #303140;
+                border-bottom: 1px solid #2e2e2e;
               }
 
               .revenue-total strong {

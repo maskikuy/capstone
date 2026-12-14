@@ -190,9 +190,9 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
   };
 
   const inputStyle = {
-    backgroundColor: '#1c1d27',
-    border: '1px solid #282a36',
-    color: '#f1f5f9',
+    backgroundColor: '#1a1a1a',
+    border: '1px solid #333333',
+    color: '#f5f5f5',
     borderRadius: '8px',
     padding: '10px 14px',
     fontSize: '13.5px',
@@ -204,7 +204,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
   };
 
   const labelStyle = {
-    color: '#94a3b8',
+    color: '#a3a3a3',
     fontSize: '13px',
     fontWeight: '500',
     marginBottom: '6px',
@@ -227,16 +227,16 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
   ];
 
   const renderError = name => errors[name] ? (
-    <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '5px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+    <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '5px', display: 'flex', alignItems: 'center', gap: '5px' }}>
       <AlertCircle size={12} />
       <span>{errors[name]}</span>
     </div>
   ) : null;
 
-  const renderSectionTitle = (title, accent = '#d8a744') => (
+  const renderSectionTitle = (title, accent = '#ffffff') => (
     <div className="d-flex align-items-center gap-2 mb-3">
       <span style={{ width: '4px', height: '18px', backgroundColor: accent, borderRadius: '2px', flexShrink: 0 }} />
-      <h5 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: '700', margin: 0 }}>{title}</h5>
+      <h5 style={{ color: '#ffffff', fontSize: '15px', fontWeight: '700', margin: 0 }}>{title}</h5>
     </div>
   );
 
@@ -250,7 +250,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
         onFocus={handleNumberFocus}
         placeholder="0"
         className="form-control"
-        style={{ ...inputStyle, borderTopRightRadius: 0, borderBottomRightRadius: 0, ...(errors[name] ? { border: '1px solid #ef4444' } : {}) }}
+        style={{ ...inputStyle, borderTopRightRadius: 0, borderBottomRightRadius: 0, ...(errors[name] ? { border: '1px solid #ffffff' } : {}) }}
         min="0"
         step={step}
       />
@@ -261,9 +261,9 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
   return (
     <div className="inventory-form-page">
       <style>{`
-        .inventory-form-page { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 12px 36px; color: #f1f5f9; box-sizing: border-box; }
+        .inventory-form-page { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 12px 36px; color: #f5f5f5; box-sizing: border-box; }
         .inventory-form-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding: 16px 0 22px; }
-        .inventory-form-card { background: #161720; border: 1px solid #232530; border-radius: 14px; padding: 28px 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); box-sizing: border-box; }
+        .inventory-form-card { background: #141414; border: 1px solid #262626; border-radius: 14px; padding: 28px 30px; box-shadow: 0 4px 20px rgba(0,0,0,0.35); box-sizing: border-box; }
         .inventory-form-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(270px, 1fr); gap: 24px; align-items: stretch; }
         .inventory-form-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
         .inventory-form-fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -272,16 +272,16 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
         .inventory-form-field input { width: 100%; min-width: 0; box-sizing: border-box; }
         .inventory-unit-control { display: flex; align-items: stretch; width: 100%; min-width: 0; }
         .inventory-unit-control input { flex: 1 1 auto; width: 1%; min-width: 0; }
-        .inventory-unit-addon { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; padding: 0 12px; border: 1px solid #282a36; border-left: 0; border-radius: 0 8px 8px 0; background: #282a36; color: #cbd5e1; font-size: 12.5px; white-space: nowrap; }
+        .inventory-unit-addon { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; padding: 0 12px; border: 1px solid #333333; border-left: 0; border-radius: 0 8px 8px 0; background: #262626; color: #d4d4d4; font-size: 12.5px; white-space: nowrap; }
         .inventory-form-note { border-radius: 8px; padding: 11px 14px; font-size: 12.5px; line-height: 1.55; }
-        .inventory-form-photo { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%; padding: 14px; background: #1c1d27; border: 1px solid #282a36; border-radius: 12px; box-sizing: border-box; }
-        .inventory-photo-stage { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 350px; width: 100%; padding: 12px; background: #12131b; border: 1px dashed #3b3f52; border-radius: 9px; overflow: hidden; box-sizing: border-box; }
-        .inventory-photo-stage img { display: block; width: 100%; max-width: 245px; height: 245px; object-fit: contain; border-radius: 8px; background: #f8fafc; }
+        .inventory-form-photo { display: flex; flex-direction: column; gap: 12px; min-width: 0; height: 100%; padding: 14px; background: #1a1a1a; border: 1px solid #2e2e2e; border-radius: 12px; box-sizing: border-box; }
+        .inventory-photo-stage { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 350px; width: 100%; padding: 12px; background: #0f0f0f; border: 1px dashed #404040; border-radius: 9px; overflow: hidden; box-sizing: border-box; }
+        .inventory-photo-stage img { display: block; width: 100%; max-width: 245px; height: 245px; object-fit: contain; border-radius: 8px; background: #f5f5f5; }
         .inventory-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .inventory-form-actions { display: flex; align-items: center; gap: 10px; margin-top: 24px; }
-        .inventory-submit-button { display:block; width:100%; min-width:0; min-height:44px; background:#d8a744; color:#101116; border:0; border-radius:8px; padding:12px 22px; font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(216,167,68,0.2); transition:background 0.15s ease; }
+        .inventory-submit-button { display:block; width:100%; min-width:0; min-height:44px; background:#ffffff; color:#0a0a0a; border:0; border-radius:8px; padding:12px 22px; font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(255,255,255,0.12); transition:background 0.15s ease; }
         .inventory-submit-button:disabled { opacity: 0.65; cursor: not-allowed; }
-        .inventory-form-divider { border: 0; border-top: 1px solid #232530; margin: 4px 0; }
+        .inventory-form-divider { border: 0; border-top: 1px solid #262626; margin: 4px 0; }
         @media (max-width: 760px) {
           .inventory-form-card { padding: 22px 20px; }
           .inventory-form-layout { grid-template-columns: minmax(0, 1fr); }
@@ -300,15 +300,15 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
 
       <div className="inventory-form-header">
         <div>
-          <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: 0 }}>
+          <h3 style={{ color: '#ffffff', fontWeight: '700', fontSize: '1.45rem', margin: 0 }}>
             {item ? 'Edit Inventori' : 'Tambah Inventori'}
           </h3>
-          <span style={{ color: '#64748b', fontSize: '12.5px' }}>Atur identitas item, tipe, stok, harga, dan foto inventori.</span>
+          <span style={{ color: '#737373', fontSize: '12.5px' }}>Atur identitas item, tipe, stok, harga, dan foto inventori.</span>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          style={{ backgroundColor: '#161720', border: '1px solid #282a36', color: '#cbd5e1', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+          style={{ backgroundColor: '#141414', border: '1px solid #333333', color: '#d4d4d4', borderRadius: '8px', padding: '8px 16px', fontSize: '13px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
         >
           <ArrowLeft size={15} />
           Kembali
@@ -323,13 +323,13 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                 {renderSectionTitle('Informasi Inventori')}
                 <div className="inventory-form-fields">
                   <div className="inventory-form-field">
-                    <label style={labelStyle}>Nama Item <span style={{ color: '#ef4444' }}>*</span></label>
+                    <label style={labelStyle}>Nama Item <span style={{ color: '#ffffff' }}>*</span></label>
                     <input
                       name="name"
                       value={form.name}
                       onChange={handleChange}
                       className="form-control"
-                      style={{ ...inputStyle, ...(errors.name ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239,68,68,0.06)' } : {}) }}
+                      style={{ ...inputStyle, ...(errors.name ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255,255,255,0.06)' } : {}) }}
                       placeholder={form.price_type === 'bahan_baku' ? 'Contoh: Biji Kopi Arabika, Daging Ayam' : 'Contoh: Kopi Botol 250ml, Sirup Coklat'}
                     />
                     {renderError('name')}
@@ -337,7 +337,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
 
                   <div className="inventory-form-row">
                     <div className="inventory-form-field">
-                      <label style={labelStyle}>Tipe Item <span style={{ color: '#ef4444' }}>*</span></label>
+                      <label style={labelStyle}>Tipe Item <span style={{ color: '#ffffff' }}>*</span></label>
                       <DarkSelect ariaLabel="Tipe item" value={form.price_type} onChange={value => handleSelectChange('price_type', value)} style={inputStyle} options={typeOptions} />
                     </div>
                     <div className="inventory-form-field">
@@ -357,7 +357,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                         onFocus={handleNumberFocus}
                         placeholder="0"
                         className="form-control"
-                        style={{ ...inputStyle, ...(errors.stock_available ? { border: '1px solid #ef4444' } : {}) }}
+                        style={{ ...inputStyle, ...(errors.stock_available ? { border: '1px solid #ffffff' } : {}) }}
                         min="0"
                         step={form.stock_unit === 'gram' ? '0.001' : '1'}
                       />
@@ -372,20 +372,20 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
               </section>
 
               {form.price_type === 'bahan_baku' && (
-                <div className="inventory-form-note" style={{ backgroundColor: 'rgba(100,116,139,0.12)', border: '1px solid rgba(100,116,139,0.25)', color: '#94a3b8' }}>
-                  <strong style={{ color: '#cbd5e1' }}>Bahan Baku:</strong> Item dicatat di inventori/gudang untuk kebutuhan resep dan dapur. Item tidak muncul pada daftar menu penjualan.
+                <div className="inventory-form-note" style={{ backgroundColor: 'rgba(255,255,255,0.05)', border: '1px solid #2e2e2e', color: '#a3a3a3' }}>
+                  <strong style={{ color: '#e5e5e5' }}>Bahan Baku:</strong> Item dicatat di inventori/gudang untuk kebutuhan resep dan dapur. Item tidak muncul pada daftar menu penjualan.
                 </div>
               )}
 
               {isSellable && (
-                <div className="inventory-form-note" style={{ backgroundColor: form.price_type === 'grosir' ? 'rgba(216,167,68,0.12)' : 'rgba(59,130,246,0.12)', border: form.price_type === 'grosir' ? '1px solid rgba(216,167,68,0.3)' : '1px solid rgba(59,130,246,0.3)', color: form.price_type === 'grosir' ? '#facc15' : '#60a5fa' }}>
+                <div className="inventory-form-note" style={{ backgroundColor: form.price_type === 'grosir' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.06)', border: form.price_type === 'grosir' ? '1px solid rgba(255,255,255,0.28)' : '1px solid rgba(255,255,255,0.2)', color: '#e5e5e5' }}>
                   <strong>Siap Jual:</strong> Item tipe <strong>{form.price_type === 'grosir' ? 'Grosir' : 'Retail'}</strong> otomatis terdaftar di Menu Penjualan dan stoknya berkurang saat transaksi.
                 </div>
               )}
 
               {isSellable && (
                 <div className="inventory-form-field">
-                  <label style={labelStyle}>Harga Jual (Rp) <span style={{ color: '#ef4444' }}>*</span></label>
+                  <label style={labelStyle}>Harga Jual (Rp) <span style={{ color: '#ffffff' }}>*</span></label>
                   <input
                     name="selling_price"
                     type="number"
@@ -394,7 +394,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                     onFocus={handleNumberFocus}
                     placeholder="0"
                     className="form-control"
-                    style={{ ...inputStyle, ...(errors.selling_price ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239,68,68,0.06)' } : {}) }}
+                    style={{ ...inputStyle, ...(errors.selling_price ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255,255,255,0.06)' } : {}) }}
                     min="0"
                     step="0.01"
                   />
@@ -404,15 +404,15 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
 
               {form.price_type === 'grosir' && (
                 <section>
-                  {renderSectionTitle('Pengaturan Grosir', '#d8a744')}
+                  {renderSectionTitle('Pengaturan Grosir', '#d4d4d4')}
                   <div className="inventory-form-row">
                     <div className="inventory-form-field">
-                      <label style={labelStyle}>Minimal Grosir <span style={{ color: '#ef4444' }}>*</span></label>
+                      <label style={labelStyle}>Minimal Grosir <span style={{ color: '#ffffff' }}>*</span></label>
                       {renderUnitInput('grosir_min_qty', form.grosir_min_qty, unitLabel, '1')}
                       {renderError('grosir_min_qty')}
                     </div>
                     <div className="inventory-form-field">
-                      <label style={labelStyle}>Harga Grosir per Unit (Rp) <span style={{ color: '#ef4444' }}>*</span></label>
+                      <label style={labelStyle}>Harga Grosir per Unit (Rp) <span style={{ color: '#ffffff' }}>*</span></label>
                       <input
                         name="grosir_price_per_unit"
                         type="number"
@@ -421,21 +421,21 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                         onFocus={handleNumberFocus}
                         placeholder="0"
                         className="form-control"
-                        style={{ ...inputStyle, ...(errors.grosir_price_per_unit ? { border: '1px solid #ef4444' } : {}) }}
+                        style={{ ...inputStyle, ...(errors.grosir_price_per_unit ? { border: '1px solid #ffffff' } : {}) }}
                         min="0"
                         step="0.01"
                       />
                       {renderError('grosir_price_per_unit')}
                     </div>
                   </div>
-                  <div style={{ color: '#60a5fa', fontSize: '12px', marginTop: '10px' }}>Grosir aktif mulai {form.grosir_min_qty || 3} {unitLabel}.</div>
+                  <div style={{ color: '#d4d4d4', fontSize: '12px', marginTop: '10px' }}>Grosir aktif mulai {form.grosir_min_qty || 3} {unitLabel}.</div>
                 </section>
               )}
 
               <hr className="inventory-form-divider" />
 
               <section>
-                {renderSectionTitle('Pengaturan Stok', '#38bdf8')}
+                {renderSectionTitle('Pengaturan Stok', '#a3a3a3')}
                 <div className="inventory-form-row">
                   <div className="inventory-form-field">
                     <label style={labelStyle}>Stok Gudang</label>
@@ -448,7 +448,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                 </div>
                 {hasLowStock && (
                   <div className="inventory-stock-warning">
-                    <AlertTriangle size={17} color="#f59e0b" style={{ flexShrink: 0 }} />
+                    <AlertTriangle size={17} color="#ffffff" style={{ flexShrink: 0 }} />
                     <span><strong>Peringatan Ambang Batas:</strong> Stok tersedia saat ini (<strong>{Number(form.stock_available || 0)} {unitLabel}</strong>) berada pada atau di bawah ambang stok rendah (<strong>{Number(form.low_stock_threshold)} {unitLabel}</strong>).</span>
                   </div>
                 )}
@@ -456,8 +456,8 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
 
               <div className="inventory-availability-card">
                 <div style={{ minWidth: 0, flex: '1 1 220px' }}>
-                  <div style={{ color: '#f1f5f9', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>Status Ketersediaan Inventori</div>
-                  <div style={{ color: '#8490a5', fontSize: '12px', lineHeight: 1.55 }}>Item hanya dapat digunakan ketika status operasional aktif dan stok tersedia.</div>
+                  <div style={{ color: '#ffffff', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>Status Ketersediaan Inventori</div>
+                  <div style={{ color: '#a3a3a3', fontSize: '12px', lineHeight: 1.55 }}>Item hanya dapat digunakan ketika status operasional aktif dan stok tersedia.</div>
                 </div>
                 <button
                   type="button"
@@ -495,7 +495,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
                   </>
                 )}
               </div>
-              <span style={{ color: '#64748b', fontSize: '11.5px', lineHeight: 1.5 }}>Mendukung format JPG, PNG, WEBP.</span>
+              <span style={{ color: '#737373', fontSize: '11.5px', lineHeight: 1.5 }}>Mendukung format JPG, PNG, WEBP.</span>
               <input id="inventory-image-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleImageChange} style={{ display: 'none' }} />
             </aside>
           </div>
@@ -512,7 +512,7 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
         <div className="inventory-preview-overlay" onClick={() => setPreviewModalOpen(false)}>
           <div className="inventory-preview-modal" onClick={event => event.stopPropagation()}>
             <div className="inventory-preview-header">
-              <div className="d-flex align-items-center gap-2"><Eye size={16} color="#d8a744" /><span>Pratinjau Foto Inventori</span></div>
+              <div className="d-flex align-items-center gap-2"><Eye size={16} color="#ffffff" /><span>Pratinjau Foto Inventori</span></div>
               <button type="button" onClick={() => setPreviewModalOpen(false)} aria-label="Tutup pratinjau"><X size={15} /></button>
             </div>
             <div className="inventory-preview-content">
@@ -527,29 +527,29 @@ const InventoryForm = ({ item, onSaved, onCancel }) => {
       )}
 
       <style>{`
-        .inventory-stock-warning { display:flex; align-items:flex-start; gap:10px; margin-top:14px; padding:11px 13px; border:1px solid rgba(245,158,11,0.35); border-radius:8px; background:rgba(245,158,11,0.12); color:#fbbf24; font-size:12px; line-height:1.55; }
-        .inventory-availability-card { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:14px 15px; border:1px solid #303344; border-radius:10px; background:#1c1d27; }
-        .inventory-availability-switch { display:inline-flex; align-items:center; gap:9px; flex-shrink:0; padding:8px 12px; border:1px solid rgba(239,68,68,0.35); border-radius:999px; background:rgba(239,68,68,0.1); color:#f87171; font-size:12px; font-weight:700; cursor:pointer; }
-        .inventory-availability-switch.is-active { border-color:rgba(34,197,94,0.35); background:rgba(34,197,94,0.1); color:#4ade80; }
+        .inventory-stock-warning { display:flex; align-items:flex-start; gap:10px; margin-top:14px; padding:11px 13px; border:1px solid rgba(255,255,255,0.28); border-radius:8px; background:rgba(255,255,255,0.08); color:#e5e5e5; font-size:12px; line-height:1.55; }
+        .inventory-availability-card { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:14px 15px; border:1px solid #333333; border-radius:10px; background:#1a1a1a; }
+        .inventory-availability-switch { display:inline-flex; align-items:center; gap:9px; flex-shrink:0; padding:8px 12px; border:1px solid #333333; border-radius:999px; background:#141414; color:#737373; font-size:12px; font-weight:700; cursor:pointer; }
+        .inventory-availability-switch.is-active { border-color:rgba(255,255,255,0.35); background:rgba(255,255,255,0.12); color:#ffffff; }
         .inventory-availability-switch:disabled { cursor:not-allowed; opacity:0.6; }
-        .inventory-switch-track { display:flex; align-items:center; justify-content:flex-start; width:38px; height:22px; padding:3px; border-radius:999px; background:#424653; transition:background 0.18s ease; }
-        .inventory-switch-track span { display:block; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.3); transition:transform 0.18s ease; }
-        .inventory-availability-switch.is-active .inventory-switch-track { background:#16834a; }
-        .inventory-availability-switch.is-active .inventory-switch-track span { transform:translateX(16px); }
+        .inventory-switch-track { display:flex; align-items:center; justify-content:flex-start; width:38px; height:22px; padding:3px; border-radius:999px; background:#404040; transition:background 0.18s ease; }
+        .inventory-switch-track span { display:block; width:16px; height:16px; border-radius:50%; background:#a3a3a3; box-shadow:0 1px 3px rgba(0,0,0,0.4); transition:transform 0.18s ease; }
+        .inventory-availability-switch.is-active .inventory-switch-track { background:#ffffff; }
+        .inventory-availability-switch.is-active .inventory-switch-track span { transform:translateX(16px); background:#0a0a0a; }
         .inventory-photo-button, .inventory-photo-secondary, .inventory-photo-remove { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:7px 11px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; }
-        .inventory-photo-button { border:1px solid rgba(216,167,68,0.35); background:rgba(216,167,68,0.15); color:#e5c165; margin:0; }
-        .inventory-photo-secondary { border:1px solid #3b3f52; background:#282a36; color:#cbd5e1; }
-        .inventory-photo-remove { border:1px solid rgba(239,68,68,0.25); background:rgba(239,68,68,0.1); color:#f87171; }
+        .inventory-photo-button { border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.12); color:#ffffff; margin:0; }
+        .inventory-photo-secondary { border:1px solid #404040; background:#262626; color:#e5e5e5; }
+        .inventory-photo-remove { border:1px solid #3a3a3a; background:#1f1f1f; color:#a3a3a3; }
         .inventory-preview-overlay { position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,0.88); backdrop-filter:blur(8px); }
-        .inventory-preview-modal { width:100%; max-width:600px; overflow:hidden; border:1px solid rgba(216,167,68,0.35); border-radius:16px; background:#161822; box-shadow:0 25px 60px rgba(0,0,0,0.8); }
-        .inventory-preview-header, .inventory-preview-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; background:#12131b; }
-        .inventory-preview-header { border-bottom:1px solid #232530; color:#f1f5f9; font-size:13.5px; font-weight:700; }
-        .inventory-preview-header button { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border:0; border-radius:8px; background:#202230; color:#94a3b8; cursor:pointer; }
-        .inventory-preview-content { display:flex; align-items:center; justify-content:center; max-height:65vh; padding:20px; background:#0a0a0e; }
+        .inventory-preview-modal { width:100%; max-width:600px; overflow:hidden; border:1px solid #333333; border-radius:16px; background:#141414; box-shadow:0 25px 60px rgba(0,0,0,0.85); }
+        .inventory-preview-header, .inventory-preview-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; background:#101010; }
+        .inventory-preview-header { border-bottom:1px solid #262626; color:#ffffff; font-size:13.5px; font-weight:700; }
+        .inventory-preview-header button { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border:0; border-radius:8px; background:#262626; color:#a3a3a3; cursor:pointer; }
+        .inventory-preview-content { display:flex; align-items:center; justify-content:center; max-height:65vh; padding:20px; background:#0a0a0a; }
         .inventory-preview-content img { max-width:100%; max-height:55vh; object-fit:contain; border-radius:10px; }
-        .inventory-preview-footer { border-top:1px solid #232530; background:#14151e; }
-        .inventory-preview-footer span { min-width:0; overflow-wrap:anywhere; color:#94a3b8; font-size:12px; }
-        .inventory-preview-footer button { flex-shrink:0; padding:7px 16px; border:0; border-radius:8px; background:#d8a744; color:#101116; font-size:12.5px; font-weight:700; cursor:pointer; }
+        .inventory-preview-footer { border-top:1px solid #262626; background:#121212; }
+        .inventory-preview-footer span { min-width:0; overflow-wrap:anywhere; color:#a3a3a3; font-size:12px; }
+        .inventory-preview-footer button { flex-shrink:0; padding:7px 16px; border:0; border-radius:8px; background:#ffffff; color:#0a0a0a; font-size:12.5px; font-weight:700; cursor:pointer; }
         @media (max-width:760px) { .inventory-form-page { max-width:620px; } .inventory-photo-stage { min-height:260px; } }
         @media (max-width:520px) { .inventory-form-header { align-items:flex-start; } .inventory-form-card { padding:18px 16px; } }
       `}</style>

@@ -89,20 +89,20 @@ const ProductList = () => {
   };
 
   return (
-    <div style={{ backgroundColor: '#0d0d12', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 48px' }}>
+    <div style={{ backgroundColor: '#0a0a0a', color: '#f5f5f5', minHeight: '100vh', padding: '24px 28px 48px' }}>
       <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-        <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: 0 }}>Daftar Menu Management</h3>
+        <h3 style={{ color: '#ffffff', fontWeight: '700', fontSize: '1.45rem', margin: 0 }}>Daftar Menu Management</h3>
       </div>
 
       <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div className="d-flex align-items-center flex-wrap gap-3" style={{ flex: 1 }}>
-          <div style={searchContainerStyle} onFocusCapture={event => { event.currentTarget.style.borderColor = '#d8a744'; }} onBlurCapture={event => { event.currentTarget.style.borderColor = '#282a36'; }}>
-            <Search size={16} color="#64748b" style={{ flexShrink: 0 }} />
+          <div style={searchContainerStyle} onFocusCapture={event => { event.currentTarget.style.borderColor = '#ffffff'; }} onBlurCapture={event => { event.currentTarget.style.borderColor = '#2e2e2e'; }}>
+            <Search size={16} color="#737373" style={{ flexShrink: 0 }} />
             <input type="text" placeholder="Cari nama menu..." value={searchQuery} onChange={event => { setSearchQuery(event.target.value); setCurrentPage(1); }} style={searchInputStyle} />
             {searchQuery && <button type="button" onClick={() => { setSearchQuery(''); setCurrentPage(1); }} aria-label="Hapus pencarian" style={clearSearchStyle}><X size={15} /></button>}
           </div>
           <div style={filterContainerStyle}>
-            <Filter size={15} color="#94a3b8" style={{ flexShrink: 0 }} />
+            <Filter size={15} color="#a3a3a3" style={{ flexShrink: 0 }} />
             <DarkSelect
               ariaLabel="Filter kategori menu"
               value={categoryFilter}
@@ -110,7 +110,7 @@ const ProductList = () => {
               placeholder="Semua Kategori"
               menuOffsetLeft={-37}
               menuWidth="280px"
-              style={{ backgroundColor: 'transparent', border: 'none', minHeight: '46px', padding: '0', color: '#cbd5e1', fontSize: '13px' }}
+              style={{ backgroundColor: 'transparent', border: 'none', minHeight: '46px', padding: '0', color: '#d4d4d4', fontSize: '13px' }}
               options={[
                 { value: 'all', label: 'Semua Kategori' },
                 ...categories.map(category => ({ value: String(category.id), label: category.name })),
@@ -126,11 +126,11 @@ const ProductList = () => {
         </Link>
       </div>
 
-      <div style={{ backgroundColor: '#161720', border: '1px solid #23253a', borderRadius: '14px', overflow: 'hidden' }}>
+      <div style={{ backgroundColor: '#141414', border: '1px solid #262626', borderRadius: '14px', overflow: 'hidden' }}>
         <div className="table-responsive" style={{ margin: 0 }}>
-          <table style={{ width: '100%', minWidth: '950px', borderCollapse: 'collapse', backgroundColor: '#161720', color: '#cbd5e1' }}>
+          <table style={{ width: '100%', minWidth: '950px', borderCollapse: 'collapse', backgroundColor: '#141414', color: '#d4d4d4' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid #23253a' }}>
+              <tr style={{ borderBottom: '1px solid #262626' }}>
                 <th style={thStyle({ width: '65px', textAlign: 'center' })}>No</th>
                 <th style={thStyle({ width: '105px' })}>Foto</th>
                 <th style={thStyle({ minWidth: '220px' })}>Nama</th>
@@ -142,32 +142,32 @@ const ProductList = () => {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan="7" style={emptyStyle}><span className="spinner-border spinner-border-sm me-2" style={{ color: '#d8a744' }} role="status" />Memuat daftar menu...</td></tr>
+                <tr><td colSpan="7" style={emptyStyle}><span className="spinner-border spinner-border-sm me-2" style={{ color: '#ffffff' }} role="status" />Memuat daftar menu...</td></tr>
               ) : paginatedProducts.length > 0 ? (
                 paginatedProducts.map((product, index) => {
                   const isAvailable = product.is_available === true || Number(product.is_available) === 1;
                   return (
-                    <tr key={product.id} style={{ borderBottom: '1px solid #1e2030' }} onMouseEnter={event => { [...event.currentTarget.cells].forEach(cell => { cell.style.backgroundColor = '#1b1d2b'; }); }} onMouseLeave={event => { [...event.currentTarget.cells].forEach(cell => { cell.style.backgroundColor = '#161720'; }); }}>
-                      <td style={tdStyle({ textAlign: 'center', color: '#94a3b8' })}>{startIndex + index + 1}</td>
+                    <tr key={product.id} style={{ borderBottom: '1px solid #242424' }} onMouseEnter={event => { [...event.currentTarget.cells].forEach(cell => { cell.style.backgroundColor = '#1c1c1c'; }); }} onMouseLeave={event => { [...event.currentTarget.cells].forEach(cell => { cell.style.backgroundColor = '#141414'; }); }}>
+                      <td style={tdStyle({ textAlign: 'center', color: '#a3a3a3' })}>{startIndex + index + 1}</td>
                       <td style={tdStyle({})}>
-                        <div style={{ width: '62px', height: '62px', borderRadius: '10px', overflow: 'hidden', backgroundColor: '#222433', border: '1px solid #2c2f40', boxShadow: '0 2px 6px rgba(0,0,0,0.25)' }}>
+                        <div style={{ width: '62px', height: '62px', borderRadius: '10px', overflow: 'hidden', backgroundColor: '#1f1f1f', border: '1px solid #333333', boxShadow: '0 2px 6px rgba(0,0,0,0.35)' }}>
                           <ProductImage src={product.image_url} alt={product.name || product.product_name || 'Foto menu'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         </div>
                       </td>
-                      <td style={tdStyle({ color: '#f1f5f9', fontWeight: '600', fontSize: '14px', maxWidth: '360px', minWidth: '220px', wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'normal' })}>
+                      <td style={tdStyle({ color: '#ffffff', fontWeight: '600', fontSize: '14px', maxWidth: '360px', minWidth: '220px', wordBreak: 'break-word', overflowWrap: 'anywhere', whiteSpace: 'normal' })}>
                         <span style={{ display: 'block', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>{product.name || product.product_name}</span>
                       </td>
                       <td style={tdStyle({})}>
                         {product.category_name ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 11px', borderRadius: '8px', fontSize: '12.5px', fontWeight: '600', backgroundColor: 'rgba(216, 167, 68, 0.12)', color: '#e5c165', border: '1px solid rgba(216, 167, 68, 0.28)', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
-                            <Tag size={12} color="#e5c165" style={{ flexShrink: 0 }} />{product.category_name}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 11px', borderRadius: '8px', fontSize: '12.5px', fontWeight: '600', backgroundColor: 'rgba(255, 255, 255, 0.08)', color: '#e5e5e5', border: '1px solid rgba(255, 255, 255, 0.2)', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                            <Tag size={12} color="#e5e5e5" style={{ flexShrink: 0 }} />{product.category_name}
                           </span>
-                        ) : <span style={{ color: '#64748b', fontSize: '12px', fontStyle: 'italic' }}>Tanpa Kategori</span>}
+                        ) : <span style={{ color: '#737373', fontSize: '12px', fontStyle: 'italic' }}>Tanpa Kategori</span>}
                       </td>
-                      <td style={tdStyle({ color: '#cbd5e1', fontSize: '14px', whiteSpace: 'nowrap' })}>Rp {Number(product.base_price || 0).toLocaleString('id-ID')}</td>
+                      <td style={tdStyle({ color: '#e5e5e5', fontSize: '14px', whiteSpace: 'nowrap' })}>Rp {Number(product.base_price || 0).toLocaleString('id-ID')}</td>
                       <td style={tdStyle({ textAlign: 'center' })}>
-                        <span role="status" aria-label={`Status ${product.name || product.product_name}: ${isAvailable ? 'Tersedia' : 'Tidak Tersedia'}`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: isAvailable ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)', border: `1px solid ${isAvailable ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'}`, borderRadius: '9999px', padding: '6px 12px', minWidth: '126px', cursor: 'default' }}>
-                          <span style={{ color: isAvailable ? '#4ade80' : '#f87171', fontSize: '11.5px', fontWeight: '600' }}>{isAvailable ? 'Tersedia' : 'Tidak Tersedia'}</span>
+                        <span role="status" aria-label={`Status ${product.name || product.product_name}: ${isAvailable ? 'Tersedia' : 'Tidak Tersedia'}`} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', backgroundColor: isAvailable ? 'rgba(255,255,255,0.12)' : '#1a1a1a', border: `1px solid ${isAvailable ? 'rgba(255,255,255,0.35)' : '#333333'}`, borderRadius: '9999px', padding: '6px 12px', minWidth: '126px', cursor: 'default' }}>
+                          <span style={{ color: isAvailable ? '#ffffff' : '#737373', fontSize: '11.5px', fontWeight: '600' }}>{isAvailable ? 'Tersedia' : 'Tidak Tersedia'}</span>
                         </span>
                       </td>
                       <td style={tdStyle({ textAlign: 'center', whiteSpace: 'nowrap' })}>
@@ -175,7 +175,7 @@ const ProductList = () => {
                           <Link to={`/admin/product/edit/${product.id}`} state={{ productListState }} title="Edit menu" aria-label={`Edit ${product.name || product.product_name}`} style={actionIconStyle}>
                             <SquarePen size={16} />
                           </Link>
-                          <button type="button" onClick={() => handleDelete(product.id)} title="Hapus menu" aria-label={`Hapus ${product.name || product.product_name}`} style={{ ...actionIconStyle, color: '#fca5a5', backgroundColor: 'rgba(127,29,29,0.72)', borderColor: 'rgba(239,68,68,0.35)' }}>
+                          <button type="button" onClick={() => handleDelete(product.id)} title="Hapus menu" aria-label={`Hapus ${product.name || product.product_name}`} style={{ ...actionIconStyle, color: '#d4d4d4', backgroundColor: '#242424', borderColor: '#404040' }}>
                             <Trash2 size={16} />
                           </button>
                         </div>
@@ -184,7 +184,7 @@ const ProductList = () => {
                   );
                 })
               ) : (
-                <tr><td colSpan="7" style={emptyStyle}><div className="d-flex flex-column align-items-center gap-2"><Package size={28} color="#475569" strokeWidth={1.5} /><span>{searchQuery ? `Menu "${searchQuery}" tidak ditemukan.` : categoryFilter !== 'all' ? 'Belum ada menu pada kategori ini.' : 'Belum ada data menu.'}</span></div></td></tr>
+                <tr><td colSpan="7" style={emptyStyle}><div className="d-flex flex-column align-items-center gap-2"><Package size={28} color="#525252" strokeWidth={1.5} /><span>{searchQuery ? `Menu "${searchQuery}" tidak ditemukan.` : categoryFilter !== 'all' ? 'Belum ada menu pada kategori ini.' : 'Belum ada data menu.'}</span></div></td></tr>
               )}
             </tbody>
           </table>
@@ -193,17 +193,17 @@ const ProductList = () => {
 
       {!loading && filteredProducts.length > 0 && (
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4">
-          <div style={{ color: '#64748b', fontSize: '13px' }}>
-            Menampilkan <strong style={{ color: '#cbd5e1' }}>{startIndex + 1}</strong> - <strong style={{ color: '#cbd5e1' }}>{itemsPerPage === 'all' ? filteredProducts.length : Math.min(startIndex + pageSize, filteredProducts.length)}</strong> dari <strong style={{ color: '#cbd5e1' }}>{filteredProducts.length}</strong> menu
+          <div style={{ color: '#737373', fontSize: '13px' }}>
+            Menampilkan <strong style={{ color: '#e5e5e5' }}>{startIndex + 1}</strong> - <strong style={{ color: '#e5e5e5' }}>{itemsPerPage === 'all' ? filteredProducts.length : Math.min(startIndex + pageSize, filteredProducts.length)}</strong> dari <strong style={{ color: '#e5e5e5' }}>{filteredProducts.length}</strong> menu
           </div>
           <div className="d-flex align-items-center gap-2 flex-wrap">
-            <label htmlFor="product-page-size" style={{ color: '#94a3b8', fontSize: '12px' }}>Tampilkan</label>
+            <label htmlFor="product-page-size" style={{ color: '#a3a3a3', fontSize: '12px' }}>Tampilkan</label>
             <div style={{ width: '82px' }}>
               <DarkSelect
                 ariaLabel="Jumlah menu per halaman"
                 value={itemsPerPage}
                 onChange={value => { setItemsPerPage(value); setCurrentPage(1); }}
-                style={{ backgroundColor: '#161720', color: '#cbd5e1', border: '1px solid #282a36', borderRadius: '7px', padding: '6px 9px', minHeight: '34px', fontSize: '12px' }}
+                style={{ backgroundColor: '#141414', color: '#e5e5e5', border: '1px solid #333333', borderRadius: '7px', padding: '6px 9px', minHeight: '34px', fontSize: '12px' }}
                 menuMaxHeight={220}
                 options={[
                   { value: '5', label: '5' },
@@ -216,7 +216,7 @@ const ProductList = () => {
                 ]}
               />
             </div>
-            <span style={{ color: '#94a3b8', fontSize: '12px' }}>per halaman</span>
+            <span style={{ color: '#a3a3a3', fontSize: '12px' }}>per halaman</span>
             {itemsPerPage !== 'all' && totalPages > 1 && (
               <>
                 <button type="button" style={pageBtnStyle(false, validCurrentPage <= 1)} disabled={validCurrentPage <= 1} onClick={() => setCurrentPage(page => Math.max(1, page - 1))} aria-label="Halaman sebelumnya"><ChevronLeft size={15} /></button>
@@ -233,15 +233,15 @@ const ProductList = () => {
   );
 };
 
-const thStyle = (extra = {}) => ({ backgroundColor: '#161720', color: '#94a3b8', fontSize: '13px', fontWeight: '600', padding: '16px 18px', textAlign: 'left', borderTop: 'none', borderLeft: 'none', borderRight: 'none', whiteSpace: 'nowrap', ...extra });
-const tdStyle = (extra = {}) => ({ backgroundColor: '#161720', color: '#cbd5e1', fontSize: '13.5px', padding: '18px', verticalAlign: 'middle', borderTop: 'none', borderLeft: 'none', borderRight: 'none', transition: 'background-color 0.15s', ...extra });
-const searchContainerStyle = { backgroundColor: '#161720', border: '1px solid #282a36', borderRadius: '8px', padding: '9px 13px', display: 'flex', alignItems: 'center', gap: '10px', width: '100%', maxWidth: '340px', transition: 'border-color 0.15s ease' };
-const searchInputStyle = { backgroundColor: 'transparent', border: 'none', outline: 'none', color: '#f1f5f9', fontSize: '13px', width: '100%', minWidth: 0 };
-const clearSearchStyle = { background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: 0, display: 'flex', flexShrink: 0 };
-const filterContainerStyle = { backgroundColor: '#161720', border: '1px solid #282a36', borderRadius: '8px', padding: '0 12px', display: 'flex', alignItems: 'center', gap: '9px', width: '280px', minWidth: '260px', maxWidth: '100%', height: '48px', flex: '0 0 280px', boxSizing: 'border-box' };
-const addButtonStyle = { backgroundColor: '#c9973b', color: '#fff', fontWeight: '600', fontSize: '13px', padding: '9px 18px', borderRadius: '8px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', boxShadow: '0 2px 4px rgba(0,0,0,0.2)', cursor: 'pointer', whiteSpace: 'nowrap' };
-const actionIconStyle = { width: '36px', height: '36px', backgroundColor: 'transparent', color: '#d8a744', border: '1px solid #a87928', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', textDecoration: 'none', flexShrink: 0, transition: 'all 0.15s ease' };
-const emptyStyle = { textAlign: 'center', padding: '45px 20px', color: '#64748b', fontSize: '13px', backgroundColor: '#161720' };
-const pageBtnStyle = (active, disabled = false) => ({ backgroundColor: active ? '#c9973b' : '#161720', border: active ? 'none' : '1px solid #282a36', color: active ? '#fff' : disabled ? '#475569' : '#94a3b8', fontWeight: active ? '700' : '500', borderRadius: '8px', minWidth: '34px', height: '34px', padding: '0 10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.45 : 1, transition: 'all 0.15s ease' });
+const thStyle = (extra = {}) => ({ backgroundColor: '#141414', color: '#a3a3a3', fontSize: '13px', fontWeight: '600', padding: '16px 18px', textAlign: 'left', borderTop: 'none', borderLeft: 'none', borderRight: 'none', whiteSpace: 'nowrap', ...extra });
+const tdStyle = (extra = {}) => ({ backgroundColor: '#141414', color: '#d4d4d4', fontSize: '13.5px', padding: '18px', verticalAlign: 'middle', borderTop: 'none', borderLeft: 'none', borderRight: 'none', transition: 'background-color 0.15s', ...extra });
+const searchContainerStyle = { backgroundColor: '#141414', border: '1px solid #2e2e2e', borderRadius: '8px', padding: '9px 13px', display: 'flex', alignItems: 'center', gap: '10px', width: '100%', maxWidth: '340px', transition: 'border-color 0.15s ease' };
+const searchInputStyle = { backgroundColor: 'transparent', border: 'none', outline: 'none', color: '#f5f5f5', fontSize: '13px', width: '100%', minWidth: 0 };
+const clearSearchStyle = { background: 'none', border: 'none', color: '#737373', cursor: 'pointer', padding: 0, display: 'flex', flexShrink: 0 };
+const filterContainerStyle = { backgroundColor: '#141414', border: '1px solid #2e2e2e', borderRadius: '8px', padding: '0 12px', display: 'flex', alignItems: 'center', gap: '9px', width: '280px', minWidth: '260px', maxWidth: '100%', height: '48px', flex: '0 0 280px', boxSizing: 'border-box' };
+const addButtonStyle = { backgroundColor: '#ffffff', color: '#0a0a0a', fontWeight: '600', fontSize: '13px', padding: '9px 18px', borderRadius: '8px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '7px', boxShadow: '0 2px 4px rgba(0,0,0,0.3)', cursor: 'pointer', whiteSpace: 'nowrap' };
+const actionIconStyle = { width: '36px', height: '36px', backgroundColor: 'transparent', color: '#e5e5e5', border: '1px solid #404040', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', textDecoration: 'none', flexShrink: 0, transition: 'all 0.15s ease' };
+const emptyStyle = { textAlign: 'center', padding: '45px 20px', color: '#737373', fontSize: '13px', backgroundColor: '#141414' };
+const pageBtnStyle = (active, disabled = false) => ({ backgroundColor: active ? '#ffffff' : '#141414', border: active ? 'none' : '1px solid #2e2e2e', color: active ? '#0a0a0a' : disabled ? '#525252' : '#a3a3a3', fontWeight: active ? '700' : '500', borderRadius: '8px', minWidth: '34px', height: '34px', padding: '0 10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.45 : 1, transition: 'all 0.15s ease' });
 
 export default ProductList;

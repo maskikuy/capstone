@@ -190,11 +190,11 @@ const Discounts = () => {
   });
 
   return (
-    <div style={{ backgroundColor: '#0d0d12', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 48px', boxSizing: 'border-box' }}>
+    <div style={{ backgroundColor: '#0a0a0a', color: '#f5f5f5', minHeight: '100vh', padding: '24px 28px 48px', boxSizing: 'border-box' }}>
 
 
       <h3 style={{
-        color: '#f1f5f9',
+        color: '#ffffff',
         fontWeight: '700',
         fontSize: '1.45rem',
         margin: '0 0 20px'
@@ -209,7 +209,7 @@ const Discounts = () => {
           display: 'inline-flex',
           alignItems: 'center',
           gap: '16px',
-          borderBottom: '1px solid #282a36',
+          borderBottom: '1px solid #262626',
           maxWidth: '100%',
           overflowX: 'auto',
           scrollbarWidth: 'none'
@@ -223,10 +223,10 @@ const Discounts = () => {
               fontSize: '13px',
               fontWeight: statusFilter === 'all' ? '700' : '500',
               border: 'none',
-              borderBottom: statusFilter === 'all' ? '2px solid #d8a744' : '2px solid transparent',
+              borderBottom: statusFilter === 'all' ? '2px solid #ffffff' : '2px solid transparent',
               cursor: 'pointer',
               background: 'none',
-              color: statusFilter === 'all' ? '#d8a744' : '#94a3b8',
+              color: statusFilter === 'all' ? '#ffffff' : '#a3a3a3',
               transition: 'all 0.15s ease',
               whiteSpace: 'nowrap',
               flexShrink: 0
@@ -243,10 +243,10 @@ const Discounts = () => {
               fontSize: '13px',
               fontWeight: statusFilter === 'active' ? '700' : '500',
               border: 'none',
-              borderBottom: statusFilter === 'active' ? '2px solid #d8a744' : '2px solid transparent',
+              borderBottom: statusFilter === 'active' ? '2px solid #ffffff' : '2px solid transparent',
               cursor: 'pointer',
               background: 'none',
-              color: statusFilter === 'active' ? '#d8a744' : '#94a3b8',
+              color: statusFilter === 'active' ? '#ffffff' : '#a3a3a3',
               transition: 'all 0.15s ease',
               whiteSpace: 'nowrap',
               flexShrink: 0
@@ -263,10 +263,10 @@ const Discounts = () => {
               fontSize: '13px',
               fontWeight: statusFilter === 'inactive' ? '700' : '500',
               border: 'none',
-              borderBottom: statusFilter === 'inactive' ? '2px solid #d8a744' : '2px solid transparent',
+              borderBottom: statusFilter === 'inactive' ? '2px solid #ffffff' : '2px solid transparent',
               cursor: 'pointer',
               background: 'none',
-              color: statusFilter === 'inactive' ? '#d8a744' : '#94a3b8',
+              color: statusFilter === 'inactive' ? '#ffffff' : '#a3a3a3',
               transition: 'all 0.15s ease',
               whiteSpace: 'nowrap',
               flexShrink: 0
@@ -281,8 +281,8 @@ const Discounts = () => {
           type="button"
           onClick={handleOpenCreateModal}
           style={{
-            backgroundColor: '#c9973b',
-            color: '#fff',
+            backgroundColor: '#ffffff',
+            color: '#0a0a0a',
             fontWeight: '600',
             fontSize: '13px',
             padding: '9px 20px',
@@ -296,8 +296,8 @@ const Discounts = () => {
             whiteSpace: 'nowrap',
             transition: 'background-color 0.15s ease'
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#d8a744'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#c9973b'; }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
         >
           <Plus size={16} strokeWidth={2.5} />
           Tambah Diskon Baru
@@ -307,8 +307,8 @@ const Discounts = () => {
 
       <div className="mb-4">
         <div style={{
-          backgroundColor: '#161720',
-          border: '1px solid #282a36',
+          backgroundColor: '#141414',
+          border: '1px solid #2e2e2e',
           borderRadius: '8px',
           padding: '9px 14px',
           display: 'flex',
@@ -318,9 +318,9 @@ const Discounts = () => {
           maxWidth: '340px',
           transition: 'border-color 0.15s ease'
         }}
-        onFocus={(e) => { e.currentTarget.style.borderColor = '#d8a744'; }}
-        onBlur={(e) => { e.currentTarget.style.borderColor = '#282a36'; }}>
-          <Search size={16} color="#64748b" />
+        onFocus={(e) => { e.currentTarget.style.borderColor = '#ffffff'; }}
+        onBlur={(e) => { e.currentTarget.style.borderColor = '#2e2e2e'; }}>
+          <Search size={16} color="#737373" />
           <input
             type="text"
             placeholder="Cari promo diskon..."
@@ -332,7 +332,7 @@ const Discounts = () => {
               backgroundColor: 'transparent',
               border: 'none',
               outline: 'none',
-              color: '#f1f5f9',
+              color: '#f5f5f5',
               fontSize: '13px',
               width: '100%'
             }}
@@ -344,7 +344,7 @@ const Discounts = () => {
               style={{
                 background: 'none',
                 border: 'none',
-                color: '#64748b',
+                color: '#737373',
                 cursor: 'pointer',
                 padding: 0,
                 display: 'flex'
@@ -358,8 +358,8 @@ const Discounts = () => {
 
 
       <div style={{
-        backgroundColor: '#161720',
-        border: '1px solid #23253a',
+        backgroundColor: '#141414',
+        border: '1px solid #262626',
         borderRadius: '14px',
         overflow: 'hidden'
       }}>
@@ -369,8 +369,8 @@ const Discounts = () => {
             minWidth: '920px',
             tableLayout: 'fixed',
             borderCollapse: 'collapse',
-            backgroundColor: '#161720',
-            color: '#cbd5e1'
+            backgroundColor: '#141414',
+            color: '#d4d4d4'
           }}>
             <colgroup>
               <col style={{ width: '5%' }} />
@@ -380,7 +380,7 @@ const Discounts = () => {
               <col style={{ width: '13%' }} />
             </colgroup>
             <thead>
-              <tr style={{ borderBottom: '1px solid #23253a' }}>
+              <tr style={{ borderBottom: '1px solid #262626' }}>
                 <th style={thStyle({ textAlign: 'center' })}>No</th>
                 <th style={thStyle({})}>Nama Diskon</th>
                 <th style={thStyle({})}>Besar Potongan</th>
@@ -392,8 +392,8 @@ const Discounts = () => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '48px', color: '#94a3b8' }}>
-                    <div className="spinner-border spinner-border-sm me-2" style={{ color: '#d8a744' }} role="status" />
+                  <td colSpan="5" style={{ textAlign: 'center', padding: '48px', color: '#a3a3a3' }}>
+                    <div className="spinner-border spinner-border-sm me-2" style={{ color: '#ffffff' }} role="status" />
                     Memuat daftar diskon...
                   </td>
                 </tr>
@@ -405,37 +405,37 @@ const Discounts = () => {
                   return (
                     <tr
                       key={discount.id}
-                      style={{ borderBottom: '1px solid #1e2030' }}
+                      style={{ borderBottom: '1px solid #242424' }}
                       onMouseEnter={(e) => {
                         [...e.currentTarget.cells].forEach(cell => {
-                          cell.style.backgroundColor = '#1b1d2b';
+                          cell.style.backgroundColor = '#1c1c1c';
                         });
                       }}
                       onMouseLeave={(e) => {
                         [...e.currentTarget.cells].forEach(cell => {
-                          cell.style.backgroundColor = '#161720';
+                          cell.style.backgroundColor = '#141414';
                         });
                       }}
                     >
 
-                      <td style={tdStyle({ textAlign: 'center', color: '#94a3b8' })}>
+                      <td style={tdStyle({ textAlign: 'center', color: '#a3a3a3' })}>
                         {index + 1}
                       </td>
 
 
-                      <td style={tdStyle({ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' })}>
+                      <td style={tdStyle({ color: '#ffffff', fontWeight: '600', fontSize: '13.5px', minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' })}>
                         <span style={{ display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{discount.name}</span>
                       </td>
 
 
                       <td style={tdStyle({ minWidth: 0, overflowWrap: 'anywhere' })}>
                         {isPercent ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.25)', fontSize: '12.5px', fontWeight: '700', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'rgba(255, 255, 255, 0.1)', color: '#ffffff', border: '1px solid rgba(255, 255, 255, 0.25)', fontSize: '12.5px', fontWeight: '700', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                             <Percent size={13} style={{ flexShrink: 0 }} />
                             <span>{parseFloat(discount.value)}%</span>
                           </span>
                         ) : (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: 'rgba(216, 167, 68, 0.12)', color: '#d8a744', border: '1px solid rgba(216, 167, 68, 0.25)', fontSize: '12.5px', fontWeight: '700', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '6px', backgroundColor: '#1f1f1f', color: '#e5e5e5', border: '1px solid #3a3a3a', fontSize: '12.5px', fontWeight: '700', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                             <Coins size={13} style={{ flexShrink: 0 }} />
                             <span>Rp {parseFloat(discount.value).toLocaleString('id-ID')}</span>
                           </span>
@@ -448,9 +448,9 @@ const Discounts = () => {
                           type="button"
                           onClick={() => handleToggleActive(discount)}
                           style={{
-                            border: isActive ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(148, 163, 184, 0.2)',
-                            backgroundColor: isActive ? 'rgba(34, 197, 94, 0.12)' : 'rgba(148, 163, 184, 0.08)',
-                            color: isActive ? '#22c55e' : '#94a3b8',
+                            border: isActive ? '1px solid rgba(255, 255, 255, 0.35)' : '1px solid #333333',
+                            backgroundColor: isActive ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
+                            color: isActive ? '#ffffff' : '#737373',
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -474,7 +474,7 @@ const Discounts = () => {
                           <button type="button" onClick={() => handleOpenEditModal(discount)} title="Edit diskon" aria-label={`Edit diskon ${discount.name}`} style={actionIconStyle}>
                             <SquarePen size={16} />
                           </button>
-                          <button type="button" onClick={() => handleDelete(discount)} title="Hapus diskon" aria-label={`Hapus diskon ${discount.name}`} style={{ ...actionIconStyle, color: '#fca5a5', backgroundColor: 'rgba(127,29,29,0.72)', borderColor: 'rgba(239,68,68,0.35)' }}>
+                          <button type="button" onClick={() => handleDelete(discount)} title="Hapus diskon" aria-label={`Hapus diskon ${discount.name}`} style={{ ...actionIconStyle, color: '#d4d4d4', backgroundColor: '#242424', borderColor: '#404040' }}>
                             <Trash2 size={16} />
                           </button>
                         </div>
@@ -484,9 +484,9 @@ const Discounts = () => {
                 })
               ) : (
                 <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '48px', color: '#64748b' }}>
+                  <td colSpan="5" style={{ textAlign: 'center', padding: '48px', color: '#737373' }}>
                     <Tag size={36} style={{ opacity: 0.3, display: 'block', margin: '0 auto 8px' }} />
-                    <span style={{ fontSize: '13.5px', color: '#94a3b8' }}>
+                    <span style={{ fontSize: '13.5px', color: '#a3a3a3' }}>
                       {searchQuery ? 'Tidak ada diskon yang cocok dengan pencarian.' : 'Belum ada promo diskon yang terdaftar.'}
                     </span>
                   </td>
@@ -508,7 +508,7 @@ const Discounts = () => {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(5, 6, 10, 0.78)',
+            backgroundColor: 'rgba(0, 0, 0, 0.78)',
             zIndex: 9999,
             backdropFilter: 'blur(5px)',
             display: 'flex',
@@ -522,24 +522,24 @@ const Discounts = () => {
         >
 
           <div style={{
-            backgroundColor: '#161722',
-            border: '1px solid #282a3c',
+            backgroundColor: '#141414',
+            border: '1px solid #333333',
             borderRadius: '16px',
             width: '100%',
             maxWidth: '460px',
-            boxShadow: '0 24px 48px rgba(0, 0, 0, 0.65)',
+            boxShadow: '0 24px 48px rgba(0, 0, 0, 0.7)',
             overflow: 'hidden'
           }}>
 
             <div style={{
               padding: '16px 22px',
-              borderBottom: '1px solid #232535',
+              borderBottom: '1px solid #262626',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              backgroundColor: '#181926'
+              backgroundColor: '#181818'
             }}>
-              <h5 style={{ margin: 0, color: '#f1f5f9', fontWeight: '700', fontSize: '1.05rem' }}>
+              <h5 style={{ margin: 0, color: '#ffffff', fontWeight: '700', fontSize: '1.05rem' }}>
                 {editingDiscount ? 'Edit Diskon / Promo' : 'Tambah Diskon Baru'}
               </h5>
               <button
@@ -549,9 +549,9 @@ const Discounts = () => {
                   width: '30px',
                   height: '30px',
                   borderRadius: '8px',
-                  backgroundColor: '#202230',
+                  backgroundColor: '#262626',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: '#a3a3a3',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -568,8 +568,8 @@ const Discounts = () => {
 
 
                 <div>
-                  <label style={{ color: '#cbd5e1', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
-                    Nama Diskon / Promo <span style={{ color: '#ef4444' }}>*</span>
+                  <label style={{ color: '#d4d4d4', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
+                    Nama Diskon / Promo <span style={{ color: '#ffffff' }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -581,18 +581,18 @@ const Discounts = () => {
                     }}
                     style={{
                       width: '100%',
-                      backgroundColor: '#1c1d27',
-                      border: errors.name ? '1px solid #ef4444' : '1px solid #282a36',
+                      backgroundColor: '#1a1a1a',
+                      border: errors.name ? '1px solid #ffffff' : '1px solid #333333',
                       borderRadius: '8px',
-                      color: '#f1f5f9',
+                      color: '#f5f5f5',
                       padding: '9px 12px',
                       fontSize: '13px',
                       outline: 'none'
                     }}
                   />
                   {errors.name && (
-                    <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <AlertCircle size={12} color="#ef4444" />
+                    <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <AlertCircle size={12} color="#d4d4d4" />
                       <span>{errors.name}</span>
                     </div>
                   )}
@@ -600,7 +600,7 @@ const Discounts = () => {
 
 
                 <div>
-                  <label style={{ color: '#cbd5e1', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
+                  <label style={{ color: '#d4d4d4', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
                     Tipe Diskon
                   </label>
                   <div className="d-flex gap-2">
@@ -615,9 +615,9 @@ const Discounts = () => {
                         flex: 1,
                         padding: '10px 12px',
                         borderRadius: '8px',
-                        border: formData.type === 'percentage' ? '1.5px solid #d8a744' : '1px solid #282a36',
-                        backgroundColor: formData.type === 'percentage' ? 'rgba(216, 167, 68, 0.15)' : '#1c1d27',
-                        color: formData.type === 'percentage' ? '#d8a744' : '#94a3b8',
+                        border: formData.type === 'percentage' ? '1.5px solid #ffffff' : '1px solid #333333',
+                        backgroundColor: formData.type === 'percentage' ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
+                        color: formData.type === 'percentage' ? '#ffffff' : '#a3a3a3',
                         fontSize: '12.5px',
                         fontWeight: '600',
                         cursor: 'pointer',
@@ -637,9 +637,9 @@ const Discounts = () => {
                         flex: 1,
                         padding: '10px 12px',
                         borderRadius: '8px',
-                        border: formData.type === 'fixed' ? '1.5px solid #d8a744' : '1px solid #282a36',
-                        backgroundColor: formData.type === 'fixed' ? 'rgba(216, 167, 68, 0.15)' : '#1c1d27',
-                        color: formData.type === 'fixed' ? '#d8a744' : '#94a3b8',
+                        border: formData.type === 'fixed' ? '1.5px solid #ffffff' : '1px solid #333333',
+                        backgroundColor: formData.type === 'fixed' ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
+                        color: formData.type === 'fixed' ? '#ffffff' : '#a3a3a3',
                         fontSize: '12.5px',
                         fontWeight: '600',
                         cursor: 'pointer',
@@ -657,8 +657,8 @@ const Discounts = () => {
 
 
                 <div>
-                  <label style={{ color: '#cbd5e1', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
-                    {formData.type === 'percentage' ? 'Besar Persentase (%)' : 'Besar Potongan (Rp)'} <span style={{ color: '#ef4444' }}>*</span>
+                  <label style={{ color: '#d4d4d4', fontSize: '12px', fontWeight: '600', marginBottom: '6px', display: 'block' }}>
+                    {formData.type === 'percentage' ? 'Besar Persentase (%)' : 'Besar Potongan (Rp)'} <span style={{ color: '#ffffff' }}>*</span>
                   </label>
                   <input
                     type="number"
@@ -675,23 +675,23 @@ const Discounts = () => {
                     }}
                     style={{
                       width: '100%',
-                      backgroundColor: '#1c1d27',
-                      border: errors.value ? '1px solid #ef4444' : '1px solid #282a36',
+                      backgroundColor: '#1a1a1a',
+                      border: errors.value ? '1px solid #ffffff' : '1px solid #333333',
                       borderRadius: '8px',
-                      color: '#f1f5f9',
+                      color: '#f5f5f5',
                       padding: '9px 12px',
                       fontSize: '13px',
                       outline: 'none'
                     }}
                   />
                   {errors.value && (
-                    <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <AlertCircle size={12} color="#ef4444" />
+                    <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <AlertCircle size={12} color="#d4d4d4" />
                       <span>{errors.value}</span>
                     </div>
                   )}
                   {formData.type === 'percentage' && !errors.value && (
-                    <small style={{ color: '#64748b', fontSize: '11px', display: 'block', marginTop: '4px' }}>
+                    <small style={{ color: '#737373', fontSize: '11px', display: 'block', marginTop: '4px' }}>
                       Masukkan angka 1 - 100
                     </small>
                   )}
@@ -704,9 +704,9 @@ const Discounts = () => {
                     id="isActiveCheckbox"
                     checked={formData.is_active}
                     onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                    style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#d8a744' }}
+                    style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: '#ffffff' }}
                   />
-                  <label htmlFor="isActiveCheckbox" style={{ color: '#f1f5f9', fontSize: '13px', cursor: 'pointer', margin: 0 }}>
+                  <label htmlFor="isActiveCheckbox" style={{ color: '#f5f5f5', fontSize: '13px', cursor: 'pointer', margin: 0 }}>
                     Aktifkan diskon ini untuk transaksi kasir
                   </label>
                 </div>
@@ -715,8 +715,8 @@ const Discounts = () => {
 
               <div style={{
                 padding: '14px 22px',
-                borderTop: '1px solid #232535',
-                backgroundColor: '#181926',
+                borderTop: '1px solid #262626',
+                backgroundColor: '#181818',
                 display: 'flex',
                 justifyContent: 'flex-end',
                 gap: '8px'
@@ -726,8 +726,8 @@ const Discounts = () => {
                   onClick={handleCloseModal}
                   style={{
                     backgroundColor: 'transparent',
-                    border: '1px solid #282a36',
-                    color: '#94a3b8',
+                    border: '1px solid #333333',
+                    color: '#a3a3a3',
                     borderRadius: '8px',
                     padding: '8px 16px',
                     fontSize: '12.5px',
@@ -740,9 +740,9 @@ const Discounts = () => {
                   type="submit"
                   disabled={saving}
                   style={{
-                    backgroundColor: '#c9973b',
+                    backgroundColor: '#ffffff',
                     border: 'none',
-                    color: '#fff',
+                    color: '#0a0a0a',
                     borderRadius: '8px',
                     padding: '8px 20px',
                     fontSize: '12.5px',
@@ -766,8 +766,8 @@ const Discounts = () => {
 };
 
 const thStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#94a3b8',
+  backgroundColor: '#141414',
+  color: '#a3a3a3',
   fontSize: '13px',
   fontWeight: '600',
   padding: '16px 18px',
@@ -780,8 +780,8 @@ const thStyle = (extra = {}) => ({
 });
 
 const tdStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#cbd5e1',
+  backgroundColor: '#141414',
+  color: '#d4d4d4',
   fontSize: '13.5px',
   padding: '16px 14px',
   verticalAlign: 'middle',
@@ -792,6 +792,6 @@ const tdStyle = (extra = {}) => ({
   ...extra
 });
 
-const actionIconStyle = { width: '38px', height: '38px', backgroundColor: 'transparent', color: '#d8a744', border: '1px solid #a87928', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s ease' };
+const actionIconStyle = { width: '38px', height: '38px', backgroundColor: 'transparent', color: '#e5e5e5', border: '1px solid #404040', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s ease' };
 
 export default Discounts;
