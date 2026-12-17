@@ -1,0 +1,15 @@
+# Alternatif Reverse Proxy dengan HTTPS Otomatis (Let's Encrypt) via Caddy
+# Ganti domain sesuai APP_DOMAIN di .env
+
+{$APP_DOMAIN:billioncoffee.example.com} {
+    encode gzip
+
+    request_body {
+        max_size 15MB
+    }
+
+    reverse_proxy 127.0.0.1:8080 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.*
+!.env.example
+logs
+src/uploads/*
+!src/uploads/.gitkeep
+.git
+.gitignore
+*.log
+npm-debug.log*
+wow-app.conf

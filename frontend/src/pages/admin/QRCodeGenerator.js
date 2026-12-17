@@ -52,13 +52,25 @@ const QRCodeGenerator = () => {
             ? settingsRes.value.data?.table_qr_base_url
             : null;
 
+        const publicEnvUrl = process.env.REACT_APP_PUBLIC_URL
+          ? String(process.env.REACT_APP_PUBLIC_URL).replace(/\/+$/, '')
+          : '';
+        const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const currentPort = window.location.port ? `:${window.location.port}` : '';
+
         if (dbSaved) {
           setBaseUrl(dbSaved);
           localStorage.setItem('qr_base_url', dbSaved);
         } else if (localSaved) {
           setBaseUrl(localSaved);
+        } else if (publicEnvUrl) {
+          setBaseUrl(publicEnvUrl);
+          localStorage.setItem('qr_base_url', publicEnvUrl);
+        } else if (!isLocalhost) {
+          setBaseUrl(window.location.origin);
+          localStorage.setItem('qr_base_url', window.location.origin);
         } else if (serverIp && serverIp !== 'localhost') {
-          const auto = `http://${serverIp}:3000`;
+          const auto = `${window.location.protocol}//${serverIp}${currentPort}`;
           setBaseUrl(auto);
           localStorage.setItem('qr_base_url', auto);
         }
@@ -78,7 +90,8 @@ const QRCodeGenerator = () => {
   const handleUseDetectedIp = () => {
     if (!detectedIp) return;
 
-    const url = `http://${detectedIp}:3000`;
+    const currentPort = window.location.port ? `:${window.location.port}` : '';
+    const url = `${window.location.protocol}//${detectedIp}${currentPort}`;
 
     setBaseUrl(url);
     localStorage.setItem('qr_base_url', url);
@@ -437,7 +450,7 @@ const QRCodeGenerator = () => {
 
             <input
               type="text"
-              placeholder="http://192.168.10.97:3000"
+              placeholder={process.env.REACT_APP_PUBLIC_URL || window.location.origin}
               value={baseUrl}
               onChange={(e) => handleBaseUrlChange(e.target.value)}
             />

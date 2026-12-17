@@ -1,7 +1,17 @@
 import axios from 'axios';
 
-const hostname = window.location.hostname;
-export const API_IMAGE_URL = `http://${hostname}:5000/uploads`;
+const hostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
+
+const trimTrailingSlash = (url) => String(url || '').replace(/\/+$/, '');
+
+const resolvedApiUrl = process.env.REACT_APP_API_URL
+  ? trimTrailingSlash(process.env.REACT_APP_API_URL)
+  : `${protocol}//${hostname}:5000/api`;
+
+export const API_IMAGE_URL = process.env.REACT_APP_API_IMAGE_URL
+  ? trimTrailingSlash(process.env.REACT_APP_API_IMAGE_URL)
+  : `${protocol}//${hostname}:5000/uploads`;
 
 export const getCustomerOrderHeaders = (orderId) => {
   if (orderId === null || orderId === undefined || String(orderId).trim() === '') return {};
@@ -14,7 +24,7 @@ export const getCustomerOrderHeaders = (orderId) => {
 };
 
 const api = axios.create({
-  baseURL: `http://${hostname}:5000/api`,
+  baseURL: resolvedApiUrl,
 });
 
 api.interceptors.request.use(

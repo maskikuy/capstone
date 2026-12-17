@@ -4,6 +4,7 @@ import path from 'path';
 import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import { createUser } from './src/models/userModel.js';
+import { getDbSslConfig } from './src/config/database.js';
 
 dotenv.config();
 
@@ -14,7 +15,8 @@ const setupDatabase = async () => {
             host: process.env.DB_HOST || 'localhost',
             user: process.env.DB_USER || 'root',
             password: process.env.DB_PASSWORD || '',
-            port: process.env.DB_PORT || 3306,
+            port: Number(process.env.DB_PORT || 3306),
+            ssl: getDbSslConfig(),
             multipleStatements: true
         });
 
@@ -27,9 +29,10 @@ const setupDatabase = async () => {
         const sqlPath = path.resolve('wow_db.sql');
         if (fs.existsSync(sqlPath)) {
             let sql = fs.readFileSync(sqlPath, 'utf8');
-            sql = sql.replace(/CREATE DATABASE `?wow_db`?;/gi, 'CREATE DATABASE IF NOT EXISTS `wow_db`;');
-            sql = sql.replace(/CREATE DATABASE wow_db;/gi, 'CREATE DATABASE IF NOT EXISTS `wow_db`;');
-            sql = sql.replace(/CREATE TABLE /gi, 'CREATE TABLE IF NOT EXISTS ');
+            sql = sql.replace(/CREATE DATABASE\s+(?:IF NOT EXISTS\s+)?`?wow_db`?;/gi, '');
+            sql = sql.replace(/USE\s+`?wow_db`?;/gi, '');
+            sql = sql.replace(/CREATE TABLE\s+(?!IF NOT EXISTS)/gi, 'CREATE TABLE IF NOT EXISTS ');
+            sql = sql.replace(/INSERT INTO\s+inventories/gi, 'INSERT IGNORE INTO inventories');
             console.log('Executing wow_db.sql schema and seed data...');
             await connection.query(sql);
             console.log('Database schema & initial data created successfully.');
@@ -56,13 +59,15 @@ const setupDatabase = async () => {
         if (admins.length > 0) {
             console.log(`Super Admin sudah tersedia dengan ID ${admins[0].id}. Akun baru tidak dibuat.`);
         } else {
-            const [reservedUsername] = await connection.query('SELECT id, role FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1', ['Super Admin']);
+            const initialAdminUsername = process.env.INITIAL_ADMIN_USERNAME || 'Super Admin';
+            const initialAdminPassword = process.env.INITIAL_ADMIN_PASSWORD || '123';
+            const [reservedUsername] = await connection.query('SELECT id, role FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1', [initialAdminUsername]);
             if (reservedUsername.length > 0) {
-                throw new Error('Username Super Admin sudah digunakan oleh akun non-admin. Periksa data pengguna terlebih dahulu.');
+                throw new Error(`Username ${initialAdminUsername} sudah digunakan oleh akun non-admin. Periksa data pengguna terlebih dahulu.`);
             }
-            const hashedPassword = await bcrypt.hash('123', 10);
+            const hashedPassword = await bcrypt.hash(initialAdminPassword, 10);
             const userId = await createUser(connection, {
-                username: 'Super Admin',
+                username: initialAdminUsername,
                 password: hashedPassword,
                 role: 'admin'
             });

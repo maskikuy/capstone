@@ -1,0 +1,97 @@
+services:
+  # Database eksternal default menggunakan Aiven MySQL (via .env).
+  # Jika ingin memakai MySQL lokal di Docker, jalankan:
+  #   docker compose --profile local-db up -d --build
+  db:
+    profiles: ["local-db"]
+    image: mysql:8.0
+    container_name: wow_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-wow_db}
+      MYSQL_USER: ${DB_USER:-wow_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./Backend/wow_db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - wow_network
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    image: wow-backend:latest
+    container_name: wow_backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${BACKEND_PORT:-5000}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-defaultdb}
+      DB_USER: ${DB_USER:-avnadmin}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_SSL: ${DB_SSL:-true}
+      DB_SSL_REJECT_UNAUTHORIZED: ${DB_SSL_REJECT_UNAUTHORIZED:-true}
+      DB_SSL_CA: ${DB_SSL_CA:-}
+      DB_SSL_CA_CERT: ${DB_SSL_CA_CERT:-}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      ORDER_CANCELLATION_MODE: ${ORDER_CANCELLATION_MODE:-manual}
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:-Super Admin}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-123}
+      SUMOPOD_API_KEY: ${SUMOPOD_API_KEY:-}
+      SUMOPOD_IS_PRODUCTION: ${SUMOPOD_IS_PRODUCTION:-false}
+      SUMOPOD_WEBHOOK_TOKEN: ${SUMOPOD_WEBHOOK_TOKEN:-}
+      SUMOPOD_SIGNING_SECRET: ${SUMOPOD_SIGNING_SECRET:-}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+    volumes:
+      - backend_uploads:/app/src/uploads
+      - backend_logs:/app/logs
+      - ./Backend/certs:/app/certs:ro
+    networks:
+      - wow_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-/api}
+        REACT_APP_API_IMAGE_URL: ${REACT_APP_API_IMAGE_URL:-/uploads}
+        REACT_APP_PUBLIC_URL: ${REACT_APP_PUBLIC_URL:-}
+    image: wow-frontend:latest
+    container_name: wow_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+    networks:
+      - wow_network
+
+volumes:
+  mysql_data:
+  backend_uploads:
+  backend_logs:
+
+networks:
+  wow_network:
+    driver: bridge
