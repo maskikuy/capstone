@@ -470,17 +470,17 @@ export const KasirOrderNotificationProvider = ({ children }) => {
     <KasirOrderNotificationContext.Provider value={contextValue}>
       {children}
       {isKasir && !pushEnabled && (
-        <div style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1190, width: 'min(330px, calc(100vw - 36px))', padding: '12px 14px', borderRadius: '12px', background: '#171923', border: '1px solid #4b4028', boxShadow: '0 10px 28px rgba(0,0,0,.3)' }}>
-          <div style={{ color: '#f1f5f9', fontSize: '0.78rem', fontWeight: 800, marginBottom: '4px' }}>Aktifkan notifikasi latar belakang</div>
-          <div style={{ color: '#9ca3af', fontSize: '0.68rem', lineHeight: 1.45, marginBottom: '9px' }}>Agar pesanan tetap memberi notifikasi saat tab tidak terbuka.</div>
-          <button type="button" disabled={pushBusy} onClick={activateBackgroundNotifications} style={{ width: '100%', border: 0, borderRadius: '8px', padding: '8px 10px', background: '#d8a744', color: '#171923', fontWeight: 800, fontSize: '0.72rem', cursor: pushBusy ? 'wait' : 'pointer', opacity: pushBusy ? 0.7 : 1 }}>
+        <div style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1190, width: 'min(330px, calc(100vw - 36px))', padding: '12px 14px', borderRadius: '12px', background: '#141414', border: '1px solid #333333', boxShadow: '0 10px 28px rgba(0,0,0,.45)' }}>
+          <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 800, marginBottom: '4px' }}>Aktifkan notifikasi latar belakang</div>
+          <div style={{ color: '#a3a3a3', fontSize: '0.68rem', lineHeight: 1.45, marginBottom: '9px' }}>Agar pesanan tetap memberi notifikasi saat tab tidak terbuka.</div>
+          <button type="button" disabled={pushBusy} onClick={activateBackgroundNotifications} style={{ width: '100%', border: 0, borderRadius: '8px', padding: '8px 10px', background: '#ffffff', color: '#0a0a0a', fontWeight: 800, fontSize: '0.72rem', cursor: pushBusy ? 'wait' : 'pointer', opacity: pushBusy ? 0.7 : 1 }}>
             {pushBusy ? 'Mengaktifkan...' : 'Aktifkan Notifikasi & Jaga Layar'}
           </button>
-          {pushMessage && <div role="status" style={{ color: '#e5bd65', fontSize: '0.65rem', marginTop: '7px', lineHeight: 1.4 }}>{pushMessage}</div>}
+          {pushMessage && <div role="status" style={{ color: '#d4d4d4', fontSize: '0.65rem', marginTop: '7px', lineHeight: 1.4 }}>{pushMessage}</div>}
         </div>
       )}
       {isKasir && pushEnabled && pushMessage && (
-        <div role="status" style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1180, maxWidth: '300px', padding: '8px 11px', borderRadius: '9px', background: '#171923', border: '1px solid #315b43', color: '#86efac', fontSize: '0.66rem' }}>{pushMessage}</div>
+        <div role="status" style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1180, maxWidth: '300px', padding: '8px 11px', borderRadius: '9px', background: '#141414', border: '1px solid #404040', color: '#e5e5e5', fontSize: '0.66rem' }}>{pushMessage}</div>
       )}
       {isKasir && (
         <KasirNewOrderBanner
@@ -500,21 +500,21 @@ const KasirNewOrderBanner = ({ count, onDismiss, onEnableSound, soundBlocked }) 
     <div role="alert" aria-live="assertive" style={{
       position: 'fixed', top: '88px', left: '18px', width: 'min(360px, calc(100vw - 36px))', zIndex: 1200,
       display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 15px', borderRadius: '14px',
-      background: 'linear-gradient(135deg, #202432 0%, #171923 100%)',
-      border: '1px solid rgba(216, 167, 68, 0.8)', boxShadow: '0 14px 38px rgba(0,0,0,0.42)', color: '#f8fafc'
+      background: 'linear-gradient(135deg, #1f1f1f 0%, #141414 100%)',
+      border: '1px solid rgba(255, 255, 255, 0.45)', boxShadow: '0 14px 38px rgba(0,0,0,0.55)', color: '#ffffff'
     }}>
-      <div style={{ width: '40px', height: '40px', flex: '0 0 40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '11px', background: 'rgba(216,167,68,0.15)', color: '#e5b34c' }}>
+      <div style={{ width: '40px', height: '40px', flex: '0 0 40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '11px', background: 'rgba(255,255,255,0.12)', color: '#ffffff' }}>
         <BellRing size={20} />
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontWeight: 800, fontSize: '0.92rem', lineHeight: 1.3 }}>{count} pesanan baru masuk!</div>
         {soundBlocked && (
-          <button type="button" onClick={onEnableSound} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', marginTop: '7px', padding: 0, border: 0, background: 'transparent', color: '#e5b34c', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}>
+          <button type="button" onClick={onEnableSound} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', marginTop: '7px', padding: 0, border: 0, background: 'transparent', color: '#e5e5e5', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}>
             <Volume2 size={13} /> Aktifkan suara notifikasi
           </button>
         )}
       </div>
-      <button type="button" onClick={onDismiss} aria-label="Tutup notifikasi pesanan baru" title="Tutup notifikasi dan hentikan suara" style={{ width: '30px', height: '30px', flex: '0 0 30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: '8px', background: 'rgba(255,255,255,0.07)', color: '#f8fafc', cursor: 'pointer' }}>
+      <button type="button" onClick={onDismiss} aria-label="Tutup notifikasi pesanan baru" title="Tutup notifikasi dan hentikan suara" style={{ width: '30px', height: '30px', flex: '0 0 30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #333333', borderRadius: '8px', background: '#262626', color: '#ffffff', cursor: 'pointer' }}>
         <X size={17} />
       </button>
     </div>

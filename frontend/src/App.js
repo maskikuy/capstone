@@ -87,7 +87,7 @@ function App() {
           <Route path="/admin/qris-settings" element={<Navigate to="/admin/google-review" replace />} />
         </Route>
 
-        <Route element={<ProtectedRoute allowedRole="kasir"><DashboardLayout /></ProtectedRoute>}>
+        <Route element={<ProtectedRoute allowedRole="kasir"><DashboardLayout monochrome /></ProtectedRoute>}>
           <Route path="/kasir/pos" element={<KasirPOS />} />
           <Route path="/kasir/dashboard" element={<KitchenDashboard />} />
           <Route path="/kitchen/dashboard" element={<KitchenDashboard />} />

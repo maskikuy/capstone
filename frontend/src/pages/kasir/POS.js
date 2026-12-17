@@ -562,9 +562,9 @@ const KasirPOS = () => {
     window.print();
   };
 
-  const cardBg = '#161720';
-  const borderColor = '#23253a';
-  const goldColor = '#d8a744';
+  const cardBg = '#141414';
+  const borderColor = '#262626';
+  const goldColor = '#ffffff';
   const activeDiscounts = discounts
     .filter(discount => discount.is_active === true)
     .sort((a, b) => {
@@ -589,55 +589,57 @@ const KasirPOS = () => {
   return (
     <div className="row g-3 mt-1 pos-layout" style={{ minHeight: 'calc(100vh - 80px)' }}>
       <style>{`
-        .pos-layout { --pos-bg: #101116; --pos-panel: #171923; --pos-field: #202330; --pos-line: #2a2e3e; }
+        .pos-layout { --pos-bg: #0a0a0a; --pos-panel: #141414; --pos-field: #1a1a1a; --pos-line: #262626; }
         .pos-searchbar { min-width: 0; }
         .pos-search-input { min-height: 44px; transition: border-color .18s ease, box-shadow .18s ease; }
-        .pos-search-input:focus { border-color: #d8a744 !important; box-shadow: 0 0 0 3px rgba(216,167,68,.12); }
-        .pos-category-list { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 1px 1px 9px; scrollbar-width: thin; scrollbar-color: #3b4052 transparent; }
+        .pos-search-input:focus { border-color: #ffffff !important; box-shadow: 0 0 0 3px rgba(255,255,255,.14); }
+        .pos-category-list { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 1px 1px 9px; scrollbar-width: thin; scrollbar-color: #404040 transparent; }
         .pos-category-chip { flex: 0 0 auto; max-width: 230px; min-height: 36px; padding: 7px 15px; border-radius: 999px; font-size: .78rem; font-weight: 650; transition: all .18s ease; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pos-category-chip:not(.active) { background: #1b1e29 !important; border: 1px solid #303447 !important; color: #aab4c7 !important; }
-        .pos-category-chip.active { background: #d8a744 !important; border: 1px solid #d8a744 !important; color: #15151a !important; box-shadow: 0 3px 10px rgba(216,167,68,.15); }
-        .pos-product-card { background: #171923; border: 1px solid #2a2e3e; border-radius: 13px; overflow: hidden; min-width: 0; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+        .pos-category-chip:not(.active) { background: #141414 !important; border: 1px solid #2e2e2e !important; color: #a3a3a3 !important; }
+        .pos-category-chip.active { background: #ffffff !important; border: 1px solid #ffffff !important; color: #0a0a0a !important; box-shadow: 0 3px 10px rgba(255,255,255,.12); }
+        .pos-product-card { background: #141414; border: 1px solid #262626; border-radius: 13px; overflow: hidden; min-width: 0; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
         .pos-product-card.is-available { cursor: pointer; }
-        .pos-product-card.is-available:hover { transform: translateY(-2px); border-color: rgba(216,167,68,.7) !important; box-shadow: 0 8px 22px rgba(0,0,0,.22); }
-        .pos-product-image { height: 126px; background: #222533; overflow: hidden; position: relative; }
+        .pos-product-card.is-available:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.65) !important; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+        .pos-product-image { height: 126px; background: #1f1f1f; overflow: hidden; position: relative; }
         .pos-product-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .pos-product-info { padding: 10px 11px 8px; min-width: 0; }
-        .pos-product-name { color: #eef1f7; font-size: .84rem; font-weight: 700; line-height: 1.35; min-height: 2.3em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; }
-        .pos-product-price { margin-top: 5px; color: #e4b94e; font-size: .92rem; font-weight: 800; overflow-wrap: anywhere; }
+        .pos-product-name { color: #f5f5f5; font-size: .84rem; font-weight: 700; line-height: 1.35; min-height: 2.3em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; }
+        .pos-product-price { margin-top: 5px; color: #ffffff; font-size: .92rem; font-weight: 800; overflow-wrap: anywhere; }
         .pos-product-footer { padding: 0 10px 10px; }
-        .pos-cart-panel { background: #171923; border: 1px solid #2a2e3e; border-radius: 15px; position: sticky; top: 76px; max-height: calc(100vh - 92px); min-height: 320px; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3b4052 transparent; box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+        .pos-cart-panel { background: #141414; border: 1px solid #262626; border-radius: 15px; position: sticky; top: 76px; max-height: calc(100vh - 92px); min-height: 320px; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #404040 transparent; box-shadow: 0 8px 28px rgba(0,0,0,.35); }
         .pos-cart-panel > * { flex-shrink: 0; }
         .pos-cart-items { flex: 0 0 auto; overflow: visible; max-height: none; min-height: 0; padding: 0 13px; }
-        .pos-cart-item { display: flex; align-items: flex-start; gap: 9px; padding: 12px 1px; border-bottom: 1px solid #292d3c; min-width: 0; }
+        .pos-cart-item { display: flex; align-items: flex-start; gap: 9px; padding: 12px 1px; border-bottom: 1px solid #242424; min-width: 0; }
         .pos-cart-item > div:first-child { flex: 1 1 auto; min-width: 0; }
         .pos-cart-item > div:nth-child(2) { flex: 0 0 auto; margin-top: 1px; }
         .pos-cart-item > button { flex: 0 0 auto; margin-top: 4px; }
-        .pos-cart-item-name { color: #f1f5f9; font-size: .82rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
-        .pos-checkout { flex: 0 0 auto; padding: 14px; border-top: 1px solid #2a2e3e; background: #14161f; }
-        .pos-section-label { color: #a5afc0; font-size: .72rem; font-weight: 700; letter-spacing: .02em; margin-bottom: 6px; }
-        .pos-checkout .form-control { min-width: 0; background: #222938; border: 1px solid #536078; color: #f8fafc; border-radius: 9px; }
-        .pos-checkout .form-control::placeholder { color: #a8b3c5 !important; opacity: 1; }
-        .pos-checkout .form-control:focus { background: #273144; border-color: #e0ad43; color: #ffffff; box-shadow: 0 0 0 3px rgba(216,167,68,.18); }
+        .pos-cart-item-name { color: #f5f5f5; font-size: .82rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+        .pos-checkout { flex: 0 0 auto; padding: 14px; border-top: 1px solid #262626; background: #111111; }
+        .pos-section-label { color: #a3a3a3; font-size: .72rem; font-weight: 700; letter-spacing: .02em; margin-bottom: 6px; }
+        .pos-checkout .form-control { min-width: 0; background: #1a1a1a; border: 1px solid #333333; color: #f5f5f5; border-radius: 9px; }
+        .pos-checkout .form-control::placeholder { color: #737373 !important; opacity: 1; }
+        .pos-checkout .form-control:focus { background: #1f1f1f; border-color: #ffffff; color: #ffffff; box-shadow: 0 0 0 3px rgba(255,255,255,.16); }
         .pos-checkout .pos-input-field { min-height: 46px; padding: 9px 11px; font-size: .86rem; font-weight: 600; }
-        .pos-checkout .pos-input-hint { color: #d5a94c; font-size: .64rem; font-weight: 700; }
+        .pos-checkout .pos-input-hint { color: #d4d4d4; font-size: .64rem; font-weight: 700; }
         .pos-dining-button { min-height: 50px; padding: 10px 12px !important; border-radius: 9px !important; font-size: .84rem !important; font-weight: 750 !important; }
-        .pos-action-card { width: 100%; min-height: 74px; padding: 12px 13px !important; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-radius: 10px; text-align: left; color: #e2e8f0; background: #1c1f2a; border: 1px solid #303447; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
-        .pos-action-card:hover { background: #222634; border-color: #465168; }
-        .pos-action-card:focus-visible { outline: 2px solid #d8a744; outline-offset: 2px; }
-        .pos-action-card.is-selected { background: rgba(216,167,68,.10); border-color: rgba(216,167,68,.65); }
-        .pos-action-card-icon { width: 36px; height: 36px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; color: #d8a744; background: rgba(216,167,68,.14); }
+        .pos-action-card { width: 100%; min-height: 74px; padding: 12px 13px !important; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-radius: 10px; text-align: left; color: #e5e5e5; background: #1a1a1a; border: 1px solid #2e2e2e; transition: background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+        .pos-action-card:hover { background: #222222; border-color: #404040; }
+        .pos-action-card:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+        .pos-action-card.is-selected { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.55); }
+        .pos-action-card-icon { width: 36px; height: 36px; flex: 0 0 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; color: #ffffff; background: rgba(255,255,255,.10); }
         .pos-action-card-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-        .pos-action-card-title { min-width: 0; color: #f1f5f9; font-size: .82rem; font-weight: 800; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pos-action-card-description { min-width: 0; color: #94a3b8; font-size: .69rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .pos-action-card-action { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; color: #d8a744; font-size: .75rem; font-weight: 800; white-space: nowrap; }
-        .pos-checkout-section { padding-top: 11px; margin-top: 11px; border-top: 1px solid #2a2e3e; }
+        .pos-action-card-title { min-width: 0; color: #ffffff; font-size: .82rem; font-weight: 800; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pos-action-card-description { min-width: 0; color: #a3a3a3; font-size: .69rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pos-action-card-action { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; color: #ffffff; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+        .pos-checkout-section { padding-top: 11px; margin-top: 11px; border-top: 1px solid #262626; }
         .pos-modal-title { min-width: 0; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
-        .pos-variant-option { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(88px, 34%); align-items: center; gap: 12px; width: 100%; min-width: 0; margin: 0 0 8px !important; padding: 11px 12px !important; box-sizing: border-box; background: #1c1f2a; border: 1px solid #303447; border-radius: 10px; }
+        .pos-variant-option { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(88px, 34%); align-items: center; gap: 12px; width: 100%; min-width: 0; margin: 0 0 8px !important; padding: 11px 12px !important; box-sizing: border-box; background: #1a1a1a; border: 1px solid #333333; border-radius: 10px; }
         .pos-variant-detail { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-        .pos-variant-detail .form-check-input { position: static; float: none; flex: 0 0 17px; width: 17px; height: 17px; margin: 3px 0 0 !important; cursor: pointer; }
-        .pos-variant-name { display: block; flex: 1 1 auto; min-width: 0; color: #f1f5f9; font-size: .82rem; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
-        .pos-variant-price { display: block; min-width: 0; max-width: 100%; color: #e4b94e; font-size: .78rem; font-weight: 700; line-height: 1.4; text-align: right; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+        .pos-variant-detail .form-check-input { position: static; float: none; flex: 0 0 17px; width: 17px; height: 17px; margin: 3px 0 0 !important; cursor: pointer; background-color: #141414; border-color: #525252; }
+        .pos-variant-detail .form-check-input:checked { background-color: #404040; border-color: #ffffff; }
+        .pos-variant-detail .form-check-input:focus { border-color: #ffffff; box-shadow: 0 0 0 0.2rem rgba(255,255,255,.16); }
+        .pos-variant-name { display: block; flex: 1 1 auto; min-width: 0; color: #f5f5f5; font-size: .82rem; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+        .pos-variant-price { display: block; min-width: 0; max-width: 100%; color: #ffffff; font-size: .78rem; font-weight: 700; line-height: 1.4; text-align: right; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
         @media (max-width: 420px) { .pos-variant-option { grid-template-columns: minmax(0, 1fr) minmax(76px, 33%); gap: 8px; padding: 10px !important; } .pos-variant-price { font-size: .73rem; } }
         @media (max-width: 991.98px) { .pos-cart-panel { position: static; height: auto; max-height: none; overflow: visible; } .pos-cart-panel > * { flex-shrink: 0; } .pos-cart-items { flex: 0 0 auto; max-height: none; overflow: visible; } }
         @media (max-width: 575.98px) { .pos-layout { margin-left: 0; margin-right: 0; } .pos-product-image { height: 112px; } .pos-product-info { padding: 9px; } .pos-product-footer { padding: 0 9px 9px; } .pos-searchbar { align-items: stretch !important; } .pos-refresh-button { flex: 0 0 auto; } .pos-cart-panel { border-radius: 12px; } }
@@ -648,7 +650,7 @@ const KasirPOS = () => {
         <div className="mb-3">
           <div className="d-flex align-items-center gap-2 mb-3 pos-searchbar">
             <div className="position-relative flex-grow-1" style={{ minWidth: 0 }}>
-              <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+              <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#737373' }} />
               <input
                 ref={searchRef}
                 type="text"
@@ -657,9 +659,9 @@ const KasirPOS = () => {
                 onChange={e => setSearchQuery(e.target.value)}
                 className="form-control pos-search-input"
                 style={{
-                  backgroundColor: '#1c1d27',
-                  border: `1px solid ${borderColor}`,
-                  color: '#f1f5f9',
+                  backgroundColor: '#141414',
+                  border: '1px solid #2e2e2e',
+                  color: '#f5f5f5',
                   borderRadius: '10px',
                   padding: '9px 12px 9px 36px',
                   fontSize: '0.88rem'
@@ -670,9 +672,9 @@ const KasirPOS = () => {
               onClick={fetchData}
               className="btn d-flex align-items-center gap-1 pos-refresh-button"
               style={{
-                backgroundColor: '#222433',
-                border: `1px solid ${borderColor}`,
-                color: '#cbd5e1',
+                backgroundColor: '#1a1a1a',
+                border: '1px solid #333333',
+                color: '#e5e5e5',
                 borderRadius: '10px',
                 padding: '9px 14px',
                 fontSize: '0.85rem'
@@ -708,11 +710,11 @@ const KasirPOS = () => {
 
         <div className="row g-2">
           {filteredProducts.length === 0 && (
-            <div className="col-12 text-center py-5" style={{ color: '#7f8ba3', background: '#171923', border: '1px dashed #303447', borderRadius: '13px' }}>
+            <div className="col-12 text-center py-5" style={{ color: '#737373', background: '#141414', border: '1px dashed #333333', borderRadius: '13px' }}>
               <div style={{ fontSize: '1.8rem', marginBottom: '8px' }}>{productLoadError ? '!' : '⌕'}</div>
-              <div style={{ fontWeight: '700', color: '#cbd5e1', marginBottom: '4px' }}>{productLoadError ? 'Menu gagal dimuat' : 'Menu tidak ditemukan'}</div>
+              <div style={{ fontWeight: '700', color: '#e5e5e5', marginBottom: '4px' }}>{productLoadError ? 'Menu gagal dimuat' : 'Menu tidak ditemukan'}</div>
               <div style={{ fontSize: '.8rem' }}>{productLoadError ? 'Periksa koneksi server lalu muat ulang menu.' : 'Coba kata pencarian atau kategori lainnya.'}</div>
-              {productLoadError && <button type="button" onClick={fetchData} className="btn btn-sm mt-3" style={{ background: goldColor, color: '#15151a', fontWeight: 700 }}>Coba Muat Ulang</button>}
+              {productLoadError && <button type="button" onClick={fetchData} className="btn btn-sm mt-3" style={{ background: goldColor, color: '#0a0a0a', fontWeight: 700 }}>Coba Muat Ulang</button>}
             </div>
           )}
           {filteredProducts.map(product => {
@@ -729,7 +731,7 @@ const KasirPOS = () => {
                     borderColor: cartQty > 0 ? goldColor : borderColor,
                     opacity: available ? 1 : 0.68,
                     position: 'relative',
-                    boxShadow: cartQty > 0 ? '0 6px 18px rgba(216, 167, 68, 0.14)' : 'none'
+                    boxShadow: cartQty > 0 ? '0 6px 18px rgba(255, 255, 255, 0.12)' : 'none'
                   }}
                   className={`pos-product-card h-100 d-flex flex-column justify-content-between ${available ? 'is-available' : ''}`}
                 >
@@ -737,7 +739,7 @@ const KasirPOS = () => {
                   {cartQty > 0 && (
                     <div style={{
                       position: 'absolute', top: '6px', right: '6px', zIndex: 2,
-                      backgroundColor: goldColor, color: '#101116',
+                      backgroundColor: goldColor, color: '#0a0a0a',
                       borderRadius: '50%', width: '24px', height: '24px',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: '0.75rem', fontWeight: '800',
@@ -759,8 +761,8 @@ const KasirPOS = () => {
 
                       {!available && (
                         <div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-                          style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
-                          <span style={{ backgroundColor: '#ef4444', color: '#fff', fontSize: '0.72rem', fontWeight: '700', padding: '3px 10px', borderRadius: '6px' }}>
+                          style={{ backgroundColor: 'rgba(0,0,0,0.68)' }}>
+                          <span style={{ backgroundColor: '#262626', color: '#ffffff', border: '1px solid #525252', fontSize: '0.72rem', fontWeight: '700', padding: '3px 10px', borderRadius: '6px' }}>
                             HABIS
                           </span>
                         </div>
@@ -773,12 +775,12 @@ const KasirPOS = () => {
                             position: 'absolute',
                             bottom: '6px',
                             left: '6px',
-                            backgroundColor: 'rgba(28, 29, 39, 0.85)',
-                            color: '#cbd5e1',
+                            backgroundColor: 'rgba(10, 10, 10, 0.85)',
+                            color: '#e5e5e5',
                             fontSize: '0.65rem',
                             padding: '2px 6px',
                             borderRadius: '4px',
-                            border: '1px solid #3b3e54'
+                            border: '1px solid #404040'
                           }}
                         >
                           + Opsi
@@ -791,7 +793,7 @@ const KasirPOS = () => {
                       <div className="pos-product-name" title={product.name}>{product.name}</div>
                       <div className="pos-product-price">{formatRupiah(product.base_price)}</div>
                       {hasGrosir && (
-                        <div style={{ fontSize: '0.68rem', color: '#9aa5b8', marginTop: '4px', lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+                        <div style={{ fontSize: '0.68rem', color: '#a3a3a3', marginTop: '4px', lineHeight: 1.35, overflowWrap: 'anywhere' }}>
                           Grosir {formatRupiah(product.grosir_price_per_unit)} · min {product.grosir_min_qty} pcs
                         </div>
                       )}
@@ -806,8 +808,8 @@ const KasirPOS = () => {
                         className="btn flex-fill py-1 fw-bold"
                         disabled={!available}
                         style={{
-                          backgroundColor: available ? goldColor : '#282a36',
-                          color: available ? '#101116' : '#64748b',
+                          backgroundColor: available ? goldColor : '#242424',
+                          color: available ? '#0a0a0a' : '#737373',
                           borderRadius: '8px',
                           fontSize: '0.78rem',
                           border: 'none'
@@ -824,9 +826,9 @@ const KasirPOS = () => {
                           }}
                           className="btn p-1"
                           style={{
-                            backgroundColor: '#222433',
-                            border: `1px solid ${borderColor}`,
-                            color: '#cbd5e1',
+                            backgroundColor: '#1f1f1f',
+                            border: '1px solid #333333',
+                            color: '#d4d4d4',
                             borderRadius: '8px',
                             width: '28px'
                           }}
@@ -852,12 +854,12 @@ const KasirPOS = () => {
             style={{ borderBottom: `1px solid ${borderColor}` }}>
             <div className="d-flex align-items-center gap-2">
               <ShoppingCart size={18} style={{ color: goldColor }} />
-              <span className="fw-bold" style={{ color: '#f1f5f9', fontSize: '0.95rem' }}>
+              <span className="fw-bold" style={{ color: '#ffffff', fontSize: '0.95rem' }}>
                 Pesanan Transaksi
               </span>
               {cart.length > 0 && (
                 <span style={{
-                  backgroundColor: goldColor, color: '#101116',
+                  backgroundColor: goldColor, color: '#0a0a0a',
                   borderRadius: '10px', padding: '1px 8px',
                   fontSize: '0.72rem', fontWeight: '700'
                 }}>
@@ -869,7 +871,7 @@ const KasirPOS = () => {
               <button
                 onClick={clearCart}
                 className="btn btn-sm p-0 d-flex align-items-center gap-1"
-                style={{ color: '#ef4444', fontSize: '0.78rem', border: 'none', background: 'none' }}
+                style={{ color: '#a3a3a3', fontSize: '0.78rem', border: 'none', background: 'none' }}
               >
                 <Trash2 size={13} /> Hapus Semua
               </button>
@@ -879,7 +881,7 @@ const KasirPOS = () => {
 
           <div className="pos-cart-items">
             {cart.length === 0 ? (
-              <div className="text-center py-5" style={{ color: '#4a4d5e', fontSize: '0.85rem' }}>
+              <div className="text-center py-5" style={{ color: '#737373', fontSize: '0.85rem' }}>
                 <ShoppingCart size={32} style={{ opacity: 0.3, marginBottom: '8px', display: 'block', margin: '0 auto 8px' }} />
                 Belum ada menu yang dipilih.<br />Klik menu di samping untuk menambahkan.
               </div>
@@ -913,9 +915,9 @@ const KasirPOS = () => {
             <div className="pos-checkout">
 
               <div className="d-flex align-items-center gap-2 mb-2">
-                <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>01</span>
+                <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>01</span>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Detail pesanan</div>
+                  <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 750 }}>Detail pesanan</div>
                 </div>
               </div>
 
@@ -923,8 +925,8 @@ const KasirPOS = () => {
                 <div className="flex-grow-1">
                   <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
                     <div className="d-flex align-items-center gap-1">
-                      <User size={13} style={{ color: '#cbd5e1' }} />
-                      <span className="pos-section-label" style={{ color: '#dbe3ef', marginBottom: 0 }}>Nama Pelanggan</span>
+                      <User size={13} style={{ color: '#a3a3a3' }} />
+                      <span className="pos-section-label" style={{ color: '#d4d4d4', marginBottom: 0 }}>Nama Pelanggan</span>
                     </div>
                   </div>
                   <input
@@ -935,16 +937,16 @@ const KasirPOS = () => {
                     className="form-control pos-input-field"
                     aria-label="Nama pelanggan"
                     style={{
-                      backgroundColor: '#222938', border: '1px solid #536078',
-                      color: '#f8fafc', borderRadius: '9px'
+                      backgroundColor: '#1a1a1a', border: '1px solid #333333',
+                      color: '#f5f5f5', borderRadius: '9px'
                     }}
                   />
                 </div>
                 <div style={{ width: '118px', flex: '0 0 118px' }}>
                   <div className="d-flex align-items-center justify-content-between gap-1 mb-1">
                     <div className="d-flex align-items-center gap-1">
-                      <MapPin size={13} style={{ color: '#cbd5e1' }} />
-                      <span className="pos-section-label" style={{ color: '#dbe3ef', marginBottom: 0 }}>No Meja</span>
+                      <MapPin size={13} style={{ color: '#a3a3a3' }} />
+                      <span className="pos-section-label" style={{ color: '#d4d4d4', marginBottom: 0 }}>No Meja</span>
                     </div>
                   </div>
                   <input
@@ -957,8 +959,8 @@ const KasirPOS = () => {
                     className="form-control pos-input-field text-center"
                     aria-label="Nomor meja"
                     style={{
-                      backgroundColor: '#222938', border: '1px solid #536078',
-                      color: '#f8fafc', borderRadius: '9px'
+                      backgroundColor: '#1a1a1a', border: '1px solid #333333',
+                      color: '#f5f5f5', borderRadius: '9px'
                     }}
                   />
                 </div>
@@ -967,9 +969,9 @@ const KasirPOS = () => {
 
               <div className="pos-checkout-section mb-2">
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>02</span>
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>02</span>
                   <div>
-                    <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Jenis Layanan</div>
+                    <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 750 }}>Jenis Layanan</div>
                   </div>
                 </div>
                 <div className="d-flex gap-2">
@@ -981,10 +983,10 @@ const KasirPOS = () => {
                       className="btn flex-fill pos-dining-button"
                       aria-pressed={diningMethod === opt.val}
                       style={{
-                        backgroundColor: diningMethod === opt.val ? 'rgba(216,167,68,0.18)' : '#202635',
-                        border: diningMethod === opt.val ? `1.5px solid ${goldColor}` : '1px solid #465168',
-                        color: diningMethod === opt.val ? '#f0bd55' : '#cbd5e1',
-                        boxShadow: diningMethod === opt.val ? 'inset 0 0 0 1px rgba(216,167,68,.08)' : 'none'
+                        backgroundColor: diningMethod === opt.val ? 'rgba(255,255,255,0.14)' : '#1a1a1a',
+                        border: diningMethod === opt.val ? `1.5px solid ${goldColor}` : '1px solid #333333',
+                        color: diningMethod === opt.val ? '#ffffff' : '#a3a3a3',
+                        boxShadow: diningMethod === opt.val ? 'inset 0 0 0 1px rgba(255,255,255,.08)' : 'none'
                       }}
                     >
                       {opt.label}
@@ -996,9 +998,9 @@ const KasirPOS = () => {
 
               <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>03</span>
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>03</span>
                   <div>
-                    <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Pembayaran</div>
+                    <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 750 }}>Pembayaran</div>
                   </div>
                 </div>
                 <div className="d-flex gap-2">
@@ -1008,9 +1010,9 @@ const KasirPOS = () => {
                     className="btn flex-fill fw-bold d-flex align-items-center justify-content-center gap-2"
                     style={{
                       minHeight: '54px', padding: '12px 8px', fontSize: '0.86rem', lineHeight: 1.25, borderRadius: '9px',
-                      backgroundColor: paymentMethod === 'cash' ? 'rgba(216,167,68,0.15)' : '#1c1d27',
-                      border: paymentMethod === 'cash' ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                      color: paymentMethod === 'cash' ? goldColor : '#94a3b8'
+                      backgroundColor: paymentMethod === 'cash' ? 'rgba(255,255,255,0.14)' : '#1a1a1a',
+                      border: paymentMethod === 'cash' ? `1.5px solid ${goldColor}` : '1px solid #333333',
+                      color: paymentMethod === 'cash' ? goldColor : '#a3a3a3'
                     }}
                   >
                     <Banknote size={18} /> Tunai (Cash)
@@ -1021,9 +1023,9 @@ const KasirPOS = () => {
                     className="btn flex-fill fw-bold d-flex align-items-center justify-content-center gap-2"
                     style={{
                       minHeight: '54px', padding: '12px 8px', fontSize: '0.86rem', lineHeight: 1.25, borderRadius: '9px',
-                      backgroundColor: paymentMethod === 'qris' ? 'rgba(216,167,68,0.15)' : '#1c1d27',
-                      border: paymentMethod === 'qris' ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                      color: paymentMethod === 'qris' ? goldColor : '#94a3b8'
+                      backgroundColor: paymentMethod === 'qris' ? 'rgba(255,255,255,0.14)' : '#1a1a1a',
+                      border: paymentMethod === 'qris' ? `1.5px solid ${goldColor}` : '1px solid #333333',
+                      color: paymentMethod === 'qris' ? goldColor : '#a3a3a3'
                     }}
                   >
                     <QrCode size={18} /> QRIS / Mesin EDC
@@ -1035,12 +1037,12 @@ const KasirPOS = () => {
               <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex justify-content-between align-items-center mb-2">
                   <div className="d-flex align-items-center gap-2">
-                    <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>04</span>
+                    <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>04</span>
                     <div>
-                      <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Promo</div>
+                      <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 750 }}>Promo</div>
                     </div>
                   </div>
-                  <small style={{ color: '#78849a', fontSize: '0.66rem' }}>
+                  <small style={{ color: '#737373', fontSize: '0.66rem' }}>
                     {activeDiscountCount} tersedia
                   </small>
                 </div>
@@ -1075,7 +1077,7 @@ const KasirPOS = () => {
                 </button>
 
                 {!selectedDiscount && activeDiscountCount === 0 && (
-                  <small style={{ display: 'block', color: '#78849a', fontSize: '0.67rem', marginTop: '5px' }}>
+                  <small style={{ display: 'block', color: '#737373', fontSize: '0.67rem', marginTop: '5px' }}>
                     Diskon yang dibuat di Super Admin akan muncul di sini.
                   </small>
                 )}
@@ -1084,52 +1086,52 @@ const KasirPOS = () => {
 
               <div className="mb-2 pt-2" style={{ borderTop: `1px solid ${borderColor}` }}>
                 <div className="d-flex align-items-center gap-2 mb-2">
-                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(216,167,68,0.14)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>05</span>
+                  <span style={{ width: '23px', height: '23px', borderRadius: '7px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: goldColor, fontSize: '0.66rem', fontWeight: 800 }}>05</span>
                   <div>
-                    <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 750 }}>Ringkasan pembayaran</div>
+                    <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 750 }}>Ringkasan pembayaran</div>
                   </div>
                 </div>
 
                 <div className="d-flex justify-content-between align-items-center mb-1">
-                  <span style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Subtotal Belanja:</span>
-                  <span style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem' }}>
+                  <span style={{ color: '#a3a3a3', fontSize: '0.78rem' }}>Subtotal Belanja:</span>
+                  <span style={{ color: '#e5e5e5', fontWeight: '600', fontSize: '0.82rem' }}>
                     Rp {cartSubtotal.toLocaleString('id-ID')}
                   </span>
                 </div>
 
                 {selectedDiscount && (
                   <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1" style={{ minWidth: 0 }}>
-                    <span style={{ color: '#22c55e', fontSize: '0.78rem', minWidth: 0, flex: '1 1 120px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    <span style={{ color: '#d4d4d4', fontSize: '0.78rem', minWidth: 0, flex: '1 1 120px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       Potongan ({selectedDiscount.name}):
                     </span>
-                    <span style={{ color: '#22c55e', fontWeight: '700', fontSize: '0.82rem', flex: '0 1 auto', maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    <span style={{ color: '#ffffff', fontWeight: '700', fontSize: '0.82rem', flex: '0 1 auto', maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       - Rp {discountAmount.toLocaleString('id-ID')}
                     </span>
                   </div>
                 )}
 
                 {selectedDiscount && discountAmount === 0 && cartSubtotal < toNumber(selectedDiscount.min_order) && (
-                  <div className="mb-2" style={{ color: '#f59e0b', fontSize: '0.68rem' }}>
+                  <div className="mb-2" style={{ color: '#a3a3a3', fontSize: '0.68rem' }}>
                     Minimal belanja {formatRupiah(selectedDiscount.min_order)} belum terpenuhi.
                   </div>
                 )}
 
                 <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 pt-2 mt-1" style={{ borderTop: `1px dashed ${borderColor}`, minWidth: 0 }}>
-                  <span style={{ color: '#cbd5e1', fontWeight: '700', fontSize: '0.88rem' }}>Total Tagihan:</span>
+                  <span style={{ color: '#d4d4d4', fontWeight: '700', fontSize: '0.88rem' }}>Total Tagihan:</span>
                   <span style={{ color: goldColor, fontWeight: '800', fontSize: '1.25rem', minWidth: 0, maxWidth: '100%', textAlign: 'right', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                     Rp {cartTotal.toLocaleString('id-ID')}
                   </span>
                 </div>
 
                 {paymentMethod === 'cash' && (
-                  <div className="p-2 mt-2 rounded" style={{ backgroundColor: '#1b2230', border: '1px solid #536078' }}>
+                  <div className="p-2 mt-2 rounded" style={{ backgroundColor: '#181818', border: '1px solid #333333' }}>
                     <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
-                      <span style={{ fontSize: '0.78rem', color: '#e2e8f0', fontWeight: '750' }}>Uang Diterima</span>
+                      <span style={{ fontSize: '0.78rem', color: '#ffffff', fontWeight: '750' }}>Uang Diterima</span>
                       <button
                         type="button"
                         onClick={() => setCashReceived(cartTotal.toString())}
                         className="btn btn-sm p-0"
-                        style={{ fontSize: '0.7rem', color: goldColor, border: 'none', background: 'none' }}
+                        style={{ fontSize: '0.7rem', color: '#e5e5e5', border: 'none', background: 'none', textDecoration: 'underline' }}
                       >
                         Uang Pas
                       </button>
@@ -1143,7 +1145,7 @@ const KasirPOS = () => {
                       className="form-control pos-input-field mb-2 fw-bold"
                       aria-label="Jumlah uang diterima"
                       style={{
-                        backgroundColor: '#222938', border: '1px solid #66758d',
+                        backgroundColor: '#1a1a1a', border: '1px solid #404040',
                         color: '#ffffff', borderRadius: '9px', minHeight: '48px', padding: '10px 12px', fontSize: '0.92rem'
                       }}
                     />
@@ -1155,8 +1157,8 @@ const KasirPOS = () => {
                           onClick={() => setCashReceived(amt.toString())}
                           className="btn flex-fill p-1"
                           style={{
-                            backgroundColor: '#222433', border: `1px solid ${borderColor}`,
-                            color: '#cbd5e1', fontSize: '0.68rem', borderRadius: '5px'
+                            backgroundColor: '#1f1f1f', border: '1px solid #333333',
+                            color: '#d4d4d4', fontSize: '0.68rem', borderRadius: '5px'
                           }}
                         >
                           +{amt / 1000}k
@@ -1164,13 +1166,13 @@ const KasirPOS = () => {
                       ))}
                     </div>
                     <div className="d-flex justify-content-between align-items-center pt-2" style={{ borderTop: `1px dashed ${borderColor}` }}>
-                      <span style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Kembalian:</span>
-                      <span style={{ fontSize: '0.9rem', fontWeight: '800', color: numericCashReceived >= cartTotal && numericCashReceived > 0 ? '#22c55e' : '#ef4444' }}>
+                      <span style={{ fontSize: '0.76rem', color: '#a3a3a3' }}>Kembalian:</span>
+                      <span style={{ fontSize: '0.9rem', fontWeight: '800', color: numericCashReceived >= cartTotal && numericCashReceived > 0 ? '#ffffff' : '#737373' }}>
                         Rp {cashChange.toLocaleString('id-ID')}
                       </span>
                     </div>
                     {numericCashReceived > 0 && numericCashReceived < cartTotal && (
-                      <div className="mt-1" style={{ color: '#f87171', fontSize: '0.68rem' }}>
+                      <div className="mt-1" style={{ color: '#d4d4d4', fontSize: '0.68rem' }}>
                         Uang diterima kurang {formatRupiah(cartTotal - numericCashReceived)}.
                       </div>
                     )}
@@ -1184,11 +1186,11 @@ const KasirPOS = () => {
                 disabled={isPayDisabled}
                 className="w-100 border-0 fw-bold py-2 transition-all"
                 style={{
-                  backgroundColor: goldColor, color: '#101116',
+                  backgroundColor: goldColor, color: '#0a0a0a',
                   borderRadius: '10px', fontSize: '0.95rem', minHeight: '48px',
                   cursor: isPayDisabled ? 'not-allowed' : 'pointer',
                   opacity: isPayDisabled ? 0.52 : 1,
-                  boxShadow: isPayDisabled ? 'none' : '0 4px 14px rgba(216,167,68,0.35)'
+                  boxShadow: isPayDisabled ? 'none' : '0 4px 14px rgba(255,255,255,0.16)'
                 }}
               >
                 {isSubmitting ? 'Memproses Transaksi...' : 'Bayar & Selesaikan Transaksi'}
@@ -1212,16 +1214,16 @@ const KasirPOS = () => {
               aria-modal="true"
               aria-labelledby="pos-order-modal-title"
               onClick={e => e.stopPropagation()}
-              style={{ width: '100%', maxWidth: '680px', maxHeight: '88vh', display: 'flex', flexDirection: 'column', minHeight: 0, background: '#171923', border: `1px solid ${borderColor}`, borderRadius: '16px', color: '#f1f5f9', boxShadow: '0 24px 70px rgba(0,0,0,0.5)', overflow: 'hidden' }}
+              style={{ width: '100%', maxWidth: '680px', maxHeight: '88vh', display: 'flex', flexDirection: 'column', minHeight: 0, background: '#141414', border: '1px solid #333333', borderRadius: '16px', color: '#f5f5f5', boxShadow: '0 24px 70px rgba(0,0,0,0.65)', overflow: 'hidden' }}
             >
-              <div className="d-flex align-items-center justify-content-between gap-3" style={{ flex: '0 0 auto', padding: '16px 18px', borderBottom: `1px solid ${borderColor}` }}>
+              <div className="d-flex align-items-center justify-content-between gap-3" style={{ flex: '0 0 auto', padding: '16px 18px', borderBottom: `1px solid ${borderColor}`, background: '#181818' }}>
                 <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
-                  <span style={{ width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '10px', background: 'rgba(216,167,68,0.14)', color: goldColor, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '10px', background: 'rgba(255,255,255,0.1)', color: goldColor, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                     <ShoppingCart size={18} />
                   </span>
                   <div style={{ minWidth: 0 }}>
-                    <h6 id="pos-order-modal-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#f8fafc' }}>Daftar Pesanan Pelanggan</h6>
-                    <small style={{ color: '#94a3b8', fontSize: '0.71rem' }}>
+                    <h6 id="pos-order-modal-title" style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#ffffff' }}>Daftar Pesanan Pelanggan</h6>
+                    <small style={{ color: '#a3a3a3', fontSize: '0.71rem' }}>
                       {cart.reduce((sum, item) => sum + item.quantity, 0)} item dalam {cart.length} jenis menu
                     </small>
                   </div>
@@ -1230,7 +1232,7 @@ const KasirPOS = () => {
                   type="button"
                   aria-label="Tutup daftar pesanan"
                   onClick={() => setShowOrderModal(false)}
-                  style={{ width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '9px', border: `1px solid ${borderColor}`, background: '#222633', color: '#cbd5e1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                  style={{ width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '9px', border: '1px solid #333333', background: '#262626', color: '#e5e5e5', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                 >
                   <X size={18} />
                 </button>
@@ -1238,7 +1240,7 @@ const KasirPOS = () => {
 
               <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '14px 16px' }}>
                 {cart.length === 0 ? (
-                  <div className="text-center py-5" style={{ color: '#94a3b8' }}>
+                  <div className="text-center py-5" style={{ color: '#a3a3a3' }}>
                     <ShoppingCart size={30} style={{ opacity: 0.45, marginBottom: '8px' }} />
                     <div>Belum ada menu dalam pesanan.</div>
                   </div>
@@ -1248,15 +1250,15 @@ const KasirPOS = () => {
                       const availableItemVariants = productVariants.filter(variant => Number(variant.product_id) === Number(item.product.id));
                       const isEditingItemVariants = editingCartVariantId === item.tempId;
                       return (
-                        <div key={item.tempId} className="pos-order-modal-item" style={{ display: 'grid', gridTemplateColumns: '88px minmax(0,1fr) auto', gap: '12px', padding: '12px', borderRadius: '12px', background: '#1d202b', border: `1px solid ${borderColor}`, minWidth: 0 }}>
-                          <div style={{ width: '88px', height: '88px', borderRadius: '9px', overflow: 'hidden', background: '#252938', flex: '0 0 auto' }}>
+                        <div key={item.tempId} className="pos-order-modal-item" style={{ display: 'grid', gridTemplateColumns: '88px minmax(0,1fr) auto', gap: '12px', padding: '12px', borderRadius: '12px', background: '#1a1a1a', border: `1px solid ${borderColor}`, minWidth: 0 }}>
+                          <div style={{ width: '88px', height: '88px', borderRadius: '9px', overflow: 'hidden', background: '#242424', flex: '0 0 auto' }}>
                             <ProductImage src={item.product.image_url} className="w-100 h-100" style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt={item.product.name} />
                           </div>
 
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ color: '#f1f5f9', fontSize: '0.84rem', fontWeight: 800, lineHeight: 1.4, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{item.product.name}</div>
+                            <div style={{ color: '#ffffff', fontSize: '0.84rem', fontWeight: 800, lineHeight: 1.4, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{item.product.name}</div>
                             {item.variants?.length > 0 && (
-                              <div style={{ color: '#94a3b8', fontSize: '0.7rem', marginTop: '3px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                              <div style={{ color: '#a3a3a3', fontSize: '0.7rem', marginTop: '3px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                                 Varian: {item.variants.map(variant => variant.name).join(', ')}
                               </div>
                             )}
@@ -1267,18 +1269,18 @@ const KasirPOS = () => {
                                   <button
                                     type="button"
                                     onClick={() => openCartVariantEditor(item)}
-                                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 9px', borderRadius: '7px', background: 'rgba(216,167,68,0.12)', border: '1px solid rgba(216,167,68,0.4)', color: goldColor, fontSize: '0.69rem', fontWeight: 750, cursor: 'pointer' }}
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 9px', borderRadius: '7px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.3)', color: goldColor, fontSize: '0.69rem', fontWeight: 750, cursor: 'pointer' }}
                                   >
                                     <SlidersHorizontal size={12} /> {item.variants?.length > 0 ? 'Ubah varian' : 'Pilih varian'}
                                   </button>
                                 ) : (
-                                  <div style={{ marginTop: '3px', padding: '10px', borderRadius: '9px', background: '#151821', border: `1px solid ${borderColor}` }}>
-                                    <div style={{ color: '#e2e8f0', fontSize: '0.72rem', fontWeight: 800, marginBottom: '8px' }}>Pilih varian tambahan</div>
+                                  <div style={{ marginTop: '3px', padding: '10px', borderRadius: '9px', background: '#111111', border: `1px solid ${borderColor}` }}>
+                                    <div style={{ color: '#ffffff', fontSize: '0.72rem', fontWeight: 800, marginBottom: '8px' }}>Pilih varian tambahan</div>
                                     <div className="d-flex flex-column" style={{ gap: '6px' }}>
                                       {availableItemVariants.map(variant => {
                                         const checked = draftCartVariants.some(selected => String(selected.id) === String(variant.id));
                                         return (
-                                          <label key={variant.id} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', padding: '7px 8px', borderRadius: '7px', background: checked ? 'rgba(216,167,68,0.10)' : '#1d202b', border: checked ? '1px solid rgba(216,167,68,0.45)' : `1px solid ${borderColor}`, cursor: 'pointer', minWidth: 0 }}>
+                                          <label key={variant.id} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', padding: '7px 8px', borderRadius: '7px', background: checked ? 'rgba(255,255,255,0.12)' : '#1a1a1a', border: checked ? '1px solid rgba(255,255,255,0.45)' : '1px solid #2e2e2e', cursor: 'pointer', minWidth: 0 }}>
                                             <span style={{ display: 'flex', alignItems: 'flex-start', gap: '7px', minWidth: 0, flex: 1 }}>
                                               <input
                                                 type="checkbox"
@@ -1286,7 +1288,7 @@ const KasirPOS = () => {
                                                 onChange={() => toggleCartVariantDraft(variant)}
                                                 style={{ marginTop: '2px', flex: '0 0 auto', accentColor: goldColor }}
                                               />
-                                              <span style={{ color: '#dbe2ee', fontSize: '0.7rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{variant.name}</span>
+                                              <span style={{ color: '#e5e5e5', fontSize: '0.7rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{variant.name}</span>
                                             </span>
                                             <strong style={{ color: goldColor, fontSize: '0.68rem', whiteSpace: 'nowrap', flex: '0 0 auto' }}>+{formatRupiah(variant.extra_price)}</strong>
                                           </label>
@@ -1294,21 +1296,21 @@ const KasirPOS = () => {
                                       })}
                                     </div>
                                     <div className="d-flex justify-content-end gap-2 mt-2">
-                                      <button type="button" onClick={cancelCartVariantEdit} style={{ padding: '6px 10px', borderRadius: '7px', border: `1px solid ${borderColor}`, background: '#222633', color: '#cbd5e1', fontSize: '0.68rem', fontWeight: 700 }}>Batal</button>
-                                      <button type="button" onClick={() => saveCartVariants(item.tempId)} style={{ padding: '6px 10px', borderRadius: '7px', border: `1px solid ${goldColor}`, background: goldColor, color: '#15151a', fontSize: '0.68rem', fontWeight: 800 }}>Simpan varian</button>
+                                      <button type="button" onClick={cancelCartVariantEdit} style={{ padding: '6px 10px', borderRadius: '7px', border: '1px solid #333333', background: '#242424', color: '#d4d4d4', fontSize: '0.68rem', fontWeight: 700 }}>Batal</button>
+                                      <button type="button" onClick={() => saveCartVariants(item.tempId)} style={{ padding: '6px 10px', borderRadius: '7px', border: `1px solid ${goldColor}`, background: goldColor, color: '#0a0a0a', fontSize: '0.68rem', fontWeight: 800 }}>Simpan varian</button>
                                     </div>
                                   </div>
                                 )}
                               </div>
                             )}
-                            <label style={{ display: 'block', color: '#aab4c7', fontSize: '0.69rem', fontWeight: 700, marginTop: '9px', marginBottom: '5px' }}>Catatan untuk menu ini</label>
+                            <label style={{ display: 'block', color: '#a3a3a3', fontSize: '0.69rem', fontWeight: 700, marginTop: '9px', marginBottom: '5px' }}>Catatan untuk menu ini</label>
                             <textarea
                               value={item.notes || ''}
                               onChange={e => updateCartNotes(item.tempId, e.target.value)}
                               rows={2}
                               placeholder="Contoh: less sugar, tanpa es, extra pedas..."
                               className="form-control"
-                              style={{ width: '100%', minHeight: '54px', resize: 'vertical', background: '#151821', border: `1px solid ${borderColor}`, color: '#f1f5f9', borderRadius: '8px', padding: '7px 9px', fontSize: '0.73rem' }}
+                              style={{ width: '100%', minHeight: '54px', resize: 'vertical', background: '#111111', border: '1px solid #333333', color: '#f5f5f5', borderRadius: '8px', padding: '7px 9px', fontSize: '0.73rem' }}
                             />
                           </div>
 
@@ -1319,16 +1321,16 @@ const KasirPOS = () => {
                               title="Hapus menu"
                               aria-label={`Hapus ${item.product.name}`}
                               className="btn p-1"
-                              style={{ color: '#f87171', border: 'none', background: 'transparent' }}
+                              style={{ color: '#a3a3a3', border: 'none', background: 'transparent' }}
                             >
                               <Trash2 size={16} />
                             </button>
-                            <div className="d-flex align-items-center" style={{ border: `1px solid ${borderColor}`, borderRadius: '8px', overflow: 'hidden', background: '#151821' }}>
-                              <button type="button" onClick={() => updateCartQty(item.tempId, item.quantity - 1)} className="btn p-0 d-flex align-items-center justify-content-center" style={{ width: '27px', height: '30px', border: 'none', background: '#252938', color: '#cbd5e1' }}>
+                            <div className="d-flex align-items-center" style={{ border: '1px solid #333333', borderRadius: '8px', overflow: 'hidden', background: '#111111' }}>
+                              <button type="button" onClick={() => updateCartQty(item.tempId, item.quantity - 1)} className="btn p-0 d-flex align-items-center justify-content-center" style={{ width: '27px', height: '30px', border: 'none', background: '#242424', color: '#e5e5e5' }}>
                                 <Minus size={12} />
                               </button>
-                              <span style={{ minWidth: '27px', textAlign: 'center', color: '#f1f5f9', fontSize: '0.78rem', fontWeight: 800 }}>{item.quantity}</span>
-                              <button type="button" onClick={() => updateCartQty(item.tempId, item.quantity + 1)} className="btn p-0 d-flex align-items-center justify-content-center" style={{ width: '27px', height: '30px', border: 'none', background: '#252938', color: '#cbd5e1' }}>
+                              <span style={{ minWidth: '27px', textAlign: 'center', color: '#ffffff', fontSize: '0.78rem', fontWeight: 800 }}>{item.quantity}</span>
+                              <button type="button" onClick={() => updateCartQty(item.tempId, item.quantity + 1)} className="btn p-0 d-flex align-items-center justify-content-center" style={{ width: '27px', height: '30px', border: 'none', background: '#242424', color: '#e5e5e5' }}>
                                 <Plus size={12} />
                               </button>
                             </div>
@@ -1340,12 +1342,12 @@ const KasirPOS = () => {
                 )}
               </div>
 
-              <div className="d-flex align-items-center justify-content-between gap-3" style={{ flex: '0 0 auto', padding: '12px 16px', borderTop: `1px solid ${borderColor}`, background: '#14161f' }}>
+              <div className="d-flex align-items-center justify-content-between gap-3" style={{ flex: '0 0 auto', padding: '12px 16px', borderTop: `1px solid ${borderColor}`, background: '#111111' }}>
                 <div style={{ minWidth: 0 }}>
-                  <small style={{ display: 'block', color: '#94a3b8', fontSize: '0.68rem' }}>Subtotal pesanan</small>
+                  <small style={{ display: 'block', color: '#a3a3a3', fontSize: '0.68rem' }}>Subtotal pesanan</small>
                   <strong style={{ color: goldColor, fontSize: '0.95rem' }}>{formatRupiah(cartSubtotal)}</strong>
                 </div>
-                <button type="button" onClick={() => setShowOrderModal(false)} style={{ padding: '9px 20px', borderRadius: '9px', background: goldColor, border: `1px solid ${goldColor}`, color: '#15151a', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer' }}>Selesai</button>
+                <button type="button" onClick={() => setShowOrderModal(false)} style={{ padding: '9px 20px', borderRadius: '9px', background: goldColor, border: `1px solid ${goldColor}`, color: '#0a0a0a', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer' }}>Selesai</button>
               </div>
             </div>
           </div>
@@ -1358,9 +1360,9 @@ const KasirPOS = () => {
           style={{ backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 1050, backdropFilter: 'blur(5px)' }}>
           <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '420px' }}>
             <div className="modal-content border-0 shadow-lg"
-              style={{ backgroundColor: cardBg, border: `1px solid ${borderColor}`, borderRadius: '16px', color: '#f1f5f9' }}>
+              style={{ backgroundColor: cardBg, border: '1px solid #333333', borderRadius: '16px', color: '#f5f5f5' }}>
               <div className="modal-header border-0 pb-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-                <h6 className="modal-title fw-bold pos-modal-title" style={{ color: '#f1f5f9', flex: 1, marginRight: '12px' }}>{selectedProduct.name}</h6>
+                <h6 className="modal-title fw-bold pos-modal-title" style={{ color: '#ffffff', flex: 1, marginRight: '12px' }}>{selectedProduct.name}</h6>
                 <button type="button" className="btn-close btn-close-white" onClick={() => setSelectedProduct(null)} />
               </div>
               <div className="modal-body px-4 pt-2 pb-3">
@@ -1374,25 +1376,25 @@ const KasirPOS = () => {
 
                 {selectedProduct.price_type === 'grosir' && (
                   <div style={{
-                    backgroundColor: 'rgba(216,167,68,0.1)', border: '1px solid rgba(216,167,68,0.3)',
+                    backgroundColor: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.22)',
                     borderRadius: '10px', padding: '10px 12px', fontSize: '0.8rem', marginBottom: '12px'
                   }}>
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <strong style={{ color: goldColor }}>Promo Grosir</strong>
                       {orderQty >= selectedProduct.grosir_min_qty ? (
-                        <span style={{ backgroundColor: '#22c55e', color: '#fff', fontSize: '0.68rem', fontWeight: '700', padding: '2px 6px', borderRadius: '5px' }}>
+                        <span style={{ backgroundColor: '#ffffff', color: '#0a0a0a', fontSize: '0.68rem', fontWeight: '700', padding: '2px 6px', borderRadius: '5px' }}>
                           Harga Grosir Aktif
                         </span>
                       ) : (
-                        <span style={{ color: '#94a3b8', fontSize: '0.7rem' }}>
+                        <span style={{ color: '#a3a3a3', fontSize: '0.7rem' }}>
                           Kurang {selectedProduct.grosir_min_qty - orderQty} pcs untuk harga grosir
                         </span>
                       )}
                     </div>
-                    <div style={{ color: '#cbd5e1' }}>
+                    <div style={{ color: '#d4d4d4' }}>
                       Beli min {selectedProduct.grosir_min_qty} pcs: <strong style={{ color: goldColor }}>Rp {parseInt(selectedProduct.grosir_price_per_unit, 10).toLocaleString('id-ID')}</strong>/pcs
                     </div>
-                    <div style={{ color: '#94a3b8', fontSize: '0.72rem' }}>
+                    <div style={{ color: '#a3a3a3', fontSize: '0.72rem' }}>
                       Harga normal: Rp {parseInt(selectedProduct.base_price, 10).toLocaleString('id-ID')}
                     </div>
                   </div>
@@ -1401,7 +1403,7 @@ const KasirPOS = () => {
 
                 {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).length > 0 && (
                   <div className="mb-3">
-                    <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
+                    <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
                       Opsi / Varian Tambahan:
                     </label>
                     {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).map(v => (
@@ -1426,7 +1428,7 @@ const KasirPOS = () => {
 
 
                 <div className="mb-3">
-                  <label style={{ color: '#cbd5e1', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
+                  <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
                     Catatan Pesanan:
                   </label>
                   <input
@@ -1436,8 +1438,8 @@ const KasirPOS = () => {
                     onChange={e => setOrderNotes(e.target.value)}
                     className="form-control"
                     style={{
-                      backgroundColor: '#1c1d27', border: `1px solid ${borderColor}`,
-                      color: '#f1f5f9', borderRadius: '8px', padding: '8px 12px', fontSize: '0.85rem'
+                      backgroundColor: '#1a1a1a', border: '1px solid #333333',
+                      color: '#f5f5f5', borderRadius: '8px', padding: '8px 12px', fontSize: '0.85rem'
                     }}
                   />
                 </div>
@@ -1445,11 +1447,11 @@ const KasirPOS = () => {
 
                 <div className="d-flex justify-content-between align-items-center">
                   <div className="d-flex align-items-center" style={{
-                    border: `1px solid ${borderColor}`, borderRadius: '10px', overflow: 'hidden'
+                    border: '1px solid #333333', borderRadius: '10px', overflow: 'hidden'
                   }}>
                     <button onClick={() => setOrderQty(Math.max(1, orderQty - 1))}
                       className="btn p-0 d-flex align-items-center justify-content-center"
-                      style={{ width: '36px', height: '36px', border: 'none', backgroundColor: '#222433', color: '#cbd5e1' }}>
+                      style={{ width: '36px', height: '36px', border: 'none', backgroundColor: '#242424', color: '#e5e5e5' }}>
                       <Minus size={15} />
                     </button>
                     <input
@@ -1459,12 +1461,12 @@ const KasirPOS = () => {
                       className="text-center fw-bold"
                       style={{
                         width: '50px', height: '36px', border: 'none',
-                        backgroundColor: '#1c1d27', color: '#f1f5f9', fontSize: '0.95rem', outline: 'none'
+                        backgroundColor: '#1a1a1a', color: '#ffffff', fontSize: '0.95rem', outline: 'none'
                       }}
                     />
                     <button onClick={() => setOrderQty(orderQty + 1)}
                       className="btn p-0 d-flex align-items-center justify-content-center"
-                      style={{ width: '36px', height: '36px', border: 'none', backgroundColor: '#222433', color: '#cbd5e1' }}>
+                      style={{ width: '36px', height: '36px', border: 'none', backgroundColor: '#242424', color: '#e5e5e5' }}>
                       <Plus size={15} />
                     </button>
                   </div>
@@ -1481,7 +1483,7 @@ const KasirPOS = () => {
                 <button
                   onClick={addToCartFromModal}
                   className="w-100 border-0 fw-bold py-2"
-                  style={{ backgroundColor: goldColor, color: '#101116', borderRadius: '10px', fontSize: '0.95rem' }}
+                  style={{ backgroundColor: goldColor, color: '#0a0a0a', borderRadius: '10px', fontSize: '0.95rem' }}
                 >
                   Tambah ke Keranjang
                 </button>
@@ -1504,7 +1506,7 @@ const KasirPOS = () => {
           style={{
             position: 'fixed', inset: 0, zIndex: 1200,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            padding: '16px', background: 'rgba(4,6,12,0.78)',
+            padding: '16px', background: 'rgba(0,0,0,0.78)',
             backdropFilter: 'blur(6px)'
           }}
         >
@@ -1516,28 +1518,28 @@ const KasirPOS = () => {
             style={{
               width: 'min(100%, 650px)', maxHeight: 'min(88vh, 760px)',
               display: 'flex', flexDirection: 'column', minHeight: 0,
-              overflow: 'hidden', background: '#171923', color: '#f1f5f9',
-              border: `1px solid ${borderColor}`, borderRadius: '16px',
-              boxShadow: '0 24px 70px rgba(0,0,0,0.5)'
+              overflow: 'hidden', background: '#141414', color: '#f5f5f5',
+              border: '1px solid #333333', borderRadius: '16px',
+              boxShadow: '0 24px 70px rgba(0,0,0,0.65)'
             }}
           >
             <div style={{
               flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              gap: '14px', padding: '16px 18px', borderBottom: `1px solid ${borderColor}`
+              gap: '14px', padding: '16px 18px', borderBottom: `1px solid ${borderColor}`, background: '#181818'
             }}>
               <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
                 <span style={{
                   width: '42px', height: '42px', flex: '0 0 42px', borderRadius: '11px',
-                  background: 'rgba(216,167,68,0.14)', color: goldColor,
+                  background: 'rgba(255,255,255,0.1)', color: goldColor,
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
                 }}>
                   <Tag size={19} />
                 </span>
                 <div style={{ minWidth: 0 }}>
-                  <h6 id="pos-discount-modal-title" style={{ margin: 0, color: '#f8fafc', fontSize: '1rem', fontWeight: 800 }}>
+                  <h6 id="pos-discount-modal-title" style={{ margin: 0, color: '#ffffff', fontSize: '1rem', fontWeight: 800 }}>
                     Pilih Diskon / Promo
                   </h6>
-                  <small style={{ color: '#929db0', fontSize: '0.72rem' }}>
+                  <small style={{ color: '#a3a3a3', fontSize: '0.72rem' }}>
                     {activeDiscountCount} promo aktif · Pilih satu promo untuk transaksi ini
                   </small>
                 </div>
@@ -1553,7 +1555,7 @@ const KasirPOS = () => {
                 style={{
                   width: '38px', height: '38px', flex: '0 0 38px', borderRadius: '10px',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                  border: `1px solid ${borderColor}`, background: '#222633', color: '#cbd5e1', cursor: 'pointer'
+                  border: '1px solid #333333', background: '#262626', color: '#e5e5e5', cursor: 'pointer'
                 }}
               >
                 <X size={19} />
@@ -1563,19 +1565,19 @@ const KasirPOS = () => {
             <div style={{ flex: '0 0 auto', padding: '14px 18px 0' }}>
               <div style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px',
-                padding: '12px 14px', background: '#11141d', border: `1px solid ${borderColor}`, borderRadius: '11px'
+                padding: '12px 14px', background: '#111111', border: `1px solid ${borderColor}`, borderRadius: '11px'
               }}>
                 <div>
-                  <small style={{ display: 'block', color: '#8e9aaf', fontSize: '0.69rem' }}>Subtotal belanja</small>
-                  <strong style={{ color: '#f1f5f9', fontSize: '1rem' }}>{formatRupiah(cartSubtotal)}</strong>
+                  <small style={{ display: 'block', color: '#a3a3a3', fontSize: '0.69rem' }}>Subtotal belanja</small>
+                  <strong style={{ color: '#ffffff', fontSize: '1rem' }}>{formatRupiah(cartSubtotal)}</strong>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <small style={{ display: 'block', color: '#8e9aaf', fontSize: '0.69rem' }}>Promo tersedia</small>
+                  <small style={{ display: 'block', color: '#a3a3a3', fontSize: '0.69rem' }}>Promo tersedia</small>
                   <strong style={{ color: goldColor, fontSize: '1rem' }}>{activeDiscountCount}</strong>
                 </div>
               </div>
               <div className="position-relative" style={{ margin: '12px 0 4px' }}>
-                <Search size={16} style={{ position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)', color: '#8290a6', pointerEvents: 'none' }} />
+                <Search size={16} style={{ position: 'absolute', left: '13px', top: '50%', transform: 'translateY(-50%)', color: '#737373', pointerEvents: 'none' }} />
                 <input
                   type="text"
                   value={discountSearch}
@@ -1584,8 +1586,8 @@ const KasirPOS = () => {
                   autoFocus
                   className="form-control"
                   style={{
-                    height: '42px', background: '#202330', border: `1px solid ${borderColor}`,
-                    color: '#f1f5f9', borderRadius: '9px', padding: '9px 12px 9px 39px', fontSize: '0.82rem'
+                    height: '42px', background: '#1a1a1a', border: '1px solid #333333',
+                    color: '#f5f5f5', borderRadius: '9px', padding: '9px 12px 9px 39px', fontSize: '0.82rem'
                   }}
                 />
               </div>
@@ -1593,13 +1595,13 @@ const KasirPOS = () => {
 
             <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '12px 18px 16px' }}>
               {activeDiscountCount === 0 ? (
-                <div className="text-center py-5" style={{ color: '#7e8ba1' }}>
+                <div className="text-center py-5" style={{ color: '#737373' }}>
                   <Tag size={30} style={{ opacity: 0.45, marginBottom: '9px' }} />
-                  <div style={{ color: '#cbd5e1', fontWeight: 700, fontSize: '0.86rem' }}>Belum ada promo aktif</div>
+                  <div style={{ color: '#d4d4d4', fontWeight: 700, fontSize: '0.86rem' }}>Belum ada promo aktif</div>
                   <small style={{ fontSize: '0.73rem' }}>Promo aktif dari Super Admin akan muncul di sini.</small>
                 </div>
               ) : visibleDiscounts.length === 0 ? (
-                <div className="text-center py-4" style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+                <div className="text-center py-4" style={{ color: '#a3a3a3', fontSize: '0.8rem' }}>
                   Promo dengan nama tersebut tidak ditemukan.
                 </div>
               ) : (
@@ -1607,8 +1609,8 @@ const KasirPOS = () => {
                   {visibleDiscountsWithoutMinimum.length > 0 && (
                     <section style={{ marginBottom: visibleDiscountsWithMinimum.length > 0 ? '18px' : 0 }}>
                       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                        <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 800 }}>Tanpa minimal belanja</div>
-                        <small style={{ color: '#7f8ba1', fontSize: '0.66rem' }}>Nilai terkecil ke terbesar</small>
+                        <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 800 }}>Tanpa minimal belanja</div>
+                        <small style={{ color: '#737373', fontSize: '0.66rem' }}>Nilai terkecil ke terbesar</small>
                       </div>
                       <div className="d-flex flex-column" style={{ gap: '8px' }}>
                         {visibleDiscountsWithoutMinimum.map(disc => {
@@ -1629,23 +1631,24 @@ const KasirPOS = () => {
                               style={{
                                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px',
                                 minWidth: 0, padding: '12px 14px', borderRadius: '10px',
-                                background: isSelected ? 'rgba(216,167,68,0.12)' : '#1d202b',
-                                border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                                color: '#e2e8f0', cursor: 'pointer', textAlign: 'left', transition: 'border-color .15s ease, background .15s ease'
+                                background: isSelected ? 'rgba(255,255,255,0.12)' : '#1a1a1a',
+                                border: isSelected ? `1.5px solid ${goldColor}` : '1px solid #2e2e2e',
+                                color: '#f5f5f5', cursor: 'pointer', textAlign: 'left', transition: 'border-color .15s ease, background .15s ease'
                               }}
                             >
                               <span style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, flex: 1 }}>
                                 <strong style={{ display: 'block', fontSize: '0.81rem', lineHeight: 1.4, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{disc.name}</strong>
-                                <small style={{ color: '#8f9bb0', fontSize: '0.69rem' }}>Tidak ada minimal pembelian</small>
+                                <small style={{ color: '#a3a3a3', fontSize: '0.69rem' }}>Tidak ada minimal pembelian</small>
                               </span>
                               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px', flex: '0 0 auto', maxWidth: '48%' }}>
                                 <span style={{
                                   display: 'inline-block', padding: '5px 8px', borderRadius: '7px',
-                                  background: isPercent ? 'rgba(56,189,248,0.12)' : 'rgba(216,167,68,0.13)',
-                                  color: isPercent ? '#38bdf8' : goldColor, fontSize: '0.74rem', fontWeight: 800,
+                                  background: isPercent ? 'rgba(255,255,255,0.12)' : '#242424',
+                                  border: isPercent ? '1px solid rgba(255,255,255,0.25)' : '1px solid #3a3a3a',
+                                  color: isPercent ? '#ffffff' : '#e5e5e5', fontSize: '0.74rem', fontWeight: 800,
                                   whiteSpace: 'normal', textAlign: 'right', overflowWrap: 'anywhere'
                                 }}>{isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}</span>
-                                <small style={{ color: '#4ade80', fontSize: '0.66rem', whiteSpace: 'nowrap' }}>Hemat {formatRupiah(estimatedDiscount)}</small>
+                                <small style={{ color: '#d4d4d4', fontSize: '0.66rem', whiteSpace: 'nowrap' }}>Hemat {formatRupiah(estimatedDiscount)}</small>
                               </span>
                             </button>
                           );
@@ -1657,8 +1660,8 @@ const KasirPOS = () => {
                   {visibleDiscountsWithMinimum.length > 0 && (
                     <section>
                       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                        <div style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 800 }}>Dengan minimal belanja</div>
-                        <small style={{ color: '#7f8ba1', fontSize: '0.66rem' }}>Minimum terkecil ke terbesar</small>
+                        <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 800 }}>Dengan minimal belanja</div>
+                        <small style={{ color: '#737373', fontSize: '0.66rem' }}>Minimum terkecil ke terbesar</small>
                       </div>
                       <div className="d-flex flex-column" style={{ gap: '8px' }}>
                         {visibleDiscountsWithMinimum.map(disc => {
@@ -1684,26 +1687,27 @@ const KasirPOS = () => {
                               style={{
                                 display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '14px',
                                 minWidth: 0, padding: '12px 14px', borderRadius: '10px',
-                                background: isSelected ? 'rgba(216,167,68,0.12)' : '#1d202b',
-                                border: isSelected ? `1.5px solid ${goldColor}` : `1px solid ${borderColor}`,
-                                color: '#e2e8f0', opacity: minimumNotMet ? 0.64 : 1,
+                                background: isSelected ? 'rgba(255,255,255,0.12)' : '#1a1a1a',
+                                border: isSelected ? `1.5px solid ${goldColor}` : '1px solid #2e2e2e',
+                                color: '#f5f5f5', opacity: minimumNotMet ? 0.64 : 1,
                                 cursor: minimumNotMet ? 'not-allowed' : 'pointer', textAlign: 'left', transition: 'border-color .15s ease, background .15s ease'
                               }}
                             >
                               <span style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, flex: 1 }}>
                                 <strong style={{ display: 'block', fontSize: '0.81rem', lineHeight: 1.4, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{disc.name}</strong>
-                                <small style={{ color: minimumNotMet ? '#f0b45d' : '#8f9bb0', fontSize: '0.69rem', lineHeight: 1.4 }}>
+                                <small style={{ color: minimumNotMet ? '#d4d4d4' : '#a3a3a3', fontSize: '0.69rem', lineHeight: 1.4 }}>
                                   {minimumNotMet ? `Kurang ${formatRupiah(remaining)} · Minimal ${formatRupiah(minimumOrder)}` : `Minimal belanja ${formatRupiah(minimumOrder)} · Syarat terpenuhi`}
                                 </small>
                               </span>
                               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px', flex: '0 0 auto', maxWidth: '48%' }}>
                                 <span style={{
                                   display: 'inline-block', padding: '5px 8px', borderRadius: '7px',
-                                  background: isPercent ? 'rgba(56,189,248,0.12)' : 'rgba(216,167,68,0.13)',
-                                  color: isPercent ? '#38bdf8' : goldColor, fontSize: '0.74rem', fontWeight: 800,
+                                  background: isPercent ? 'rgba(255,255,255,0.12)' : '#242424',
+                                  border: isPercent ? '1px solid rgba(255,255,255,0.25)' : '1px solid #3a3a3a',
+                                  color: isPercent ? '#ffffff' : '#e5e5e5', fontSize: '0.74rem', fontWeight: 800,
                                   whiteSpace: 'normal', textAlign: 'right', overflowWrap: 'anywhere'
                                 }}>{isPercent ? `${toNumber(disc.value)}%` : formatRupiah(disc.value)}</span>
-                                {!minimumNotMet && <small style={{ color: '#4ade80', fontSize: '0.66rem', whiteSpace: 'nowrap' }}>Hemat {formatRupiah(estimatedDiscount)}</small>}
+                                {!minimumNotMet && <small style={{ color: '#d4d4d4', fontSize: '0.66rem', whiteSpace: 'nowrap' }}>Hemat {formatRupiah(estimatedDiscount)}</small>}
                               </span>
                             </button>
                           );
@@ -1717,7 +1721,7 @@ const KasirPOS = () => {
 
             <div style={{
               flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
-              padding: '12px 18px', borderTop: `1px solid ${borderColor}`, background: '#151821'
+              padding: '12px 18px', borderTop: `1px solid ${borderColor}`, background: '#111111'
             }}>
               {selectedDiscount ? (
                 <button
@@ -1728,18 +1732,18 @@ const KasirPOS = () => {
                     setDiscountSearch('');
                     notifySuccess('Diskon dibatalkan');
                   }}
-                  style={{ padding: '8px 12px', borderRadius: '8px', background: 'rgba(248,113,113,0.10)', border: '1px solid rgba(248,113,113,0.3)', color: '#f87171', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
+                  style={{ padding: '8px 12px', borderRadius: '8px', background: '#242424', border: '1px solid #404040', color: '#d4d4d4', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
                 >
                   Hapus promo terpilih
                 </button>
-              ) : <span style={{ color: '#7f8ba1', fontSize: '0.7rem' }}>Pilih promo yang sesuai</span>}
+              ) : <span style={{ color: '#737373', fontSize: '0.7rem' }}>Pilih promo yang sesuai</span>}
               <button
                 type="button"
                 onClick={() => {
                   setShowDiscountModal(false);
                   setDiscountSearch('');
                 }}
-                style={{ marginLeft: 'auto', padding: '8px 18px', borderRadius: '8px', background: goldColor, border: `1px solid ${goldColor}`, color: '#15151a', fontSize: '0.76rem', fontWeight: 800, cursor: 'pointer' }}
+                style={{ marginLeft: 'auto', padding: '8px 18px', borderRadius: '8px', background: goldColor, border: `1px solid ${goldColor}`, color: '#0a0a0a', fontSize: '0.76rem', fontWeight: 800, cursor: 'pointer' }}
               >
                 Selesai
               </button>
@@ -1753,15 +1757,15 @@ const KasirPOS = () => {
           style={{ backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 1070, backdropFilter: 'blur(8px)' }}>
           <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '380px' }}>
             <div className="modal-content border-0 shadow-lg p-4"
-              style={{ backgroundColor: '#ffffff', color: '#1e293b', borderRadius: '16px', fontFamily: 'monospace' }}>
+              style={{ backgroundColor: '#ffffff', color: '#141414', borderRadius: '16px', fontFamily: 'monospace' }}>
 
-              <div className="text-center pb-2 mb-2" style={{ borderBottom: '2px dashed #94a3b8' }}>
+              <div className="text-center pb-2 mb-2" style={{ borderBottom: '2px dashed #737373' }}>
                 <img
                   src="/images/bilion-coffee-logo-black.png"
                   alt="Billion Coffee"
                   style={{ display: 'block', width: 'min(220px, 82%)', maxHeight: '84px', height: 'auto', objectFit: 'contain', margin: '0 auto 8px' }}
                 />
-                <div style={{ fontSize: '0.75rem', marginTop: '4px', color: '#64748b' }}>
+                <div style={{ fontSize: '0.75rem', marginTop: '4px', color: '#525252' }}>
                   {new Date(completedOrder.date).toLocaleString('id-ID')}
                 </div>
               </div>
@@ -1774,7 +1778,7 @@ const KasirPOS = () => {
               </div>
 
 
-              <div className="py-2" style={{ borderTop: '1px dashed #cbd5e1', borderBottom: '1px dashed #cbd5e1', fontSize: '0.8rem' }}>
+              <div className="py-2" style={{ borderTop: '1px dashed #d4d4d4', borderBottom: '1px dashed #d4d4d4', fontSize: '0.8rem' }}>
                 {completedOrder.items.map((it, idx) => (
                   <div key={idx} className="mb-1">
                     <div className="d-flex justify-content-between">
@@ -1782,7 +1786,7 @@ const KasirPOS = () => {
                       <span>Rp {it.totalPrice.toLocaleString('id-ID')}</span>
                     </div>
                     {it.variants?.length > 0 && (
-                      <div style={{ fontSize: '0.7rem', color: '#64748b', paddingLeft: '12px' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#525252', paddingLeft: '12px' }}>
                         + {it.variants.map(v => v.name).join(', ')}
                       </div>
                     )}
@@ -1798,13 +1802,13 @@ const KasirPOS = () => {
                       <span>Subtotal:</span>
                       <span>Rp {completedOrder.subtotal.toLocaleString('id-ID')}</span>
                     </div>
-                    <div className="d-flex justify-content-between text-success" style={{ fontSize: '0.8rem', fontWeight: '600' }}>
+                    <div className="d-flex justify-content-between" style={{ fontSize: '0.8rem', fontWeight: '600', color: '#262626' }}>
                       <span>Diskon ({completedOrder.discountName}):</span>
                       <span>- Rp {completedOrder.discountAmount.toLocaleString('id-ID')}</span>
                     </div>
                   </>
                 )}
-                <div className="d-flex justify-content-between fw-bold pt-1" style={{ fontSize: '0.9rem', borderTop: completedOrder.discountAmount > 0 ? '1px dashed #cbd5e1' : 'none' }}>
+                <div className="d-flex justify-content-between fw-bold pt-1" style={{ fontSize: '0.9rem', borderTop: completedOrder.discountAmount > 0 ? '1px dashed #d4d4d4' : 'none' }}>
                   <span>TOTAL:</span>
                   <span>Rp {completedOrder.totalAmount.toLocaleString('id-ID')}</span>
                 </div>
@@ -1832,7 +1836,7 @@ const KasirPOS = () => {
                   type="button"
                   onClick={handlePrintReceipt}
                   className="btn flex-fill d-flex align-items-center justify-content-center gap-1"
-                  style={{ backgroundColor: '#0f172a', color: '#ffffff', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}
+                  style={{ backgroundColor: '#0a0a0a', color: '#ffffff', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}
                 >
                   <Printer size={15} /> Cetak
                 </button>
@@ -1840,7 +1844,7 @@ const KasirPOS = () => {
                   type="button"
                   onClick={() => setCompletedOrder(null)}
                   className="btn flex-fill"
-                  style={{ backgroundColor: goldColor, color: '#101116', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}
+                  style={{ backgroundColor: '#e5e5e5', color: '#0a0a0a', border: '1px solid #d4d4d4', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}
                 >
                   Pesanan Baru
                 </button>

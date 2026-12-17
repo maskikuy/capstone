@@ -163,12 +163,12 @@ const Navbar = ({ monochrome = false }) => {
                           alignItems: 'center',
                           justifyContent: 'center',
                           borderRadius: '999px',
-                          background: '#e53945',
-                          color: '#fff',
+                          background: isMono ? '#ffffff' : '#e53945',
+                          color: isMono ? '#0a0a0a' : '#fff',
                           fontSize: '10px',
                           lineHeight: 1,
                           fontWeight: 800,
-                          boxShadow: '0 2px 8px rgba(229,57,69,.35)'
+                          boxShadow: isMono ? '0 2px 8px rgba(255,255,255,0.22)' : '0 2px 8px rgba(229,57,69,.35)'
                         }}
                       >
                         {unreadOrderCount > 99 ? '99+' : unreadOrderCount}

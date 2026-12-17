@@ -80,21 +80,21 @@ const KitchenDashboard = () => {
   };
 
   return (
-    <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 60px' }}>
+    <div style={{ backgroundColor: '#0a0a0a', color: '#f5f5f5', minHeight: '100vh', padding: '24px 28px 60px' }}>
 
 
       <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
-          <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h3 style={{ color: '#ffffff', fontWeight: '700', fontSize: '1.45rem', margin: '0 0 4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span>Dashboard Kasir & Dapur</span>
           </h3>
         </div>
         <div className="d-flex align-items-center gap-2">
           <span
             style={{
-              backgroundColor: '#161720',
-              border: '1px solid #23253a',
-              color: '#4ade80',
+              backgroundColor: '#141414',
+              border: '1px solid #333333',
+              color: '#e5e5e5',
               fontSize: '12px',
               fontWeight: '600',
               padding: '6px 14px',
@@ -104,7 +104,7 @@ const KitchenDashboard = () => {
               gap: '6px'
             }}
           >
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#22c55e', display: 'inline-block' }} />
+            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#ffffff', display: 'inline-block' }} />
             Live Sync: 4s
           </span>
         </div>
@@ -116,19 +116,19 @@ const KitchenDashboard = () => {
           <div className="col-12 text-center py-5">
             <div
               style={{
-                backgroundColor: '#161720',
-                border: '1px solid #23253a',
+                backgroundColor: '#141414',
+                border: '1px solid #262626',
                 borderRadius: '16px',
                 padding: '60px 24px',
                 maxWidth: '460px',
                 margin: '0 auto'
               }}
             >
-              <ChefHat size={48} color="#64748b" style={{ marginBottom: '16px', opacity: 0.6 }} />
-              <h5 style={{ color: '#f1f5f9', fontWeight: '700', marginBottom: '8px' }}>
+              <ChefHat size={48} color="#737373" style={{ marginBottom: '16px', opacity: 0.6 }} />
+              <h5 style={{ color: '#ffffff', fontWeight: '700', marginBottom: '8px' }}>
                 Semua Pesanan Selesai
               </h5>
-              <p style={{ color: '#94a3b8', fontSize: '13.5px', margin: 0 }}>
+              <p style={{ color: '#a3a3a3', fontSize: '13.5px', margin: 0 }}>
                 Belum ada pesanan aktif saat ini. Menunggu pesanan dari customer ☕
               </p>
             </div>
@@ -143,22 +143,22 @@ const KitchenDashboard = () => {
             <div key={order.id} className="col-12 col-md-6 col-lg-4 col-xl-3">
               <div
                 style={{
-                  backgroundColor: '#161720',
-                  border: isProcessing ? '2px solid #c9973b' : '1px solid #23253a',
+                  backgroundColor: '#141414',
+                  border: isProcessing ? '2px solid #ffffff' : '1px solid #262626',
                   borderRadius: '14px',
                   overflow: 'hidden',
                   display: 'flex',
                   flexDirection: 'column',
                   height: '100%',
-                  boxShadow: isProcessing ? '0 6px 20px rgba(201, 151, 59, 0.15)' : '0 4px 14px rgba(0,0,0,0.3)',
+                  boxShadow: isProcessing ? '0 6px 20px rgba(255, 255, 255, 0.12)' : '0 4px 14px rgba(0,0,0,0.35)',
                   transition: 'all 0.2s ease'
                 }}
               >
 
                 <div
                   style={{
-                    backgroundColor: isProcessing ? '#231e13' : '#1a1c28',
-                    borderBottom: isProcessing ? '1px solid #785a28' : '1px solid #23253a',
+                    backgroundColor: isProcessing ? '#1f1f1f' : '#181818',
+                    borderBottom: isProcessing ? '1px solid #525252' : '1px solid #262626',
                     padding: '14px 16px',
                     display: 'flex',
                     alignItems: 'center',
@@ -171,8 +171,8 @@ const KitchenDashboard = () => {
                   <div className="d-flex align-items-center gap-2">
                     <span
                       style={{
-                        backgroundColor: '#c9973b',
-                        color: '#101116',
+                        backgroundColor: '#ffffff',
+                        color: '#0a0a0a',
                         fontWeight: '800',
                         fontSize: '13px',
                         padding: '3px 10px',
@@ -181,7 +181,7 @@ const KitchenDashboard = () => {
                     >
                       MEJA {order.table_number}
                     </span>
-                    <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                    <span style={{ fontSize: '12px', color: '#a3a3a3' }}>
                       #{order.id}
                     </span>
                   </div>
@@ -192,9 +192,9 @@ const KitchenDashboard = () => {
                       fontWeight: '700',
                       padding: '3px 9px',
                       borderRadius: '9999px',
-                      backgroundColor: isPaid ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                      color: isPaid ? '#4ade80' : '#f87171',
-                      border: `1px solid ${isPaid ? '#166534' : '#7f1d1d'}`
+                      backgroundColor: isPaid ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
+                      color: isPaid ? '#ffffff' : '#a3a3a3',
+                      border: `1px solid ${isPaid ? 'rgba(255, 255, 255, 0.35)' : '#333333'}`
                     }}
                   >
                     {isPaid ? 'LUNAS' : 'PENDING'}
@@ -204,10 +204,10 @@ const KitchenDashboard = () => {
 
                 <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                   <div className="d-flex justify-content-between align-items-start flex-wrap mb-3" style={{ gap: '8px', minWidth: 0 }}>
-                    <span style={{ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px', minWidth: 0, flex: '1 1 130px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    <span style={{ color: '#ffffff', fontWeight: '600', fontSize: '13.5px', minWidth: 0, flex: '1 1 130px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       {order.customer_name}
                     </span>
-                    <span style={{ fontSize: '11px', color: '#94a3b8', backgroundColor: '#0d0e17', padding: '2px 8px', borderRadius: '4px', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                    <span style={{ fontSize: '11px', color: '#a3a3a3', backgroundColor: '#1a1a1a', border: '1px solid #2e2e2e', padding: '2px 8px', borderRadius: '4px', maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                       {order.location || 'Dine-In'} • {order.payment_method === 'qris' ? 'QRIS' : 'Tunai'}
                     </span>
                   </div>
@@ -218,8 +218,8 @@ const KitchenDashboard = () => {
                       <div
                         key={idx}
                         style={{
-                          backgroundColor: '#0d0e17',
-                          border: '1px solid #1f2233',
+                          backgroundColor: '#111111',
+                          border: '1px solid #262626',
                           borderRadius: '8px',
                           padding: '10px 12px',
                           minWidth: 0,
@@ -227,13 +227,13 @@ const KitchenDashboard = () => {
                           overflow: 'hidden'
                         }}
                       >
-                        <div style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '13.5px', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>
-                          <span style={{ color: '#c9973b' }}>{item.quantity}x</span> {item.product_name}
+                        <div style={{ color: '#f5f5f5', fontWeight: '700', fontSize: '13.5px', minWidth: 0, maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>
+                          <span style={{ color: '#ffffff' }}>{item.quantity}x</span> {item.product_name}
                         </div>
 
 
                         {item.variants && item.variants.map((v, vIdx) => (
-                          <div key={vIdx} style={{ fontSize: '11.5px', color: '#818cf8', marginTop: '3px', marginLeft: '12px', maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>
+                          <div key={vIdx} style={{ fontSize: '11.5px', color: '#a3a3a3', marginTop: '3px', marginLeft: '12px', maxWidth: '100%', overflowWrap: 'anywhere', wordBreak: 'break-word', whiteSpace: 'normal' }}>
                             • {v.variant_name}
                           </div>
                         ))}
@@ -242,9 +242,9 @@ const KitchenDashboard = () => {
                         {item.notes && (
                           <div
                             style={{
-                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                              border: '1px solid rgba(239, 68, 68, 0.25)',
-                              color: '#fca5a5',
+                              backgroundColor: '#1f1f1f',
+                              border: '1px solid #404040',
+                              color: '#e5e5e5',
                               fontSize: '11px',
                               padding: '4px 8px',
                               borderRadius: '4px',
@@ -262,7 +262,7 @@ const KitchenDashboard = () => {
                     ))}
 
                     {(!order.items || order.items.length === 0) && (
-                      <div style={{ fontSize: '12px', color: '#ef4444', fontStyle: 'italic', padding: '8px 0' }}>
+                      <div style={{ fontSize: '12px', color: '#a3a3a3', fontStyle: 'italic', padding: '8px 0' }}>
                         Detail item tidak tersedia.
                       </div>
                     )}
@@ -270,15 +270,15 @@ const KitchenDashboard = () => {
                 </div>
 
 
-                <div style={{ padding: '12px 16px', borderTop: '1px solid #23253a', backgroundColor: '#13141d' }}>
+                <div style={{ padding: '12px 16px', borderTop: '1px solid #262626', backgroundColor: '#111111' }}>
                   {order.order_status === 'pending' && (
                     <>
                       {isPaid ? (
                         <button
                           onClick={() => updateOrderStatus(order.id, 'processing')}
                           style={{
-                            backgroundColor: '#c9973b',
-                            color: '#101116',
+                            backgroundColor: '#ffffff',
+                            color: '#0a0a0a',
                             border: 'none',
                             borderRadius: '8px',
                             padding: '10px',
@@ -292,8 +292,8 @@ const KitchenDashboard = () => {
                             gap: '6px',
                             transition: 'background-color 0.15s ease'
                           }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#d8a744'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#c9973b'; }}
+                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
                         >
                           <ChefHat size={16} />
                           <span>Mulai Masak</span>
@@ -304,9 +304,9 @@ const KitchenDashboard = () => {
                             type="button"
                             onClick={() => handleConfirmPayment(order.id)}
                             style={{
-                              backgroundColor: '#0786c4',
-                              color: '#ffffff',
-                              border: '1px solid #1596d2',
+                              backgroundColor: '#ffffff',
+                              color: '#0a0a0a',
+                              border: '1px solid #ffffff',
                               borderRadius: '10px',
                               padding: '9px 10px',
                               width: '100%',
@@ -323,8 +323,8 @@ const KitchenDashboard = () => {
                               textAlign: 'left',
                               transition: 'background-color 0.15s ease, border-color 0.15s ease'
                             }}
-                            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#0674ad'; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#0786c4'; }}
+                            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
                           >
                             <Banknote size={17} style={{ flex: '0 0 auto' }} />
                             <span style={{ minWidth: 0, display: 'block' }}>
@@ -338,9 +338,9 @@ const KitchenDashboard = () => {
                               onClick={() => handleCancelOrder(order)}
                               disabled={cancellingOrderId === order.id}
                               style={{
-                                backgroundColor: 'rgba(220, 38, 38, 0.12)',
-                                color: '#fca5a5',
-                                border: '1px solid rgba(239, 68, 68, 0.48)',
+                                backgroundColor: '#1f1f1f',
+                                color: '#d4d4d4',
+                                border: '1px solid #404040',
                                 borderRadius: '10px',
                                 padding: '9px 10px',
                                 width: '100%',
@@ -358,8 +358,8 @@ const KitchenDashboard = () => {
                                 textAlign: 'left',
                                 transition: 'background-color 0.15s ease, border-color 0.15s ease'
                               }}
-                              onMouseEnter={(e) => { if (cancellingOrderId !== order.id) e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.22)'; }}
-                              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.12)'; }}
+                              onMouseEnter={(e) => { if (cancellingOrderId !== order.id) e.currentTarget.style.backgroundColor = '#2e2e2e'; }}
+                              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#1f1f1f'; }}
                             >
                               <XCircle size={17} style={{ flex: '0 0 auto' }} />
                               <span style={{ minWidth: 0, display: 'block' }}>
@@ -376,8 +376,8 @@ const KitchenDashboard = () => {
                     <button
                       onClick={() => updateOrderStatus(order.id, 'completed')}
                       style={{
-                        backgroundColor: '#166534',
-                        color: '#ffffff',
+                        backgroundColor: '#ffffff',
+                        color: '#0a0a0a',
                         border: 'none',
                         borderRadius: '8px',
                         padding: '10px',
@@ -391,8 +391,8 @@ const KitchenDashboard = () => {
                         gap: '6px',
                         transition: 'background-color 0.15s ease'
                       }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#15803d'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#166534'; }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
                     >
                       <CheckCircle2 size={16} />
                       <span>Selesai Sajikan</span>
