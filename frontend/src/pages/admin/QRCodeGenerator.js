@@ -653,19 +653,22 @@ const QRCodeGenerator = () => {
 
         .qr-grid {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 440px));
-          justify-content: center;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          width: 100%;
+          max-width: 1600px;
+          margin: 0 auto;
+          justify-content: stretch;
           align-items: start;
-          gap: 24px;
+          gap: 20px;
         }
 
         .qr-poster {
           position: relative;
           width: 100%;
-          max-width: 440px;
+          max-width: none;
           min-width: 0;
           aspect-ratio: 3 / 4;
-          margin: 0 auto;
+          margin: 0;
           container-type: inline-size;
           break-inside: avoid;
           page-break-inside: avoid;
@@ -728,14 +731,23 @@ const QRCodeGenerator = () => {
           height: 100%;
         }
 
-        @media screen and (max-width: 700px) {
+        @media screen and (max-width: 1200px) {
           .qr-grid {
-            grid-template-columns: minmax(0, 440px);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
           }
         }
 
-        @media screen and (max-width: 480px) {
+        @media screen and (max-width: 900px) {
           .qr-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+          }
+        }
+
+        @media screen and (max-width: 560px) {
+          .qr-grid {
+            grid-template-columns: minmax(0, 1fr);
             gap: 18px;
           }
 
