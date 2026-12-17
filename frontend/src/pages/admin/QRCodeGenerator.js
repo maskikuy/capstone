@@ -2,15 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import QRCode from 'react-qr-code';
 import api from '../../utils/api';
 import { notifySuccess, notifyError } from '../../utils/notify';
-import {
-  Printer,
-  Smartphone,
-  BookOpen,
-  Wallet,
-  HandPlatter,
-  Coffee,
-  X
-} from 'lucide-react';
+import { Printer, X } from 'lucide-react';
+
+const QR_TEMPLATE = `${process.env.PUBLIC_URL || ''}/images/table-qr-template.png`;
 
 const QRCodeGenerator = () => {
   const [startNum, setStartNum] = useState(1);
@@ -217,197 +211,40 @@ const QRCodeGenerator = () => {
   }, [showPrintModal]);
 
   const renderPoster = (num) => {
+    const qrValue = `${(baseUrl || '').replace(/\/+$/, '')}/customer/menu?table=${num}`;
+    const formattedTableNumber = String(num).padStart(2, '0');
 
-          const qrValue = `${(baseUrl || '').replace(
-            /\/+$/,
-            ''
-          )}/customer/menu?table=${num}`;
+    return (
+      <div key={num} className="qr-poster">
+        <div className="qr-template-poster">
+          <img
+            className="qr-template-image"
+            src={QR_TEMPLATE}
+            alt={`Template QR Code Billion Coffee meja ${formattedTableNumber}`}
+            draggable="false"
+          />
 
-          return (
-            <div
-              key={num}
-              className="qr-poster"
-            >
+          <div className="qr-template-table-number" aria-label={`Meja ${formattedTableNumber}`}>
+            {formattedTableNumber}
+          </div>
 
-
-              <div className="poster-frame">
-
-
-                <div className="poster-inner">
-
-
-                  <svg
-                    className="poster-waves"
-                    viewBox="0 0 800 700"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M-80 110 C100 0 220 190 410 90 S680 10 880 125" />
-                    <path d="M-80 135 C100 25 220 215 410 115 S680 35 880 150" />
-                    <path d="M-80 515 C100 405 220 595 410 495 S680 415 880 530" />
-                    <path d="M-80 540 C100 430 220 620 410 520 S680 440 880 555" />
-                  </svg>
-
-                  <div className="poster-beans poster-beans-left">
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <span key={i} />
-                    ))}
-                  </div>
-
-                  <div className="poster-beans poster-beans-right">
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <span key={i} />
-                    ))}
-                  </div>
-
-                  <div className="poster-content">
-
-
-                    <div className="poster-header">
-
-                      <div className="poster-brand-row">
-
-                        <Coffee className="poster-brand-cup" />
-
-                        <h2 className="poster-brand">
-                          BILLION COFFEE
-                        </h2>
-
-                        <Coffee className="poster-brand-cup" />
-
-                      </div>
-
-                      <div className="poster-brand-divider" />
-                    </div>
-
-
-                    <div className="poster-tagline">
-                      <span>PESAN DI SINI</span>
-
-                      <strong>
-                        TANPA ANTRI
-                      </strong>
-                    </div>
-
-
-                    <div className="poster-main">
-
-
-                      <div className="poster-qr-section">
-
-                        <div className="poster-qr-box">
-                          <QRCode
-                            value={qrValue}
-                            size={330}
-                            bgColor="#ffffff"
-                            fgColor="#000000"
-                            level="M"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              display: 'block'
-                            }}
-                          />
-                        </div>
-
-                      </div>
-
-
-                      <div className="poster-instructions">
-
-                        <div className="instruction-item">
-
-                          <div className="instruction-number">
-                            1
-                          </div>
-
-                          <div className="instruction-icon">
-                            <Smartphone />
-                          </div>
-
-                          <div className="instruction-text">
-                            <strong>SCAN QR Code</strong>
-                          </div>
-
-                        </div>
-
-                        <div className="instruction-item">
-
-                          <div className="instruction-number">
-                            2
-                          </div>
-
-                          <div className="instruction-icon">
-                            <BookOpen />
-                          </div>
-
-                          <div className="instruction-text">
-                            <strong>PILIH &amp; PESAN</strong>
-                          </div>
-
-                        </div>
-
-                        <div className="instruction-item">
-
-                          <div className="instruction-number">
-                            3
-                          </div>
-
-                          <div className="instruction-icon">
-                            <Wallet />
-                          </div>
-
-                          <div className="instruction-text">
-                            <strong>BAYAR</strong>
-                          </div>
-
-                        </div>
-
-                        <div className="instruction-item">
-
-                          <div className="instruction-number">
-                            4
-                          </div>
-
-                          <div className="instruction-icon">
-                            <HandPlatter />
-                          </div>
-
-                          <div className="instruction-text">
-                            <strong>AMBIL / <br></br>DIANTAR</strong>
-                          </div>
-
-                        </div>
-
-
-                        <div className="instruction-note">
-                          Pesanan akan diantar
-                          <br />
-                          ke meja Anda
-                        </div>
-
-                      </div>
-                    </div>
-
-
-                    <div className="poster-footer">
-
-                      <div className="poster-table-number">
-                        <span>MEJA</span>
-                        <strong>{num}</strong>
-                      </div>
-
-                      <div className="poster-footer-hint">
-                        Scan untuk pesan menu
-                      </div>
-
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
+          <div className="qr-template-code">
+            <QRCode
+              value={qrValue}
+              size={360}
+              bgColor="#ffffff"
+              fgColor="#000000"
+              level="M"
+              style={{
+                display: 'block',
+                width: '100%',
+                height: '100%'
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -824,642 +661,116 @@ const QRCodeGenerator = () => {
 
 
         /* =========================
-           POSTER GRID
+           QR POSTER TEMPLATE
         ========================= */
 
         .qr-grid {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 24px;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          width: 100%;
+          max-width: 1600px;
+          margin: 0 auto;
+          justify-content: stretch;
           align-items: start;
+          gap: 20px;
         }
 
         .qr-poster {
           position: relative;
           width: 100%;
+          max-width: none;
           min-width: 0;
-          aspect-ratio: 1.14 / 1;
+          aspect-ratio: 3 / 4;
+          margin: 0;
           container-type: inline-size;
+          break-inside: avoid;
+          page-break-inside: avoid;
         }
 
-
-        /* =========================
-           TWO BORDER LINES ONLY
-           1. GOLD GRADIENT OUTER
-           2. WHITE INNER
-        ========================= */
-
-        .poster-frame {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          padding: 4px;
-          overflow: hidden;
-          border-radius: 27px;
-
-          background: linear-gradient(
-            135deg,
-            #525252 0%,
-            #a3a3a3 13%,
-            #f5f5f5 27%,
-            #d4d4d4 43%,
-            #ffffff 55%,
-            #8a8a8a 70%,
-            #e5e5e5 84%,
-            #525252 100%
-          );
-
-          box-shadow: 0 5px 16px rgba(0,0,0,0.4);
-        }
-
-        .poster-inner {
+        .qr-template-poster {
           position: relative;
           width: 100%;
           height: 100%;
           overflow: hidden;
-          border: 2px solid #e5e5e5;
-          border-radius: 22px;
           background: #0a0a0a;
         }
 
-        /* No additional ::before / ::after border */
-
-
-        /* =========================
-           BACKGROUND DECORATION
-        ========================= */
-
-        .poster-waves {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          fill: none;
-          stroke: #a3a3a3;
-          stroke-width: 1.3;
-          opacity: 0.17;
-          pointer-events: none;
-        }
-
-        .poster-waves path {
-          vector-effect: non-scaling-stroke;
-        }
-
-        .poster-beans {
-          position: absolute;
-          top: 7%;
-          display: flex;
-          flex-direction: column;
-          gap: 15px;
-          opacity: 0.15;
-          pointer-events: none;
-        }
-
-        .poster-beans-left {
-          left: 1.5%;
-          transform: rotate(-20deg);
-        }
-
-        .poster-beans-right {
-          right: 1.5%;
-          transform: rotate(20deg);
-        }
-
-        .poster-beans span {
+        .qr-template-image {
           display: block;
-          width: 25px;
-          height: 45px;
-          border: 2px solid #a3a3a3;
-          border-radius: 55% 45% 55% 45%;
-          transform: rotate(35deg);
-        }
-
-        .poster-beans span:nth-child(even) {
-          transform: rotate(-25deg);
-        }
-
-
-        /* =========================
-           POSTER CONTENT
-        ========================= */
-
-        .poster-content {
-          position: relative;
-          z-index: 2;
           width: 100%;
           height: 100%;
-          padding: 2.1cqw 3.1cqw 1.9cqw;
-          display: grid;
-          grid-template-rows: auto auto minmax(0, 1fr) auto;
-          box-sizing: border-box;
+          object-fit: fill;
+          user-select: none;
+          -webkit-user-drag: none;
         }
 
-
-        /* =========================
-           BRAND HEADER
-        ========================= */
-
-        .poster-header {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          min-width: 0;
-        }
-
-        .poster-logo {
-          width: 100%;
-          height: 5.5cqw;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: transparent;
-
-          background: linear-gradient(
-            135deg,
-            #737373,
-            #f5f5f5,
-            #a3a3a3,
-            #ffffff,
-            #737373
-          );
-
-          background-clip: text;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-
-          font-family: Georgia, 'Times New Roman', serif;
-          font-size: 5.7cqw;
+        .qr-template-table-number {
+          position: absolute;
+          top: 15.7%;
+          left: 50%;
+          width: 42%;
+          transform: translateX(-50%);
+          color: #fff;
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: clamp(42px, 17.5cqw, 92px);
           font-weight: 900;
-          font-style: italic;
-          line-height: 1;
-        }
-
-        .poster-brand-row {
-          width: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 1.2cqw;
-        }
-
-        .poster-brand-cup {
-          flex-shrink: 0;
-          width: 4.1cqw;
-          height: 4.1cqw;
-          color: #e5e5e5;
-          stroke-width: 1.6;
-        }
-
-        .poster-brand {
-          margin: 0;
+          line-height: 0.9;
+          letter-spacing: -0.055em;
           text-align: center;
           white-space: nowrap;
-
-          color: transparent;
-          background: linear-gradient(
-            105deg,
-            #737373 0%,
-            #d4d4d4 22%,
-            #ffffff 38%,
-            #a3a3a3 57%,
-            #f5f5f5 77%,
-            #737373 100%
-          );
-
-          background-clip: text;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-
-          font-family: Georgia, 'Times New Roman', serif;
-          font-size: clamp(27px, 6.3cqw, 72px);
-          font-weight: 900;
-          letter-spacing: 0.025em;
-          line-height: 1;
-          text-shadow: none;
+          text-shadow: 1px 2px 3px rgba(0, 0, 0, 0.25);
+          pointer-events: none;
         }
 
-        .poster-brand-divider {
-          width: 70%;
-          height: 1px;
-          margin-top: 1.5cqw;
-          background: linear-gradient(
-            to right,
-            transparent,
-            #737373,
-            #ffffff,
-            #737373,
-            transparent
-          );
-          opacity: 0.75;
-        }
-
-
-        /* =========================
-           TAGLINE
-        ========================= */
-
-        .poster-tagline {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 1.1cqw;
-          margin: 2.8cqw 0 2.5cqw;
-
-          color: #fff;
-          font-family: Arial, Helvetica, sans-serif;
-          font-size: clamp(15px, 3.5cqw, 40px);
-          font-weight: 900;
-          line-height: 1;
-          white-space: nowrap;
-        }
-
-        .poster-tagline strong {
-          padding: 0.85cqw 1.25cqw;
-          border-radius: 5px;
-          background: linear-gradient(
-            110deg,
-            #d4d4d4,
-            #ffffff,
-            #e5e5e5,
-            #a3a3a3
-          );
-          color: #0a0a0a;
-          font-weight: 900;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-        }
-
-
-        /* =========================
-           MAIN CONTENT
-        ========================= */
-
-        .poster-main {
-          display: grid;
-          grid-template-columns: 48% 52%;
-          align-items: stretch;
-          gap: 2cqw;
-          min-height: 0;
-          margin-top: 0;
-        }
-
-        .poster-qr-section {
-          min-width: 0;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .poster-qr-box {
-          width: 94%;
-          max-width: 100%;
+        .qr-template-code {
+          position: absolute;
+          top: 30.3%;
+          left: 32%;
+          width: 36%;
           aspect-ratio: 1 / 1;
-          padding: 1.25cqw;
-
           display: flex;
           align-items: center;
           justify-content: center;
-
-          background: #fff;
-          border: 0.65cqw solid transparent;
-          border-radius: 1.9cqw;
-
-          background-image:
-            linear-gradient(#fff, #fff),
-            linear-gradient(
-              135deg,
-              #737373,
-              #f5f5f5,
-              #a3a3a3,
-              #ffffff
-            );
-
-          background-origin: border-box;
-          background-clip: padding-box, border-box;
-
-          box-shadow: 0 3px 9px rgba(0,0,0,0.35);
+          padding: 5.2%;
           box-sizing: border-box;
+          overflow: hidden;
+          border-radius: 5%;
+          background: #fff;
         }
 
-        .poster-qr-box svg {
+        .qr-template-code svg {
           display: block;
           width: 100%;
           height: 100%;
         }
 
-
-        /* =========================
-           INSTRUCTIONS
-        ========================= */
-
-        .poster-instructions {
-          height: 100%;
-          min-width: 0;
-          display: grid;
-          grid-template-rows:
-            repeat(4, minmax(0, 1fr))
-            auto;
-          row-gap: 0.8cqw;
-          align-items: center;
-          align-content: stretch;
-          padding: 1cqw 0 0;
-          box-sizing: border-box;
-        }
-
-        .instruction-item {
-          min-width: 0;
-          min-height: 0;
-          display: grid;
-          grid-template-columns: 4.7cqw 7.5cqw minmax(0, 1fr);
-          align-items: center;
-          column-gap: 0.8cqw;
-        }
-
-        .instruction-number {
-          width: 4.7cqw;
-          height: 4.7cqw;
-          min-width: 0;
-          border-radius: 50%;
-
-          display: flex;
-          align-items: center;
-          justify-content: center;
-
-          background: linear-gradient(
-            135deg,
-            #a3a3a3,
-            #ffffff,
-            #d4d4d4,
-            #f5f5f5
-          );
-
-          color: #0a0a0a;
-          font-family: Arial, sans-serif;
-          font-size: 2.7cqw;
-          font-weight: 900;
-          box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-        }
-
-        .instruction-icon {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #d4d4d4;
-        }
-
-        .instruction-icon svg {
-          width: 6.4cqw;
-          height: 6.4cqw;
-          max-width: 100%;
-          max-height: 100%;
-          stroke-width: 1.5;
-        }
-
-        .instruction-text {
-          min-width: 0;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-
-          color: #fff;
-          font-family: Arial, Helvetica, sans-serif;
-          font-size: clamp(15px, 3.7cqw, 43px);
-          font-weight: 500;
-          line-height: 1.02;
-          white-space: nowrap;
-          text-shadow: 0 2px 3px rgba(0,0,0,0.5);
-        }
-
-        .instruction-text strong {
-          font-weight: 900;
-        }
-
-        .instruction-text span {
-          font-weight: 400;
-        }
-
-        /* DELIVERY NOTE HAS ITS OWN ROW */
-        .instruction-note {
-          grid-row: 5;
-          min-width: 0;
-
-          margin-left: calc(4.7cqw + 7.5cqw + 1.6cqw);
-          padding: 0.4cqw 0 1.1cqw;
-
-          color: #d4d4d4;
-          font-family: Arial, Helvetica, sans-serif;
-          font-size: clamp(9px, 1.85cqw, 21px);
-          font-weight: 500;
-          line-height: 1.22;
-          white-space: nowrap;
-        }
-
-
-        /* =========================
-           FOOTER
-           SEPARATE FROM NOTE
-        ========================= */
-
-        .poster-footer {
-          min-height: 11.8cqw;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          align-items: end;
-          column-gap: 1cqw;
-          padding-top: 1.2cqw;
-        }
-
-        .poster-table-number {
-          display: flex;
-          align-items: flex-end;
-          justify-content: flex-start;
-          gap: 1.1cqw;
-          min-width: 0;
-          white-space: nowrap;
-          transform: translateY(-20px);
-        }
-
-        .poster-table-number span {
-          color: transparent;
-          background: linear-gradient(
-            110deg,
-            #737373,
-            #f5f5f5,
-            #a3a3a3,
-            #ffffff
-          );
-          background-clip: text;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-
-          font-family: Arial, sans-serif;
-          font-size: clamp(24px, 6cqw, 70px);
-          font-weight: 900;
-          line-height: 0.95;
-        }
-
-        .poster-table-number strong {
-          color: #fff;
-          font-family: Georgia, 'Times New Roman', serif;
-          font-size: clamp(60px, 13cqw, 135px);
-          font-weight: 900;
-          line-height: 0.72;
-          text-shadow:
-            2px 2px 0 #737373,
-            3px 4px 7px rgba(0,0,0,0.55);
-        }
-
-        .poster-footer-hint {
-          align-self: end;
-          justify-self: end;
-          max-width: 100%;
-          padding-bottom: 0.8cqw;
-
-          color: transparent;
-          background: linear-gradient(
-            100deg,
-            #a3a3a3,
-            #e5e5e5,
-            #ffffff,
-            #a3a3a3
-          );
-          background-clip: text;
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-
-          font-family: Arial, sans-serif;
-          font-size: clamp(12px, 3cqw, 34px);
-          font-weight: 500;
-          line-height: 1.1;
-          white-space: nowrap;
-          text-align: right;
-        }
-
-
-        /* =========================
-           RESPONSIVE
-        ========================= */
-
-        @media screen and (max-width: 1100px) {
+        @media screen and (max-width: 1200px) {
           .qr-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .qr-poster {
-            max-width: 900px;
-            margin: 0 auto;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
           }
         }
 
-        @media screen and (max-width: 700px) {
-          .qr-page {
-            padding: 20px 14px 45px;
+        @media screen and (max-width: 900px) {
+          .qr-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+          }
+        }
+
+        @media screen and (max-width: 560px) {
+          .qr-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 18px;
           }
 
-          .qr-info-box {
-            flex-direction: column;
-            align-items: flex-start;
-          }
-
-          .qr-config-row {
-            align-items: stretch;
-          }
-
-          .base-url-field {
-            flex: 1 1 100%;
-          }
-
-          .number-field {
-            flex: 1 1 calc(50% - 8px);
-          }
-
-          .qr-config-actions {
+          .qr-poster {
             width: 100%;
+            max-width: 100%;
           }
 
-          .qr-config-actions button {
-            flex: 1;
-          }
-        }
-
-        @media screen and (max-width: 480px) {
-          .qr-poster {
-            aspect-ratio: 1.14 / 1;
-          }
-
-          .poster-frame {
-            padding: 3px;
-            border-radius: 17px;
-          }
-
-          .poster-inner {
-            border-radius: 13px;
-          }
-
-          .poster-content {
-            padding: 2cqw 2.6cqw 1.8cqw;
-          }
-
-          .poster-logo {
-            font-size: 5.5cqw;
-            height: 5.4cqw;
-          }
-
-          .poster-brand-cup {
-            width: 3.8cqw;
-            height: 3.8cqw;
-          }
-
-          .poster-tagline {
-            gap: 0.8cqw;
-          }
-
-          .poster-main {
-            grid-template-columns: 47% 53%;
-            gap: 1.3cqw;
-          }
-
-          .poster-qr-box {
-            width: 97%;
-            padding: 0.8cqw;
-            border-radius: 1.6cqw;
-          }
-
-          .instruction-item {
-            grid-template-columns: 4.5cqw 7cqw minmax(0, 1fr);
-            column-gap: 0.7cqw;
-          }
-
-          .instruction-number {
-            width: 4.5cqw;
-            height: 4.5cqw;
-          }
-
-          .instruction-icon svg {
-            width: 6cqw;
-            height: 6cqw;
-          }
-
-          .instruction-text {
-            font-size: 3.55cqw;
-          }
-
-          .instruction-note {
-            margin-left: calc(4.5cqw + 7cqw + 1.4cqw);
-            font-size: 1.7cqw;
-          }
-
-          .poster-footer {
-            min-height: 11cqw;
-          }
-
-          .poster-table-number strong {
-            font-size: 12.5cqw;
-          }
-
-          .poster-footer-hint {
-            font-size: 2.8cqw;
+          .qr-template-table-number {
+            font-size: 17.5cqw;
           }
         }
 
@@ -1766,10 +1077,11 @@ const QRCodeGenerator = () => {
             padding: 0 !important;
             margin: 0 !important;
             display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            grid-template-columns: repeat(2, 130mm) !important;
             align-items: center !important;
-            justify-items: stretch !important;
-            gap: 7mm !important;
+            justify-content: center !important;
+            justify-items: center !important;
+            gap: 8mm !important;
             overflow: hidden !important;
             background: #fff !important;
             page-break-after: always !important;
@@ -1777,12 +1089,11 @@ const QRCodeGenerator = () => {
           }
 
           .qr-print-sheet.single {
-            grid-template-columns: 1fr !important;
-            justify-items: center !important;
+            grid-template-columns: 130mm !important;
           }
 
           .qr-print-sheet.single .qr-poster {
-            width: 62% !important;
+            width: 130mm !important;
           }
 
           .qr-print-sheet:last-child {
@@ -1791,64 +1102,30 @@ const QRCodeGenerator = () => {
           }
 
           .qr-poster {
-            width: 100% !important;
+            width: 130mm !important;
             max-width: none !important;
             margin: 0 !important;
-            aspect-ratio: 1.14 / 1 !important;
+            aspect-ratio: 3 / 4 !important;
             break-inside: avoid !important;
             page-break-inside: avoid !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
 
-          .poster-frame,
-          .poster-inner,
-          .poster-qr-box,
-          .poster-waves,
-          .poster-beans {
+          .qr-template-poster,
+          .qr-template-image,
+          .qr-template-code,
+          .qr-template-table-number {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
 
-          .poster-frame {
-            box-shadow: none !important;
+          .qr-template-image {
+            object-fit: fill !important;
           }
 
-          .poster-content {
-            padding: 2.1cqw 3.1cqw 1.9cqw !important;
-          }
-
-          .poster-logo {
-            font-size: 5.7cqw !important;
-            height: 5.5cqw !important;
-          }
-
-          .poster-brand {
-            font-size: 6.3cqw !important;
-          }
-
-          .poster-tagline {
-            font-size: 3.5cqw !important;
-          }
-
-          .instruction-text {
-            font-size: 3.7cqw !important;
-          }
-
-          .instruction-note {
-            font-size: 1.85cqw !important;
-          }
-
-          .poster-table-number span {
-            font-size: 6cqw !important;
-          }
-
-          .poster-table-number strong {
-            font-size: 13cqw !important;
-          }
-
-          .poster-footer-hint {
-            font-size: 3cqw !important;
+          .qr-template-table-number {
+            font-size: 20cqw !important;
           }
         }
       `}</style>
@@ -1856,15 +1133,5 @@ const QRCodeGenerator = () => {
   );
 };
 
-const inputStyle = {
-  backgroundColor: '#0f0f0f',
-  border: '1px solid #333333',
-  borderRadius: '8px',
-  color: '#f5f5f5',
-  fontSize: '13px',
-  padding: '10px 14px',
-  width: '100%',
-  outline: 'none'
-};
 
 export default QRCodeGenerator;
