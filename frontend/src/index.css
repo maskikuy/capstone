@@ -176,3 +176,14 @@ input::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
+
+/* Admin Monochrome Form Focus Overrides */
+.admin-monochrome .form-control:focus,
+.admin-monochrome .form-select:focus {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.16);
+}
+
+.admin-monochrome .form-control::placeholder {
+  color: #737373;
+}

@@ -438,9 +438,9 @@ const ProductForm = () => {
   };
 
   const inputStyle = {
-    backgroundColor: '#1c1d27',
-    border: '1px solid #282a36',
-    color: '#f1f5f9',
+    backgroundColor: '#1a1a1a',
+    border: '1px solid #333333',
+    color: '#f5f5f5',
     borderRadius: '8px',
     padding: '10px 14px',
     fontSize: '13.5px',
@@ -453,7 +453,7 @@ const ProductForm = () => {
   };
 
   const labelStyle = {
-    color: '#94a3b8',
+    color: '#a3a3a3',
     fontSize: '13px',
     fontWeight: '500',
     marginBottom: '6px',
@@ -465,23 +465,23 @@ const ProductForm = () => {
   const inventoryOptions = inventories.map(item => ({ value: String(item.id), label: `${item.name} (Stok: ${item.stock_available} ${item.stock_unit})` }));
 
   return (
-    <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '88vh', paddingBottom: '60px' }}>
+    <div style={{ backgroundColor: '#0a0a0a', color: '#f5f5f5', minHeight: '88vh', paddingBottom: '60px' }}>
       <style>{`
         .product-delete-icon-button {
           width: 40px; height: 40px; min-width: 40px; flex: 0 0 40px;
           display: inline-flex; align-items: center; justify-content: center;
           padding: 0; border-radius: 8px;
-          border: 1px solid rgba(239, 68, 68, 0.38);
-          background: rgba(127, 29, 29, 0.32); color: #fca5a5;
+          border: 1px solid #404040;
+          background: #242424; color: #d4d4d4;
           cursor: pointer;
           transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
         }
         .product-delete-icon-button:hover:not(:disabled) {
-          background: rgba(185, 28, 28, 0.72); border-color: rgba(248, 113, 113, 0.85);
-          color: #fff; transform: translateY(-1px);
+          background: #333333; border-color: #737373;
+          color: #ffffff; transform: translateY(-1px);
         }
         .product-delete-icon-button:active:not(:disabled) { transform: scale(.96); }
-        .product-delete-icon-button:focus-visible { outline: 3px solid rgba(248, 113, 113, .28); outline-offset: 2px; }
+        .product-delete-icon-button:focus-visible { outline: 3px solid rgba(255, 255, 255, .28); outline-offset: 2px; }
         .product-delete-icon-button:disabled { opacity: .45; cursor: not-allowed; }
       `}</style>
       <div style={{ maxWidth: '960px', margin: '0 auto', width: '100%', padding: '0 12px' }}>
@@ -489,10 +489,10 @@ const ProductForm = () => {
 
         <div className="d-flex justify-content-between align-items-center pt-3 pb-4 flex-wrap gap-3">
           <div>
-            <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: 0 }}>
+            <h3 style={{ color: '#ffffff', fontWeight: '700', fontSize: '1.45rem', margin: 0 }}>
               {id ? 'Edit Menu' : 'Tambah Menu Baru'}
             </h3>
-            <span style={{ color: '#64748b', fontSize: '12.5px' }}>
+            <span style={{ color: '#737373', fontSize: '12.5px' }}>
               Atur detail menu, harga, resep komposisi bahan, dan varian pesanan.
             </span>
           </div>
@@ -500,9 +500,9 @@ const ProductForm = () => {
             type="button"
             onClick={() => { const listState = id ? location.state?.productListState : null; navigate('/admin/products', listState ? { state: { productListState: listState } } : undefined); }}
             style={{
-              backgroundColor: '#161720',
-              border: '1px solid #282a36',
-              color: '#cbd5e1',
+              backgroundColor: '#141414',
+              border: '1px solid #333333',
+              color: '#d4d4d4',
               borderRadius: '8px',
               padding: '8px 16px',
               fontSize: '13px',
@@ -513,8 +513,8 @@ const ProductForm = () => {
               cursor: 'pointer',
               transition: 'all 0.15s ease'
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#232530'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#161720'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#262626'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#141414'; }}
           >
             <ArrowLeft size={15} />
             <span>Kembali</span>
@@ -524,11 +524,11 @@ const ProductForm = () => {
 
         <div
           style={{
-            backgroundColor: '#161720',
-            border: '1px solid #232530',
+            backgroundColor: '#141414',
+            border: '1px solid #262626',
             borderRadius: '14px',
             padding: '28px 30px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.35)',
             maxWidth: '100%',
             boxSizing: 'border-box',
             overflow: 'visible'
@@ -538,8 +538,8 @@ const ProductForm = () => {
 
 
             <div className="d-flex align-items-center gap-2 mb-3">
-              <span style={{ width: '4px', height: '18px', backgroundColor: '#d8a744', borderRadius: '2px' }} />
-              <h5 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: '700', margin: 0 }}>Informasi Menu</h5>
+              <span style={{ width: '4px', height: '18px', backgroundColor: '#ffffff', borderRadius: '2px' }} />
+              <h5 style={{ color: '#ffffff', fontSize: '15px', fontWeight: '700', margin: 0 }}>Informasi Menu</h5>
             </div>
 
             <div className="row g-4 align-items-stretch">
@@ -547,12 +547,12 @@ const ProductForm = () => {
                 <div className="row g-3">
                   <div className="col-12">
                     <div className="d-flex justify-content-between align-items-center mb-1">
-                      <label style={{ ...labelStyle, marginBottom: 0 }}>Nama Menu <span style={{ color: '#ef4444' }}>*</span></label>
-                      <span style={{ fontSize: '11px', color: name.length >= 15 ? '#e5bd65' : '#64748b', fontWeight: '600' }}>{name.length}/15 huruf</span>
+                      <label style={{ ...labelStyle, marginBottom: 0 }}>Nama Menu <span style={{ color: '#ffffff' }}>*</span></label>
+                      <span style={{ fontSize: '11px', color: name.length >= 15 ? '#ffffff' : '#737373', fontWeight: '600' }}>{name.length}/15 huruf</span>
                     </div>
                     <input
                       type="text"
-                      style={{ ...inputStyle, ...(errors.name ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                      style={{ ...inputStyle, ...(errors.name ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {}) }}
                       placeholder="Contoh: Es Kopi Susu"
                       value={name}
                       maxLength={15}
@@ -561,11 +561,11 @@ const ProductForm = () => {
                         if (errors.name) setErrors(previous => ({ ...previous, name: null }));
                       }}
                     />
-                    {errors.name && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.name}</span></div>}
+                    {errors.name && <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.name}</span></div>}
                   </div>
 
                   <div className="col-md-6">
-                    <label style={labelStyle}>Kategori Menu <span style={{ color: '#ef4444' }}>*</span></label>
+                    <label style={labelStyle}>Kategori Menu <span style={{ color: '#ffffff' }}>*</span></label>
                     <DarkSelect
                       ariaLabel="Kategori menu"
                       value={categoryId}
@@ -578,16 +578,16 @@ const ProductForm = () => {
                       style={{ ...inputStyle, display: 'flex', textAlign: 'left' }}
                       options={categoryOptions}
                     />
-                    {errors.categoryId && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.categoryId}</span></div>}
+                    {errors.categoryId && <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.categoryId}</span></div>}
                   </div>
 
                   <div className="col-md-6">
-                    <label style={labelStyle}>Harga Dasar (Rp) <span style={{ color: '#ef4444' }}>*</span></label>
+                    <label style={labelStyle}>Harga Dasar (Rp) <span style={{ color: '#ffffff' }}>*</span></label>
                     <input
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
-                      style={{ ...inputStyle, ...(errors.basePrice ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                      style={{ ...inputStyle, ...(errors.basePrice ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {}) }}
                       placeholder="Contoh: 25000"
                       value={basePrice}
                       onFocus={event => { if (event.target.value === '0') setBasePrice(''); else event.target.select(); }}
@@ -600,13 +600,13 @@ const ProductForm = () => {
                       maxLength={16}
                       aria-invalid={Boolean(errors.basePrice)}
                     />
-                    {errors.basePrice && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.basePrice}</span></div>}
+                    {errors.basePrice && <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12} /><span>{errors.basePrice}</span></div>}
                   </div>
 
                   {isBahanBaku && (
                     <div className="col-12">
-                      <div style={{ backgroundColor: '#1c1d27', border: '1px solid #3b301c', borderRadius: '10px', padding: '16px' }}>
-                        <h6 style={{ color: '#d8a744', fontWeight: '700', fontSize: '13.5px', marginBottom: '14px' }}>Pengaturan Grosir & Retail</h6>
+                      <div style={{ backgroundColor: '#1a1a1a', border: '1px solid #333333', borderRadius: '10px', padding: '16px' }}>
+                        <h6 style={{ color: '#ffffff', fontWeight: '700', fontSize: '13.5px', marginBottom: '14px' }}>Pengaturan Grosir & Retail</h6>
                         <div className="row g-3">
                           <div className="col-md-4">
                             <label style={labelStyle}>Tipe Harga</label>
@@ -621,13 +621,13 @@ const ProductForm = () => {
                           {priceType === 'grosir' && (
                             <>
                               <div className="col-md-4">
-                                <label style={labelStyle}>Minimal Pembelian Grosir (pcs) <span style={{ color: '#ef4444' }}>*</span></label>
+                                <label style={labelStyle}>Minimal Pembelian Grosir (pcs) <span style={{ color: '#ffffff' }}>*</span></label>
                                 <input
                                   type="text"
                                   inputMode="numeric"
                                   pattern="[0-9]*"
                                   placeholder="3"
-                                  style={{ ...inputStyle, ...(errors.grosirMinQty ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                                  style={{ ...inputStyle, ...(errors.grosirMinQty ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {}) }}
                                   value={grosirMinQty}
                                   maxLength={18}
                                   onFocus={event => { if (event.target.value === '0') setGrosirMinQty(''); else event.target.select(); }}
@@ -638,16 +638,16 @@ const ProductForm = () => {
                                     if (errors.grosirMinQty) setErrors(previous => ({ ...previous, grosirMinQty: null }));
                                   }}
                                 />
-                                {errors.grosirMinQty && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px' }}><AlertCircle size={12} /> {errors.grosirMinQty}</div>}
+                                {errors.grosirMinQty && <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '4px' }}><AlertCircle size={12} /> {errors.grosirMinQty}</div>}
                               </div>
                               <div className="col-md-4">
-                                <label style={labelStyle}>Harga Grosir per Unit (Rp) <span style={{ color: '#ef4444' }}>*</span></label>
+                                <label style={labelStyle}>Harga Grosir per Unit (Rp) <span style={{ color: '#ffffff' }}>*</span></label>
                                 <input
                                   type="text"
                                   inputMode="numeric"
                                   pattern="[0-9]*"
                                   placeholder="0"
-                                  style={{ ...inputStyle, ...(errors.grosirPricePerUnit ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {}) }}
+                                  style={{ ...inputStyle, ...(errors.grosirPricePerUnit ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {}) }}
                                   value={grosirPricePerUnit}
                                   onFocus={event => { if (event.target.value === '0') setGrosirPricePerUnit(''); else event.target.select(); }}
                                   onChange={event => {
@@ -659,7 +659,7 @@ const ProductForm = () => {
                                   maxLength={16}
                                   aria-invalid={Boolean(errors.grosirPricePerUnit)}
                                 />
-                                {errors.grosirPricePerUnit && <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px' }}><AlertCircle size={12} /> {errors.grosirPricePerUnit}</div>}
+                                {errors.grosirPricePerUnit && <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '4px' }}><AlertCircle size={12} /> {errors.grosirPricePerUnit}</div>}
                               </div>
                             </>
                           )}
@@ -684,26 +684,26 @@ const ProductForm = () => {
 
               <div className="col-lg-4">
                 <label style={labelStyle}>Foto Menu</label>
-                <div style={{ height: 'calc(100% - 22px)', minHeight: '340px', backgroundColor: '#1c1d27', border: '1px solid #282a36', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px', boxSizing: 'border-box' }}>
+                <div style={{ height: 'calc(100% - 22px)', minHeight: '340px', backgroundColor: '#1a1a1a', border: '1px solid #2e2e2e', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px', boxSizing: 'border-box' }}>
                   {previewUrl ? (
                     <>
                       <button
                         type="button"
                         onClick={() => setPreviewModalOpen(true)}
                         title="Klik untuk melihat pratinjau foto penuh"
-                        style={{ flex: 1, minHeight: '240px', width: '100%', padding: '8px', border: '1px solid rgba(216,167,68,0.35)', borderRadius: '9px', backgroundColor: '#0d0d12', cursor: 'zoom-in', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+                        style={{ flex: 1, minHeight: '240px', width: '100%', padding: '8px', border: '1px solid #404040', borderRadius: '9px', backgroundColor: '#0f0f0f', cursor: 'zoom-in', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
                       >
                         <img src={previewUrl} alt="Pratinjau foto menu" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = '/images/productplaceholder.png'; }} style={{ display: 'block', width: '100%', height: '100%', maxHeight: '290px', objectFit: 'contain', borderRadius: '6px' }} />
                       </button>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '7px' }}>
-                          <span style={{ fontSize: '10.5px', fontWeight: '700', letterSpacing: '0.4px', textTransform: 'uppercase', color: image ? '#4ade80' : '#e5c165', backgroundColor: image ? 'rgba(34,197,94,0.12)' : 'rgba(216,167,68,0.12)', border: image ? '1px solid rgba(34,197,94,0.25)' : '1px solid rgba(216,167,68,0.25)', padding: '3px 7px', borderRadius: '5px' }}>{image ? 'Foto Baru Dipilih' : 'Foto Saat Ini'}</span>
-                          {imageMeta?.size && <span style={{ fontSize: '11px', color: '#64748b' }}>{imageMeta.size}</span>}
+                          <span style={{ fontSize: '10.5px', fontWeight: '700', letterSpacing: '0.4px', textTransform: 'uppercase', color: image ? '#ffffff' : '#e5e5e5', backgroundColor: image ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.08)', border: image ? '1px solid rgba(255,255,255,0.35)' : '1px solid rgba(255,255,255,0.2)', padding: '3px 7px', borderRadius: '5px' }}>{image ? 'Foto Baru Dipilih' : 'Foto Saat Ini'}</span>
+                          {imageMeta?.size && <span style={{ fontSize: '11px', color: '#737373' }}>{imageMeta.size}</span>}
                         </div>
-                        <div title={image ? image.name : currentImage} style={{ fontSize: '12px', color: '#cbd5e1', marginBottom: '10px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{image ? image.name : currentImage}</div>
+                        <div title={image ? image.name : currentImage} style={{ fontSize: '12px', color: '#d4d4d4', marginBottom: '10px', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{image ? image.name : currentImage}</div>
                         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '7px' }}>
-                          <button type="button" onClick={() => setPreviewModalOpen(true)} style={{ backgroundColor: 'rgba(216,167,68,0.15)', border: '1px solid rgba(216,167,68,0.35)', color: '#e5c165', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}><Eye size={13} /> Pratinjau</button>
-                          <label htmlFor="menu-image-input" style={{ backgroundColor: '#282a36', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', margin: 0 }}><Upload size={13} /> Ganti</label>
+                          <button type="button" onClick={() => setPreviewModalOpen(true)} style={{ backgroundColor: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.3)', color: '#ffffff', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}><Eye size={13} /> Pratinjau</button>
+                          <label htmlFor="menu-image-input" style={{ backgroundColor: '#262626', border: '1px solid #404040', color: '#e5e5e5', borderRadius: '7px', padding: '6px 10px', fontSize: '11.5px', fontWeight: '500', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', margin: 0 }}><Upload size={13} /> Ganti</label>
                           {image && <DeleteIconButton onClick={handleRemoveImage} label="foto menu" />}
                         </div>
                       </div>
@@ -711,11 +711,11 @@ const ProductForm = () => {
                   ) : (
                     <label
                       htmlFor="menu-image-input"
-                      style={{ flex: 1, minHeight: '300px', border: '1.5px dashed #3b4053', backgroundColor: '#181a24', borderRadius: '9px', padding: '18px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', color: '#94a3b8', margin: 0, textAlign: 'center' }}
+                      style={{ flex: 1, minHeight: '300px', border: '1.5px dashed #404040', backgroundColor: '#121212', borderRadius: '9px', padding: '18px', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', color: '#a3a3a3', margin: 0, textAlign: 'center' }}
                     >
-                      <img src="/images/productplaceholder.png" alt="Placeholder menu" style={{ width: 'min(100%, 190px)', height: '145px', objectFit: 'contain', borderRadius: '8px', backgroundColor: '#f8fafc' }} />
-                      <span style={{ color: '#e5c165', fontWeight: '700', fontSize: '13px' }}>Pilih foto menu</span>
-                      <span style={{ color: '#64748b', fontSize: '11.5px', lineHeight: 1.5 }}>Klik untuk mengunggah foto<br />Mendukung JPG, PNG, WEBP</span>
+                      <img src="/images/productplaceholder.png" alt="Placeholder menu" style={{ width: 'min(100%, 190px)', height: '145px', objectFit: 'contain', borderRadius: '8px', backgroundColor: '#f5f5f5' }} />
+                      <span style={{ color: '#ffffff', fontWeight: '700', fontSize: '13px' }}>Pilih foto menu</span>
+                      <span style={{ color: '#737373', fontSize: '11.5px', lineHeight: 1.5 }}>Klik untuk mengunggah foto<br />Mendukung JPG, PNG, WEBP</span>
                     </label>
                   )}
                   <input id="menu-image-input" type="file" onChange={handleImageChange} accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} />
@@ -723,31 +723,31 @@ const ProductForm = () => {
               </div>
             </div>
 
-            <div style={{ marginTop: '18px', padding: '16px 18px', backgroundColor: '#1c1d27', border: '1px solid #303344', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
+            <div style={{ marginTop: '18px', padding: '16px 18px', backgroundColor: '#1a1a1a', border: '1px solid #333333', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0, flex: '1 1 260px' }}>
-                <div style={{ color: '#f1f5f9', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>Status Ketersediaan Menu</div>
-                <div style={{ color: '#8490a5', fontSize: '12px', lineHeight: 1.55 }}>Atur apakah menu diaktifkan secara manual. Menu tanpa komposisi atau dengan stok bahan yang tidak mencukupi tetap otomatis ditampilkan sebagai Tidak Tersedia.</div>
+                <div style={{ color: '#ffffff', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>Status Ketersediaan Menu</div>
+                <div style={{ color: '#a3a3a3', fontSize: '12px', lineHeight: 1.55 }}>Atur apakah menu diaktifkan secara manual. Menu tanpa komposisi atau dengan stok bahan yang tidak mencukupi tetap otomatis ditampilkan sebagai Tidak Tersedia.</div>
               </div>
-              <button type="button" role="switch" aria-checked={isAvailable} aria-label="Status ketersediaan menu" onClick={() => setIsAvailable(value => !value)} style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '8px 12px', borderRadius: '999px', border: `1px solid ${isAvailable ? 'rgba(34,197,94,0.35)' : 'rgba(239,68,68,0.35)'}`, backgroundColor: isAvailable ? 'rgba(34,197,94,0.10)' : 'rgba(239,68,68,0.10)', color: isAvailable ? '#4ade80' : '#f87171', cursor: 'pointer', flexShrink: 0 }}>
-                <span style={{ width: '38px', height: '22px', borderRadius: '999px', backgroundColor: isAvailable ? '#16834a' : '#424653', padding: '3px', display: 'flex', alignItems: 'center', justifyContent: isAvailable ? 'flex-end' : 'flex-start', transition: 'background-color 0.18s ease' }}>
-                  <span style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} />
+              <button type="button" role="switch" aria-checked={isAvailable} aria-label="Status ketersediaan menu" onClick={() => setIsAvailable(value => !value)} style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', padding: '8px 12px', borderRadius: '999px', border: `1px solid ${isAvailable ? 'rgba(255,255,255,0.35)' : '#333333'}`, backgroundColor: isAvailable ? 'rgba(255,255,255,0.12)' : '#141414', color: isAvailable ? '#ffffff' : '#737373', cursor: 'pointer', flexShrink: 0 }}>
+                <span style={{ width: '38px', height: '22px', borderRadius: '999px', backgroundColor: isAvailable ? '#ffffff' : '#404040', padding: '3px', display: 'flex', alignItems: 'center', justifyContent: isAvailable ? 'flex-end' : 'flex-start', transition: 'background-color 0.18s ease' }}>
+                  <span style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: isAvailable ? '#0a0a0a' : '#a3a3a3', boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }} />
                 </span>
                 <span style={{ minWidth: '94px', textAlign: 'left', fontSize: '12px', fontWeight: '700' }}>{isAvailable ? 'Tersedia' : 'Tidak Tersedia'}</span>
               </button>
             </div>
 
-            <div style={{ borderTop: '1px solid #232530', margin: '28px 0' }}></div>
+            <div style={{ borderTop: '1px solid #262626', margin: '28px 0' }}></div>
 
 
             <div className="d-flex align-items-center justify-content-between mb-2">
               <div className="d-flex align-items-center gap-2">
-                <span style={{ width: '4px', height: '18px', backgroundColor: '#38bdf8', borderRadius: '2px' }}></span>
-                <h5 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: '700', margin: 0 }}>
+                <span style={{ width: '4px', height: '18px', backgroundColor: '#a3a3a3', borderRadius: '2px' }}></span>
+                <h5 style={{ color: '#ffffff', fontSize: '15px', fontWeight: '700', margin: 0 }}>
                   Komposisi / Resep Bahan Baku
                 </h5>
               </div>
             </div>
-            <p style={{ color: '#64748b', fontSize: '12.5px', marginBottom: '16px', lineHeight: 1.6 }}>
+            <p style={{ color: '#737373', fontSize: '12.5px', marginBottom: '16px', lineHeight: 1.6 }}>
               Tambahkan komposisi bahan dari inventori agar menu dapat diaktifkan. Menu tanpa komposisi tetap dapat disimpan, tetapi tidak tersedia untuk dipesan. Stok bahan akan otomatis berkurang setiap kali menu dipesan.
             </p>
 
@@ -758,8 +758,8 @@ const ProductForm = () => {
                   <div
                     key={index}
                     style={{
-                      backgroundColor: '#1c1d27',
-                      border: '1px solid #282a36',
+                      backgroundColor: '#1a1a1a',
+                      border: '1px solid #2e2e2e',
                       borderRadius: '8px',
                       padding: '12px 14px'
                     }}
@@ -805,15 +805,15 @@ const ProductForm = () => {
                               flex: 1,
                               borderTopRightRadius: 0,
                               borderBottomRightRadius: 0,
-                              ...(errors[`recipe_qty_${index}`] ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
+                              ...(errors[`recipe_qty_${index}`] ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {})
                             }}
                           />
                           <span
                             style={{
-                              backgroundColor: '#282a36',
-                              border: '1px solid #282a36',
+                              backgroundColor: '#262626',
+                              border: '1px solid #333333',
                               borderLeft: 'none',
-                              color: '#cbd5e1',
+                              color: '#d4d4d4',
                               fontSize: '12.5px',
                               padding: '10px 14px',
                               borderTopRightRadius: '8px',
@@ -833,8 +833,8 @@ const ProductForm = () => {
                       </div>
                     </div>
                     {(errors[`recipe_inv_${index}`] || errors[`recipe_qty_${index}`]) && (
-                      <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <AlertCircle size={12} color="#ef4444" />
+                      <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <AlertCircle size={12} color="#d4d4d4" />
                         <span>{errors[`recipe_inv_${index}`] || errors[`recipe_qty_${index}`]}</span>
                       </div>
                     )}
@@ -848,8 +848,8 @@ const ProductForm = () => {
               onClick={addRecipeField}
               style={{
                 backgroundColor: 'transparent',
-                border: '1px dashed #3b3f52',
-                color: '#d8a744',
+                border: '1px dashed #404040',
+                color: '#e5e5e5',
                 borderRadius: '8px',
                 padding: '8px 16px',
                 fontSize: '12.5px',
@@ -860,25 +860,25 @@ const ProductForm = () => {
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#d8a744'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#3b3f52'; }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#ffffff'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#404040'; }}
             >
               <Plus size={14} />
               <span>Tambah Bahan Baku</span>
             </button>
 
-            <div style={{ borderTop: '1px solid #232530', margin: '28px 0' }}></div>
+            <div style={{ borderTop: '1px solid #262626', margin: '28px 0' }}></div>
 
 
             <div className="d-flex align-items-center justify-content-between mb-2">
               <div className="d-flex align-items-center gap-2">
-                <span style={{ width: '4px', height: '18px', backgroundColor: '#a855f7', borderRadius: '2px' }}></span>
-                <h5 style={{ color: '#f1f5f9', fontSize: '15px', fontWeight: '700', margin: 0 }}>
+                <span style={{ width: '4px', height: '18px', backgroundColor: '#737373', borderRadius: '2px' }}></span>
+                <h5 style={{ color: '#ffffff', fontSize: '15px', fontWeight: '700', margin: 0 }}>
                   Varian / Opsi Tambahan
                 </h5>
               </div>
             </div>
-            <p style={{ color: '#64748b', fontSize: '12.5px', marginBottom: '16px' }}>
+            <p style={{ color: '#737373', fontSize: '12.5px', marginBottom: '16px' }}>
               Tambahkan opsi kustomisasi seperti "Level Pedas", "Extra Telur", atau "Less Sugar".
             </p>
 
@@ -887,8 +887,8 @@ const ProductForm = () => {
                 <div
                   key={index}
                   style={{
-                    backgroundColor: '#1c1d27',
-                    border: '1px solid #282a36',
+                    backgroundColor: '#1a1a1a',
+                    border: '1px solid #2e2e2e',
                     borderRadius: '8px',
                     padding: '12px 14px'
                   }}
@@ -903,7 +903,7 @@ const ProductForm = () => {
                         onChange={e => handleVariantChange(index, 'name', e.target.value.slice(0, 15))}
                         style={{
                           ...inputStyle,
-                          ...(errors[`variant_name_${index}`] ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
+                          ...(errors[`variant_name_${index}`] ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {})
                         }}
                       />
                     </div>
@@ -911,10 +911,10 @@ const ProductForm = () => {
                       <div style={{ display: 'flex', alignItems: 'stretch', width: '100%' }}>
                         <span
                           style={{
-                            backgroundColor: '#282a36',
-                            border: '1px solid #282a36',
+                            backgroundColor: '#262626',
+                            border: '1px solid #333333',
                             borderRight: 'none',
-                            color: '#cbd5e1',
+                            color: '#d4d4d4',
                             fontSize: '12.5px',
                             padding: '10px 14px',
                             borderTopLeftRadius: '8px',
@@ -949,7 +949,7 @@ const ProductForm = () => {
                             flex: 1,
                             borderTopLeftRadius: 0,
                             borderBottomLeftRadius: 0,
-                            ...(errors[`variant_price_${index}`] ? { border: '1px solid #ef4444', backgroundColor: 'rgba(239, 68, 68, 0.06)' } : {})
+                            ...(errors[`variant_price_${index}`] ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {})
                           }}
                         />
                       </div>
@@ -959,15 +959,15 @@ const ProductForm = () => {
                     </div>
                   </div>
                   {(errors[`variant_name_${index}`] || errors[`variant_price_${index}`]) && (
-                    <div style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <AlertCircle size={12} color="#ef4444" />
+                    <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <AlertCircle size={12} color="#d4d4d4" />
                       <span>{errors[`variant_name_${index}`] || errors[`variant_price_${index}`]}</span>
                     </div>
                   )}
 
-                  <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #303447' }}>
-                    <div style={{ color: '#e2e8f0', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}>Penyesuaian Bahan Baku Varian</div>
-                    <div style={{ color: '#94a3b8', fontSize: '11.5px', lineHeight: 1.5, marginBottom: '10px' }}>
+                  <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #2e2e2e' }}>
+                    <div style={{ color: '#e5e5e5', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}>Penyesuaian Bahan Baku Varian</div>
+                    <div style={{ color: '#a3a3a3', fontSize: '11.5px', lineHeight: 1.5, marginBottom: '10px' }}>
                       Takaran dihitung per 1 porsi. Angka positif menambah pemakaian bahan, sedangkan angka negatif mengurangi resep dasar. Contoh: Extra Gula +5 gram, Less Sugar -5 gram.
                     </div>
                     {(variant.ingredient_changes || []).map((change, changeIndex) => {
@@ -979,7 +979,7 @@ const ProductForm = () => {
                             <select
                               value={change.inventory_id || ''}
                               onChange={e => handleVariantIngredientChange(index, changeIndex, 'inventory_id', e.target.value)}
-                              style={{ ...inputStyle, minHeight: '40px', ...(errors[errorKey] ? { border: '1px solid #ef4444' } : {}) }}
+                              style={{ ...inputStyle, minHeight: '40px', ...(errors[errorKey] ? { border: '1px solid #ffffff' } : {}) }}
                             >
                               <option value="">Pilih bahan baku</option>
                               {inventories.map(item => (
@@ -1000,9 +1000,9 @@ const ProductForm = () => {
                                   if (separator >= 0) value = value.slice(0, separator + 1) + value.slice(separator + 1).replace(/[.,]/g, '');
                                   handleVariantIngredientChange(index, changeIndex, 'quantity_adjustment', value);
                                 }}
-                                style={{ ...inputStyle, minHeight: '40px', paddingRight: '54px', ...(errors[errorKey] ? { border: '1px solid #ef4444' } : {}) }}
+                                style={{ ...inputStyle, minHeight: '40px', paddingRight: '54px', ...(errors[errorKey] ? { border: '1px solid #ffffff' } : {}) }}
                               />
-                              <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '10.5px', pointerEvents: 'none' }}>
+                              <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#a3a3a3', fontSize: '10.5px', pointerEvents: 'none' }}>
                                 {selectedInventory?.stock_unit || 'unit'}
                               </span>
                             </div>
@@ -1010,11 +1010,11 @@ const ProductForm = () => {
                           <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
                             <DeleteIconButton onClick={() => removeVariantIngredientChange(index, changeIndex)} label="penyesuaian bahan" />
                           </div>
-                          {errors[errorKey] && <div className="col-12" style={{ color: '#ef4444', fontSize: '11px' }}>{errors[errorKey]}</div>}
+                          {errors[errorKey] && <div className="col-12" style={{ color: '#d4d4d4', fontSize: '11px' }}>{errors[errorKey]}</div>}
                         </div>
                       );
                     })}
-                    <button type="button" onClick={() => addVariantIngredientChange(index)} className="btn btn-sm" style={{ color: '#d8a744', border: '1px dashed #6b5528', background: 'rgba(216,167,68,.06)', borderRadius: '7px' }}>
+                    <button type="button" onClick={() => addVariantIngredientChange(index)} className="btn btn-sm" style={{ color: '#e5e5e5', border: '1px dashed #525252', background: 'rgba(255,255,255,.05)', borderRadius: '7px' }}>
                       <Plus size={12} className="me-1" /> Tambah Penyesuaian Bahan
                     </button>
                   </div>
@@ -1027,8 +1027,8 @@ const ProductForm = () => {
               onClick={addVariantField}
               style={{
                 backgroundColor: 'transparent',
-                border: '1px dashed #3b3f52',
-                color: '#d8a744',
+                border: '1px dashed #404040',
+                color: '#e5e5e5',
                 borderRadius: '8px',
                 padding: '8px 16px',
                 fontSize: '12.5px',
@@ -1039,8 +1039,8 @@ const ProductForm = () => {
                 cursor: 'pointer',
                 transition: 'all 0.15s ease'
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#d8a744'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#3b3f52'; }}
+              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#ffffff'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#404040'; }}
             >
               <Plus size={14} />
               <span>Tambah Varian</span>
@@ -1052,8 +1052,8 @@ const ProductForm = () => {
                 type="submit"
                 disabled={saving}
                 style={{
-                  backgroundColor: '#d8a744',
-                  color: '#181920',
+                  backgroundColor: '#ffffff',
+                  color: '#0a0a0a',
                   fontWeight: '700',
                   fontSize: '14px',
                   padding: '13px 28px',
@@ -1061,11 +1061,11 @@ const ProductForm = () => {
                   border: 'none',
                   cursor: 'pointer',
                   width: '100%',
-                  boxShadow: '0 4px 12px rgba(216, 167, 68, 0.25)',
+                  boxShadow: '0 4px 12px rgba(255, 255, 255, 0.14)',
                   transition: 'background-color 0.15s ease'
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5b34e'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#d8a744'; }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
               >
                 {saving ? 'Menyimpan...' : (id ? 'Simpan Perubahan Menu' : 'Simpan Menu Baru')}
               </button>
@@ -1094,13 +1094,13 @@ const ProductForm = () => {
         >
           <div
             style={{
-              backgroundColor: '#161822',
-              border: '1px solid rgba(216, 167, 68, 0.35)',
+              backgroundColor: '#141414',
+              border: '1px solid #333333',
               borderRadius: '16px',
               maxWidth: '620px',
               width: '100%',
               overflow: 'hidden',
-              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
+              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.85)',
               position: 'relative'
             }}
             onClick={e => e.stopPropagation()}
@@ -1110,13 +1110,13 @@ const ProductForm = () => {
               className="d-flex justify-content-between align-items-center"
               style={{
                 padding: '16px 22px',
-                borderBottom: '1px solid #232530',
-                backgroundColor: '#12131b'
+                borderBottom: '1px solid #262626',
+                backgroundColor: '#101010'
               }}
             >
               <div className="d-flex align-items-center gap-2">
-                <Eye size={17} color="#d8a744" />
-                <span style={{ fontSize: '14px', fontWeight: '700', color: '#f1f5f9' }}>
+                <Eye size={17} color="#ffffff" />
+                <span style={{ fontSize: '14px', fontWeight: '700', color: '#ffffff' }}>
                   Pratinjau Foto Menu
                 </span>
               </div>
@@ -1124,10 +1124,10 @@ const ProductForm = () => {
                 type="button"
                 onClick={() => setPreviewModalOpen(false)}
                 style={{
-                  background: '#202230',
+                  background: '#262626',
                   border: 'none',
                   borderRadius: '8px',
-                  color: '#94a3b8',
+                  color: '#a3a3a3',
                   width: '32px',
                   height: '32px',
                   display: 'flex',
@@ -1136,8 +1136,8 @@ const ProductForm = () => {
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
                 }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.backgroundColor = '#2a2d3f'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = '#94a3b8'; e.currentTarget.style.backgroundColor = '#202230'; }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = '#ffffff'; e.currentTarget.style.backgroundColor = '#333333'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = '#a3a3a3'; e.currentTarget.style.backgroundColor = '#262626'; }}
               >
                 <X size={16} />
               </button>
@@ -1147,7 +1147,7 @@ const ProductForm = () => {
             <div
               style={{
                 padding: '24px',
-                backgroundColor: '#0a0a0e',
+                backgroundColor: '#0a0a0a',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1172,20 +1172,20 @@ const ProductForm = () => {
               className="d-flex justify-content-between align-items-center"
               style={{
                 padding: '14px 22px',
-                borderTop: '1px solid #232530',
-                backgroundColor: '#14151e'
+                borderTop: '1px solid #262626',
+                backgroundColor: '#121212'
               }}
             >
-              <div style={{ fontSize: '12.5px', color: '#94a3b8', maxWidth: '380px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div style={{ fontSize: '12.5px', color: '#a3a3a3', maxWidth: '380px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 📷 {image ? image.name : currentImage} {imageMeta?.size && `(${imageMeta.size})`}
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewModalOpen(false)}
                 style={{
-                  backgroundColor: '#d8a744',
+                  backgroundColor: '#ffffff',
                   border: 'none',
-                  color: '#101116',
+                  color: '#0a0a0a',
                   borderRadius: '8px',
                   padding: '7px 18px',
                   fontSize: '13px',

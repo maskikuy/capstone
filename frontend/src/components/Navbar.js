@@ -5,10 +5,11 @@ import { User, LogOut } from 'lucide-react';
 import { useKasirOrderNotifications } from './KasirOrderNotifications';
 import api from '../utils/api';
 
-const Navbar = () => {
+const Navbar = ({ monochrome = false }) => {
   const navigate = useNavigate();
   const roleRaw = localStorage.getItem('role');
   const role = roleRaw === 'kitchen' ? 'kasir' : roleRaw;
+  const isMono = monochrome || role === 'admin';
   const username = localStorage.getItem('username') || 'Super Admin';
   const { unreadOrderCount } = useKasirOrderNotifications();
 
@@ -32,13 +33,13 @@ const Navbar = () => {
   };
 
   const navLinkStyle = ({ isActive }) => ({
-    color: isActive ? '#e5a83b' : '#9ca3af',
+    color: isActive ? (isMono ? '#ffffff' : '#e5a83b') : (isMono ? '#a3a3a3' : '#9ca3af'),
     fontWeight: isActive ? '600' : '400',
     fontSize: '13.5px',
     padding: '8px 2px',
     marginRight: '22px',
     textDecoration: 'none',
-    borderBottom: isActive ? '2px solid #e5a83b' : '2px solid transparent',
+    borderBottom: isActive ? `2px solid ${isMono ? '#ffffff' : '#e5a83b'}` : '2px solid transparent',
     borderRadius: 0,
     transition: 'color 0.15s ease',
     display: 'inline-flex',
@@ -50,8 +51,8 @@ const Navbar = () => {
     <nav
       className="navbar navbar-expand-lg navbar-dark px-3 px-md-4 py-2 sticky-top"
       style={{
-        backgroundColor: '#101116',
-        borderBottom: '1px solid #1f212a'
+        backgroundColor: isMono ? '#0a0a0a' : '#101116',
+        borderBottom: isMono ? '1px solid #262626' : '1px solid #1f212a'
       }}
     >
       <div className="container-fluid px-0">
@@ -162,12 +163,12 @@ const Navbar = () => {
                           alignItems: 'center',
                           justifyContent: 'center',
                           borderRadius: '999px',
-                          background: '#e53945',
-                          color: '#fff',
+                          background: isMono ? '#ffffff' : '#e53945',
+                          color: isMono ? '#0a0a0a' : '#fff',
                           fontSize: '10px',
                           lineHeight: 1,
                           fontWeight: 800,
-                          boxShadow: '0 2px 8px rgba(229,57,69,.35)'
+                          boxShadow: isMono ? '0 2px 8px rgba(255,255,255,0.22)' : '0 2px 8px rgba(229,57,69,.35)'
                         }}
                       >
                         {unreadOrderCount > 99 ? '99+' : unreadOrderCount}
@@ -196,12 +197,12 @@ const Navbar = () => {
                 height: '36px',
                 minWidth: '36px',
                 borderRadius: '50%',
-                backgroundColor: '#1f212d',
-                border: '1px solid #2d303f',
+                backgroundColor: isMono ? '#1f1f1f' : '#1f212d',
+                border: isMono ? '1px solid #333333' : '1px solid #2d303f',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#9ca3af'
+                color: isMono ? '#a3a3a3' : '#9ca3af'
               }}
             >
               <User size={18} />
@@ -212,7 +213,7 @@ const Navbar = () => {
 
               <div
                 style={{
-                  color: '#cbd5e1',
+                  color: isMono ? '#f5f5f5' : '#cbd5e1',
                   fontSize: '12.5px',
                   fontWeight: '600'
                 }}
@@ -226,7 +227,7 @@ const Navbar = () => {
               >
                 <span
                   style={{
-                    color: '#9ca3af',
+                    color: isMono ? '#a3a3a3' : '#9ca3af',
                     fontSize: '11.5px'
                   }}
                 >
@@ -242,9 +243,9 @@ const Navbar = () => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '5px',
-                    backgroundColor: '#7f1d1d',
-                    color: '#fecaca',
-                    border: '1px solid #991b1b',
+                    backgroundColor: isMono ? '#262626' : '#7f1d1d',
+                    color: isMono ? '#e5e5e5' : '#fecaca',
+                    border: isMono ? '1px solid #404040' : '1px solid #991b1b',
                     borderRadius: '6px',
                     padding: '4px 9px',
                     fontSize: '10.5px',
@@ -255,12 +256,12 @@ const Navbar = () => {
                     whiteSpace: 'nowrap'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#991b1b';
-                    e.currentTarget.style.color = '#ffffff';
+                    e.currentTarget.style.backgroundColor = isMono ? '#ffffff' : '#991b1b';
+                    e.currentTarget.style.color = isMono ? '#0a0a0a' : '#ffffff';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#7f1d1d';
-                    e.currentTarget.style.color = '#fecaca';
+                    e.currentTarget.style.backgroundColor = isMono ? '#262626' : '#7f1d1d';
+                    e.currentTarget.style.color = isMono ? '#e5e5e5' : '#fecaca';
                   }}
                 >
                   <LogOut size={12} strokeWidth={2.3} />

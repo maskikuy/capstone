@@ -153,14 +153,14 @@ const OrderHistory = () => {
   };
 
   return (
-    <div style={{ backgroundColor: '#101116', color: '#f8fafc', minHeight: '100vh', padding: '24px 28px 60px' }}>
+    <div style={{ backgroundColor: '#0a0a0a', color: '#f5f5f5', minHeight: '100vh', padding: '24px 28px 60px' }}>
 
 
       <div className="mb-4">
-        <h3 style={{ color: '#f1f5f9', fontWeight: '700', fontSize: '1.45rem', margin: '0 0 6px' }}>
+        <h3 style={{ color: '#ffffff', fontWeight: '700', fontSize: '1.45rem', margin: '0 0 6px' }}>
           Riwayat Pesanan
         </h3>
-        <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>
+        <p style={{ color: '#a3a3a3', fontSize: '13px', margin: 0 }}>
           Daftar seluruh transaksi pemesanan kasir dan scan QR pelanggan
         </p>
       </div>
@@ -168,12 +168,12 @@ const OrderHistory = () => {
 
       <div
         style={{
-          backgroundColor: '#161720',
-          border: '1px solid #23253a',
+          backgroundColor: '#141414',
+          border: '1px solid #262626',
           borderRadius: '14px',
           padding: '18px 24px',
           marginBottom: '24px',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.25)'
+          boxShadow: '0 4px 14px rgba(0,0,0,0.35)'
         }}
       >
         <div className="row g-3 align-items-center">
@@ -181,8 +181,8 @@ const OrderHistory = () => {
           <div className="col-md-6 col-12">
             <div
               style={{
-                backgroundColor: '#0d0e17',
-                border: '1px solid #2a2d45',
+                backgroundColor: '#1a1a1a',
+                border: '1px solid #2e2e2e',
                 borderRadius: '8px',
                 padding: '9px 14px',
                 display: 'flex',
@@ -190,7 +190,7 @@ const OrderHistory = () => {
                 gap: '10px'
               }}
             >
-              <Search size={16} color="#64748b" />
+              <Search size={16} color="#737373" />
               <input
                 type="text"
                 placeholder="Cari nama pelanggan atau ID pesanan..."
@@ -200,7 +200,7 @@ const OrderHistory = () => {
                   backgroundColor: 'transparent',
                   border: 'none',
                   outline: 'none',
-                  color: '#f1f5f9',
+                  color: '#f5f5f5',
                   fontSize: '13px',
                   width: '100%'
                 }}
@@ -209,7 +209,7 @@ const OrderHistory = () => {
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: 0 }}
+                  style={{ background: 'none', border: 'none', color: '#737373', cursor: 'pointer', padding: 0 }}
                 >
                   ✕
                 </button>
@@ -219,17 +219,17 @@ const OrderHistory = () => {
 
 
           <div className="col-md-6 col-12 d-flex align-items-center justify-content-md-end gap-2">
-            <label style={{ fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', whiteSpace: 'nowrap' }}>
+            <label style={{ fontSize: '12.5px', color: '#a3a3a3', fontWeight: '600', whiteSpace: 'nowrap' }}>
               Filter Status:
             </label>
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               style={{
-                backgroundColor: '#0d0e17',
-                border: '1px solid #2a2d45',
+                backgroundColor: '#1a1a1a',
+                border: '1px solid #333333',
                 borderRadius: '8px',
-                color: '#f1f5f9',
+                color: '#f5f5f5',
                 fontSize: '13px',
                 padding: '8px 12px',
                 outline: 'none'
@@ -244,25 +244,25 @@ const OrderHistory = () => {
         </div>
 
 
-        <div style={{ marginTop: '14px', fontSize: '12px', color: '#64748b' }}>
-          Menampilkan <strong style={{ color: '#d8a744' }}>{filteredOrders.length}</strong> dari <strong>{orders.length}</strong> total transaksi
+        <div style={{ marginTop: '14px', fontSize: '12px', color: '#737373' }}>
+          Menampilkan <strong style={{ color: '#ffffff' }}>{filteredOrders.length}</strong> dari <strong style={{ color: '#d4d4d4' }}>{orders.length}</strong> total transaksi
         </div>
       </div>
 
 
       <div
         style={{
-          backgroundColor: '#161720',
-          border: '1px solid #23253a',
+          backgroundColor: '#141414',
+          border: '1px solid #262626',
           borderRadius: '14px',
           overflow: 'hidden',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.25)'
+          boxShadow: '0 4px 14px rgba(0,0,0,0.35)'
         }}
       >
         <div className="table-responsive" style={{ margin: 0 }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', color: '#cbd5e1' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', color: '#d4d4d4' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid #23253a' }}>
+              <tr style={{ borderBottom: '1px solid #262626' }}>
                 <th style={thStyle({ width: '70px', textAlign: 'center' })}>ID</th>
                 <th style={thStyle({ width: '140px' })}>Waktu</th>
                 <th style={thStyle({ width: '75px', textAlign: 'center' })}>Meja</th>
@@ -283,17 +283,17 @@ const OrderHistory = () => {
                   return (
                     <tr
                       key={order.id}
-                      style={{ borderBottom: '1px solid #1e2030' }}
-                      onMouseEnter={(e) => { [...e.currentTarget.cells].forEach(c => c.style.backgroundColor = '#1b1d2b'); }}
-                      onMouseLeave={(e) => { [...e.currentTarget.cells].forEach(c => c.style.backgroundColor = '#161720'); }}
+                      style={{ borderBottom: '1px solid #242424' }}
+                      onMouseEnter={(e) => { [...e.currentTarget.cells].forEach(c => c.style.backgroundColor = '#1c1c1c'); }}
+                      onMouseLeave={(e) => { [...e.currentTarget.cells].forEach(c => c.style.backgroundColor = '#141414'); }}
                     >
 
-                      <td style={tdStyle({ textAlign: 'center', color: '#94a3b8', fontWeight: '600' })}>
+                      <td style={tdStyle({ textAlign: 'center', color: '#a3a3a3', fontWeight: '600' })}>
                         #{order.id}
                       </td>
 
 
-                      <td style={tdStyle({ fontSize: '12px', color: '#94a3b8' })}>
+                      <td style={tdStyle({ fontSize: '12px', color: '#a3a3a3' })}>
                         {new Date(order.created_at).toLocaleString('id-ID', {
                           day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
                         })}
@@ -303,13 +303,13 @@ const OrderHistory = () => {
                       <td style={tdStyle({ textAlign: 'center' })}>
                         <span
                           style={{
-                            backgroundColor: '#26293d',
-                            color: '#f1f5f9',
+                            backgroundColor: '#1f1f1f',
+                            color: '#ffffff',
                             fontWeight: '700',
                             fontSize: '12.5px',
                             padding: '4px 9px',
                             borderRadius: '6px',
-                            border: '1px solid #363a54'
+                            border: '1px solid #333333'
                           }}
                         >
                           {order.table_number}
@@ -318,18 +318,18 @@ const OrderHistory = () => {
 
 
                       <td style={tdStyle({})}>
-                        <div style={{ color: '#f1f5f9', fontWeight: '600', fontSize: '13.5px' }}>
+                        <div style={{ color: '#ffffff', fontWeight: '600', fontSize: '13.5px' }}>
                           {order.customer_name}
                         </div>
                         {order.location && (
                           <span
                             style={{
                               fontSize: '10.5px',
-                              color: '#94a3b8',
-                              backgroundColor: '#1b1d2b',
+                              color: '#a3a3a3',
+                              backgroundColor: '#1f1f1f',
                               padding: '2px 7px',
                               borderRadius: '4px',
-                              border: '1px solid #282a3c',
+                              border: '1px solid #2e2e2e',
                               display: 'inline-block',
                               marginTop: '3px'
                             }}
@@ -340,7 +340,7 @@ const OrderHistory = () => {
                       </td>
 
 
-                      <td style={tdStyle({ color: '#f1f5f9', fontWeight: '700', fontSize: '14px' })}>
+                      <td style={tdStyle({ color: '#ffffff', fontWeight: '700', fontSize: '14px' })}>
                         Rp {parseInt(order.total_amount).toLocaleString('id-ID')}
                       </td>
 
@@ -352,9 +352,9 @@ const OrderHistory = () => {
                             onClick={() => updatePaymentStatus(order.id, order.payment_status)}
                             title="Klik untuk ubah status pembayaran"
                             style={{
-                              backgroundColor: isPaid ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                              border: `1px solid ${isPaid ? '#166534' : '#7f1d1d'}`,
-                              color: isPaid ? '#4ade80' : '#f87171',
+                              backgroundColor: isPaid ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
+                              border: `1px solid ${isPaid ? 'rgba(255, 255, 255, 0.35)' : '#333333'}`,
+                              color: isPaid ? '#ffffff' : '#a3a3a3',
                               fontSize: '11px',
                               fontWeight: '600',
                               borderRadius: '9999px',
@@ -367,7 +367,7 @@ const OrderHistory = () => {
                           >
                             <span>{isPaid ? '✓ LUNAS' : '○ PENDING'}</span>
                           </button>
-                          <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase' }}>
+                          <span style={{ fontSize: '11px', color: '#737373', textTransform: 'uppercase' }}>
                             via {order.payment_method}
                           </span>
                         </div>
@@ -382,9 +382,9 @@ const OrderHistory = () => {
                             borderRadius: '9999px',
                             fontSize: '11px',
                             fontWeight: '600',
-                            backgroundColor: isCompleted ? 'rgba(34, 197, 94, 0.12)' : isProcessing ? 'rgba(216, 167, 68, 0.15)' : 'rgba(148, 163, 184, 0.12)',
-                            color: isCompleted ? '#4ade80' : isProcessing ? '#d8a744' : '#94a3b8',
-                            border: `1px solid ${isCompleted ? '#166534' : isProcessing ? '#785a28' : '#334155'}`
+                            backgroundColor: isCompleted ? 'rgba(255, 255, 255, 0.14)' : isProcessing ? 'rgba(255, 255, 255, 0.08)' : '#1a1a1a',
+                            color: isCompleted ? '#ffffff' : isProcessing ? '#e5e5e5' : '#a3a3a3',
+                            border: `1px solid ${isCompleted ? 'rgba(255, 255, 255, 0.35)' : isProcessing ? '#525252' : '#333333'}`
                           }}
                         >
                           {order.order_status.toUpperCase()}
@@ -405,9 +405,9 @@ const OrderHistory = () => {
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              backgroundColor: '#1f2235',
-                              border: '1px solid #2e3566',
-                              color: '#93c5fd',
+                              backgroundColor: '#1f1f1f',
+                              border: '1px solid #333333',
+                              color: '#e5e5e5',
                               borderRadius: '7px',
                               padding: 0,
                               cursor: 'pointer',
@@ -429,8 +429,8 @@ const OrderHistory = () => {
                               alignItems: 'center',
                               justifyContent: 'center',
                               backgroundColor: 'transparent',
-                              border: '1px solid #c9973b',
-                              color: '#e0ad48',
+                              border: '1px solid #404040',
+                              color: '#e5e5e5',
                               borderRadius: '7px',
                               padding: 0,
                               cursor: 'pointer',
@@ -451,9 +451,9 @@ const OrderHistory = () => {
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              backgroundColor: '#7f1d1d',
-                              border: 'none',
-                              color: '#fca5a5',
+                              backgroundColor: '#242424',
+                              border: '1px solid #404040',
+                              color: '#d4d4d4',
                               borderRadius: '7px',
                               padding: 0,
                               cursor: 'pointer',
@@ -469,7 +469,7 @@ const OrderHistory = () => {
                 })
               ) : (
                 <tr>
-                  <td colSpan="8" style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+                  <td colSpan="8" style={{ textAlign: 'center', padding: '40px', color: '#737373' }}>
                     Tidak ada data riwayat pesanan.
                   </td>
                 </tr>
@@ -485,7 +485,7 @@ const OrderHistory = () => {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.7)',
+            backgroundColor: 'rgba(0,0,0,0.78)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -495,12 +495,12 @@ const OrderHistory = () => {
         >
           <div
             style={{
-              backgroundColor: '#161720',
-              border: '1px solid #23253a',
+              backgroundColor: '#141414',
+              border: '1px solid #333333',
               borderRadius: '16px',
               maxWidth: '520px',
               width: '100%',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.6)',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.7)',
               overflow: 'hidden'
             }}
           >
@@ -508,23 +508,24 @@ const OrderHistory = () => {
             <div
               style={{
                 padding: '18px 24px',
-                borderBottom: '1px solid #23253a',
+                borderBottom: '1px solid #262626',
+                backgroundColor: '#181818',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center'
               }}
             >
               <div>
-                <h5 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#f1f5f9' }}>
+                <h5 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#ffffff' }}>
                   Detail Pesanan #{selectedOrder.id}
                 </h5>
-                <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                <span style={{ fontSize: '12px', color: '#a3a3a3' }}>
                   Meja {selectedOrder.table_number} · {selectedOrder.customer_name}
                 </span>
               </div>
               <button
                 onClick={handleCloseModal}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 4 }}
+                style={{ background: 'none', border: 'none', color: '#a3a3a3', cursor: 'pointer', padding: 4 }}
               >
                 <X size={20} />
               </button>
@@ -537,15 +538,16 @@ const OrderHistory = () => {
                   display: 'flex',
                   justifyContent: 'space-between',
                   padding: '10px 14px',
-                  backgroundColor: '#0d0e17',
+                  backgroundColor: '#111111',
+                  border: '1px solid #262626',
                   borderRadius: '8px',
                   marginBottom: '16px',
                   fontSize: '12.5px',
-                  color: '#cbd5e1'
+                  color: '#d4d4d4'
                 }}
               >
-                <div>Lokasi: <strong style={{ color: '#f1f5f9' }}>{selectedOrder.location || 'Dine-In'}</strong></div>
-                <div>Metode: <strong style={{ color: '#d8a744' }}>{selectedOrder.payment_method?.toUpperCase()}</strong></div>
+                <div>Lokasi: <strong style={{ color: '#ffffff' }}>{selectedOrder.location || 'Dine-In'}</strong></div>
+                <div>Metode: <strong style={{ color: '#ffffff' }}>{selectedOrder.payment_method?.toUpperCase()}</strong></div>
               </div>
 
 
@@ -562,30 +564,30 @@ const OrderHistory = () => {
                       key={idx}
                       style={{
                         padding: '12px',
-                        backgroundColor: '#1b1d2b',
-                        border: '1px solid #25283c',
+                        backgroundColor: '#1a1a1a',
+                        border: '1px solid #2e2e2e',
                         borderRadius: '8px'
                       }}
                     >
                       <div className="d-flex justify-content-between align-items-center">
-                        <span style={{ fontWeight: '600', color: '#f1f5f9', fontSize: '13.5px' }}>
+                        <span style={{ fontWeight: '600', color: '#ffffff', fontSize: '13.5px' }}>
                           {item.quantity}x {item.product_name}
                         </span>
-                        <span style={{ fontWeight: '700', color: '#d8a744', fontSize: '13.5px' }}>
+                        <span style={{ fontWeight: '700', color: '#ffffff', fontSize: '13.5px' }}>
                           Rp {parseInt(subtotal).toLocaleString('id-ID')}
                         </span>
                       </div>
 
 
                       {item.variants && item.variants.map((v, vIdx) => (
-                        <div key={vIdx} style={{ fontSize: '11.5px', color: '#94a3b8', marginTop: '2px', marginLeft: '14px' }}>
+                        <div key={vIdx} style={{ fontSize: '11.5px', color: '#a3a3a3', marginTop: '2px', marginLeft: '14px' }}>
                           + {v.variant_name} (Rp {parseInt(v.variant_price).toLocaleString('id-ID')})
                         </div>
                       ))}
 
 
                       {item.notes && (
-                        <div style={{ fontSize: '11px', color: '#f87171', marginTop: '4px', marginLeft: '14px' }}>
+                        <div style={{ fontSize: '11px', color: '#d4d4d4', marginTop: '4px', marginLeft: '14px' }}>
                           📝 Note: {item.notes}
                         </div>
                       )}
@@ -596,11 +598,11 @@ const OrderHistory = () => {
 
               {parseFloat(selectedOrder.discount_amount || 0) > 0 && (
                 <div style={{ marginBottom: '8px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#94a3b8', marginBottom: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#a3a3a3', marginBottom: '4px' }}>
                     <span>Subtotal:</span>
                     <span>Rp {parseInt(selectedOrder.subtotal || selectedOrder.total_amount).toLocaleString('id-ID')}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#22c55e', fontWeight: '600' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#e5e5e5', fontWeight: '600' }}>
                     <span>Diskon ({selectedOrder.discount_name || 'Promo'}):</span>
                     <span>- Rp {parseInt(selectedOrder.discount_amount).toLocaleString('id-ID')}</span>
                   </div>
@@ -613,11 +615,11 @@ const OrderHistory = () => {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   paddingTop: '12px',
-                  borderTop: '1px solid #23253a'
+                  borderTop: '1px solid #262626'
                 }}
               >
-                <span style={{ fontSize: '14px', color: '#94a3b8', fontWeight: '600' }}>Total Pembayaran</span>
-                <span style={{ fontSize: '18px', color: '#f1f5f9', fontWeight: '800' }}>
+                <span style={{ fontSize: '14px', color: '#a3a3a3', fontWeight: '600' }}>Total Pembayaran</span>
+                <span style={{ fontSize: '18px', color: '#ffffff', fontWeight: '800' }}>
                   Rp {parseInt(selectedOrder.total_amount).toLocaleString('id-ID')}
                 </span>
               </div>
@@ -627,20 +629,20 @@ const OrderHistory = () => {
             <div
               style={{
                 padding: '16px 24px',
-                borderTop: '1px solid #23253a',
+                borderTop: '1px solid #262626',
                 display: 'flex',
                 justifyContent: 'flex-end',
                 gap: '10px',
-                backgroundColor: '#12131b'
+                backgroundColor: '#111111'
               }}
             >
               <button
                 type="button"
                 onClick={() => handleManualPrint('kitchen')}
                 style={{
-                  backgroundColor: '#26293d',
-                  border: '1px solid #363a54',
-                  color: '#cbd5e1',
+                  backgroundColor: '#1f1f1f',
+                  border: '1px solid #333333',
+                  color: '#e5e5e5',
                   borderRadius: '8px',
                   padding: '8px 14px',
                   fontSize: '12.5px',
@@ -651,7 +653,7 @@ const OrderHistory = () => {
                   gap: '6px'
                 }}
               >
-                <Printer size={14} color="#d8a744" />
+                <Printer size={14} color="#ffffff" />
                 Tiket Dapur
               </button>
 
@@ -659,9 +661,9 @@ const OrderHistory = () => {
                 type="button"
                 onClick={() => handleManualPrint('customer')}
                 style={{
-                  backgroundColor: '#c9973b',
+                  backgroundColor: '#ffffff',
                   border: 'none',
-                  color: '#101116',
+                  color: '#0a0a0a',
                   borderRadius: '8px',
                   padding: '8px 16px',
                   fontSize: '12.5px',
@@ -681,8 +683,8 @@ const OrderHistory = () => {
                 onClick={handleCloseModal}
                 style={{
                   backgroundColor: 'transparent',
-                  border: '1px solid #2d3045',
-                  color: '#94a3b8',
+                  border: '1px solid #333333',
+                  color: '#a3a3a3',
                   borderRadius: '8px',
                   padding: '8px 14px',
                   fontSize: '12.5px',
@@ -702,7 +704,7 @@ const OrderHistory = () => {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.7)',
+            backgroundColor: 'rgba(0,0,0,0.78)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -712,30 +714,31 @@ const OrderHistory = () => {
         >
           <div
             style={{
-              backgroundColor: '#161720',
-              border: '1px solid #23253a',
+              backgroundColor: '#141414',
+              border: '1px solid #333333',
               borderRadius: '16px',
               maxWidth: '480px',
               width: '100%',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.6)',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.7)',
               overflow: 'hidden'
             }}
           >
             <div
               style={{
                 padding: '18px 24px',
-                borderBottom: '1px solid #23253a',
+                borderBottom: '1px solid #262626',
+                backgroundColor: '#181818',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center'
               }}
             >
-              <h5 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#f1f5f9' }}>
+              <h5 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#ffffff' }}>
                 Edit Pesanan #{editFormData.id}
               </h5>
               <button
                 onClick={() => setShowEditModal(false)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 4 }}
+                style={{ background: 'none', border: 'none', color: '#a3a3a3', cursor: 'pointer', padding: 4 }}
               >
                 <X size={20} />
               </button>
@@ -743,7 +746,7 @@ const OrderHistory = () => {
 
             <div style={{ padding: '20px 24px' }}>
               <div className="mb-3">
-                <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', color: '#d4d4d4', fontWeight: '600', marginBottom: '6px' }}>
                   Nama Pelanggan
                 </label>
                 <input
@@ -756,7 +759,7 @@ const OrderHistory = () => {
               </div>
 
               <div className="mb-3">
-                <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', color: '#d4d4d4', fontWeight: '600', marginBottom: '6px' }}>
                   Nomor Meja
                 </label>
                 <input
@@ -769,7 +772,7 @@ const OrderHistory = () => {
               </div>
 
               <div className="mb-3">
-                <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', color: '#d4d4d4', fontWeight: '600', marginBottom: '6px' }}>
                   Status Pesanan
                 </label>
                 <select
@@ -785,7 +788,7 @@ const OrderHistory = () => {
               </div>
 
               <div className="mb-4">
-                <label style={{ display: 'block', fontSize: '12.5px', color: '#94a3b8', fontWeight: '600', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '12.5px', color: '#d4d4d4', fontWeight: '600', marginBottom: '6px' }}>
                   Status Pembayaran
                 </label>
                 <select
@@ -805,8 +808,8 @@ const OrderHistory = () => {
                   onClick={() => setShowEditModal(false)}
                   style={{
                     backgroundColor: 'transparent',
-                    border: '1px solid #2d3045',
-                    color: '#94a3b8',
+                    border: '1px solid #333333',
+                    color: '#a3a3a3',
                     borderRadius: '8px',
                     padding: '8px 16px',
                     fontSize: '12.5px',
@@ -819,8 +822,8 @@ const OrderHistory = () => {
                   type="button"
                   onClick={handleSaveEdit}
                   style={{
-                    backgroundColor: '#c9973b',
-                    color: '#101116',
+                    backgroundColor: '#ffffff',
+                    color: '#0a0a0a',
                     border: 'none',
                     borderRadius: '8px',
                     padding: '8px 20px',
@@ -841,10 +844,10 @@ const OrderHistory = () => {
 };
 
 const inputStyle = {
-  backgroundColor: '#0d0e17',
-  border: '1px solid #2a2d45',
+  backgroundColor: '#1a1a1a',
+  border: '1px solid #333333',
   borderRadius: '8px',
-  color: '#f1f5f9',
+  color: '#f5f5f5',
   fontSize: '13px',
   padding: '10px 14px',
   width: '100%',
@@ -853,8 +856,8 @@ const inputStyle = {
 };
 
 const thStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#94a3b8',
+  backgroundColor: '#141414',
+  color: '#a3a3a3',
   fontSize: '13px',
   fontWeight: '600',
   padding: '16px 18px',
@@ -866,8 +869,8 @@ const thStyle = (extra = {}) => ({
 });
 
 const tdStyle = (extra = {}) => ({
-  backgroundColor: '#161720',
-  color: '#cbd5e1',
+  backgroundColor: '#141414',
+  color: '#d4d4d4',
   fontSize: '13.5px',
   padding: '16px 18px',
   verticalAlign: 'middle',

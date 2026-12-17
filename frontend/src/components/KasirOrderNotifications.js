@@ -89,6 +89,14 @@ export const KasirOrderNotificationProvider = ({ children }) => {
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const wakeLockRef = useRef(null);
   const keepAwakeKey = `${userStorageKey}_keep_screen_awake`;
+  const pushPromptDismissedKey = `${userStorageKey}_push_prompt_dismissed`;
+  const [pushPromptDismissed, setPushPromptDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(pushPromptDismissedKey) === '1';
+    } catch (error) {
+      return false;
+    }
+  });
   const audioRef = useRef(null);
   const audioUnlockedRef = useRef(false);
   const unreadIdsRef = useRef(readStoredIds(unreadKey));
@@ -241,10 +249,35 @@ export const KasirOrderNotificationProvider = ({ children }) => {
     }
   }, []);
 
+  const dismissPushPrompt = useCallback(() => {
+    setPushPromptDismissed(true);
+    try {
+      localStorage.setItem(pushPromptDismissedKey, '1');
+    } catch (error) {
+      console.warn('Status banner notifikasi tidak dapat disimpan:', error);
+    }
+  }, [pushPromptDismissedKey]);
+
   const activateBackgroundNotifications = useCallback(async () => {
-    if (!isKasir || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    if (!isKasir) return;
+
+    dismissPushPrompt();
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
       setPushMessage('Browser ini belum mendukung notifikasi latar belakang.');
       return;
+    }
+
+    setPushBusy(true);
+    setPushMessage('');
+
+    let permissionPromise;
+    try {
+      permissionPromise = Notification.permission === 'default'
+        ? Notification.requestPermission()
+        : Promise.resolve(Notification.permission);
+    } catch (error) {
+      permissionPromise = Promise.resolve(Notification.permission);
     }
 
     let wakeLockPromise = null;
@@ -252,11 +285,19 @@ export const KasirOrderNotificationProvider = ({ children }) => {
       wakeLockPromise = requestScreenWakeLock();
     }
 
-    setPushBusy(true);
-    setPushMessage('');
+    if (audioRef.current) {
+      audioRef.current.play().then(() => {
+        audioUnlockedRef.current = true;
+        setSoundBlocked(false);
+        if (audioRef.current && alertIdsRef.current.length === 0) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+        }
+      }).catch(() => setSoundBlocked(true));
+    }
+
     try {
-      let permission = Notification.permission;
-      if (permission === 'default') permission = await Notification.requestPermission();
+      const permission = await permissionPromise;
       if (permission !== 'granted') throw new Error('Izin notifikasi belum diberikan. Izinkan notifikasi untuk situs ini melalui pengaturan browser.');
 
       const registration = await navigator.serviceWorker.register('/service-worker.js');
@@ -279,27 +320,25 @@ export const KasirOrderNotificationProvider = ({ children }) => {
         if (locked) localStorage.setItem(keepAwakeKey, '1');
         else setPushMessage('Notifikasi latar belakang aktif. Browser tidak dapat menjaga layar tetap menyala pada kondisi ini.');
       }
-      if (audioRef.current) {
-        audioRef.current.play().then(() => {
-          audioRef.current.pause();
-          audioRef.current.currentTime = 0;
-          setSoundBlocked(false);
-        }).catch(() => setSoundBlocked(true));
-      }
     } catch (error) {
       if (wakeLockPromise) {
         const lockSucceeded = await wakeLockPromise;
-        if (lockSucceeded && wakeLockRef.current) {
-          await wakeLockRef.current.release();
-          wakeLockRef.current = null;
-        }
+        if (lockSucceeded) localStorage.setItem(keepAwakeKey, '1');
       }
       const message = error?.response?.data?.error || error.message || 'Gagal mengaktifkan notifikasi latar belakang.';
       setPushMessage(message);
     } finally {
       setPushBusy(false);
     }
-  }, [isKasir, keepAwakeKey, requestScreenWakeLock]);
+  }, [isKasir, dismissPushPrompt, keepAwakeKey, requestScreenWakeLock]);
+
+  useEffect(() => {
+    if (!pushMessage) return undefined;
+    const timeoutId = setTimeout(() => {
+      setPushMessage('');
+    }, 4500);
+    return () => clearTimeout(timeoutId);
+  }, [pushMessage]);
 
   useEffect(() => {
     if (!isKasir || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return undefined;
@@ -312,7 +351,10 @@ export const KasirOrderNotificationProvider = ({ children }) => {
         const subscription = await registration.pushManager.getSubscription();
         if (subscription && Notification.permission === 'granted') {
           await api.post('/notifications/push-subscriptions', subscription.toJSON());
-          if (!cancelled) setPushEnabled(true);
+          if (!cancelled) {
+            setPushEnabled(true);
+            dismissPushPrompt();
+          }
         }
       } catch (error) {
         if (!cancelled) console.warn('Subscription notifikasi belum tersinkron:', error?.response?.data || error);
@@ -320,7 +362,7 @@ export const KasirOrderNotificationProvider = ({ children }) => {
     };
     syncExistingSubscription();
     return () => { cancelled = true; };
-  }, [isKasir]);
+  }, [isKasir, dismissPushPrompt]);
 
   useEffect(() => {
     if (!isKasir) return undefined;
@@ -469,18 +511,39 @@ export const KasirOrderNotificationProvider = ({ children }) => {
   return (
     <KasirOrderNotificationContext.Provider value={contextValue}>
       {children}
-      {isKasir && !pushEnabled && (
-        <div style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1190, width: 'min(330px, calc(100vw - 36px))', padding: '12px 14px', borderRadius: '12px', background: '#171923', border: '1px solid #4b4028', boxShadow: '0 10px 28px rgba(0,0,0,.3)' }}>
-          <div style={{ color: '#f1f5f9', fontSize: '0.78rem', fontWeight: 800, marginBottom: '4px' }}>Aktifkan notifikasi latar belakang</div>
-          <div style={{ color: '#9ca3af', fontSize: '0.68rem', lineHeight: 1.45, marginBottom: '9px' }}>Agar pesanan tetap memberi notifikasi saat tab tidak terbuka.</div>
-          <button type="button" disabled={pushBusy} onClick={activateBackgroundNotifications} style={{ width: '100%', border: 0, borderRadius: '8px', padding: '8px 10px', background: '#d8a744', color: '#171923', fontWeight: 800, fontSize: '0.72rem', cursor: pushBusy ? 'wait' : 'pointer', opacity: pushBusy ? 0.7 : 1 }}>
+      {isKasir && !pushEnabled && !pushPromptDismissed && (
+        <div style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1190, width: 'min(330px, calc(100vw - 36px))', padding: '12px 14px', borderRadius: '12px', background: '#141414', border: '1px solid #333333', boxShadow: '0 10px 28px rgba(0,0,0,.45)' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+            <div style={{ color: '#ffffff', fontSize: '0.78rem', fontWeight: 800 }}>Aktifkan notifikasi latar belakang</div>
+            <button
+              type="button"
+              onClick={dismissPushPrompt}
+              aria-label="Tutup pengingat notifikasi"
+              title="Tutup"
+              style={{ width: '22px', height: '22px', flex: '0 0 22px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #333333', borderRadius: '6px', background: '#262626', color: '#d4d4d4', cursor: 'pointer', padding: 0 }}
+            >
+              <X size={13} />
+            </button>
+          </div>
+          <div style={{ color: '#a3a3a3', fontSize: '0.68rem', lineHeight: 1.45, marginBottom: '9px' }}>Agar pesanan tetap memberi notifikasi saat tab tidak terbuka.</div>
+          <button type="button" disabled={pushBusy} onClick={activateBackgroundNotifications} style={{ width: '100%', border: 0, borderRadius: '8px', padding: '8px 10px', background: '#ffffff', color: '#0a0a0a', fontWeight: 800, fontSize: '0.72rem', cursor: pushBusy ? 'wait' : 'pointer', opacity: pushBusy ? 0.7 : 1 }}>
             {pushBusy ? 'Mengaktifkan...' : 'Aktifkan Notifikasi & Jaga Layar'}
           </button>
-          {pushMessage && <div role="status" style={{ color: '#e5bd65', fontSize: '0.65rem', marginTop: '7px', lineHeight: 1.4 }}>{pushMessage}</div>}
         </div>
       )}
-      {isKasir && pushEnabled && pushMessage && (
-        <div role="status" style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1180, maxWidth: '300px', padding: '8px 11px', borderRadius: '9px', background: '#171923', border: '1px solid #315b43', color: '#86efac', fontSize: '0.66rem' }}>{pushMessage}</div>
+      {isKasir && pushMessage && (pushEnabled || pushPromptDismissed) && (
+        <div role="status" style={{ position: 'fixed', top: '88px', right: '18px', zIndex: 1180, maxWidth: '320px', display: 'flex', alignItems: 'flex-start', gap: '8px', padding: '8px 11px', borderRadius: '9px', background: '#141414', border: '1px solid #404040', color: '#e5e5e5', fontSize: '0.66rem', lineHeight: 1.4, boxShadow: '0 8px 24px rgba(0,0,0,.4)' }}>
+          <span style={{ flex: 1 }}>{pushMessage}</span>
+          <button
+            type="button"
+            onClick={() => setPushMessage('')}
+            aria-label="Tutup pesan status notifikasi"
+            title="Tutup"
+            style={{ width: '20px', height: '20px', flex: '0 0 20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: '5px', background: 'transparent', color: '#a3a3a3', cursor: 'pointer', padding: 0 }}
+          >
+            <X size={13} />
+          </button>
+        </div>
       )}
       {isKasir && (
         <KasirNewOrderBanner
@@ -500,21 +563,21 @@ const KasirNewOrderBanner = ({ count, onDismiss, onEnableSound, soundBlocked }) 
     <div role="alert" aria-live="assertive" style={{
       position: 'fixed', top: '88px', left: '18px', width: 'min(360px, calc(100vw - 36px))', zIndex: 1200,
       display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 15px', borderRadius: '14px',
-      background: 'linear-gradient(135deg, #202432 0%, #171923 100%)',
-      border: '1px solid rgba(216, 167, 68, 0.8)', boxShadow: '0 14px 38px rgba(0,0,0,0.42)', color: '#f8fafc'
+      background: 'linear-gradient(135deg, #1f1f1f 0%, #141414 100%)',
+      border: '1px solid rgba(255, 255, 255, 0.45)', boxShadow: '0 14px 38px rgba(0,0,0,0.55)', color: '#ffffff'
     }}>
-      <div style={{ width: '40px', height: '40px', flex: '0 0 40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '11px', background: 'rgba(216,167,68,0.15)', color: '#e5b34c' }}>
+      <div style={{ width: '40px', height: '40px', flex: '0 0 40px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '11px', background: 'rgba(255,255,255,0.12)', color: '#ffffff' }}>
         <BellRing size={20} />
       </div>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontWeight: 800, fontSize: '0.92rem', lineHeight: 1.3 }}>{count} pesanan baru masuk!</div>
         {soundBlocked && (
-          <button type="button" onClick={onEnableSound} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', marginTop: '7px', padding: 0, border: 0, background: 'transparent', color: '#e5b34c', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer' }}>
+          <button type="button" onClick={onEnableSound} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', marginTop: '7px', padding: 0, border: 0, background: 'transparent', color: '#e5e5e5', fontSize: '0.7rem', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}>
             <Volume2 size={13} /> Aktifkan suara notifikasi
           </button>
         )}
       </div>
-      <button type="button" onClick={onDismiss} aria-label="Tutup notifikasi pesanan baru" title="Tutup notifikasi dan hentikan suara" style={{ width: '30px', height: '30px', flex: '0 0 30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 0, borderRadius: '8px', background: 'rgba(255,255,255,0.07)', color: '#f8fafc', cursor: 'pointer' }}>
+      <button type="button" onClick={onDismiss} aria-label="Tutup notifikasi pesanan baru" title="Tutup notifikasi dan hentikan suara" style={{ width: '30px', height: '30px', flex: '0 0 30px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #333333', borderRadius: '8px', background: '#262626', color: '#ffffff', cursor: 'pointer' }}>
         <X size={17} />
       </button>
     </div>

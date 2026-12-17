@@ -24,10 +24,13 @@ import KasirPOS from './pages/kasir/POS';
 import Welcome from './pages/Welcome';
 import { KasirOrderNotificationProvider } from './components/KasirOrderNotifications';
 
-const DashboardLayout = () => (
+const DashboardLayout = ({ monochrome = false }) => (
   <KasirOrderNotificationProvider>
-    <div style={{ minHeight: '100vh', backgroundColor: '#101116', color: '#f8fafc' }}>
-      <Navbar />
+    <div
+      className={monochrome ? 'admin-monochrome' : undefined}
+      style={{ minHeight: '100vh', backgroundColor: monochrome ? '#0a0a0a' : '#101116', color: monochrome ? '#f5f5f5' : '#f8fafc' }}
+    >
+      <Navbar monochrome={monochrome} />
       <div className="container-fluid px-3 px-md-4 pb-4">
         <Outlet />
       </div>
@@ -70,7 +73,7 @@ function App() {
         <Route path="/customer/status" element={<OrderStatus />} />
         <Route path="/customer/payment-qris" element={<PaymentQris />} />
 
-        <Route element={<ProtectedRoute allowedRole="admin"><DashboardLayout /></ProtectedRoute>}>
+        <Route element={<ProtectedRoute allowedRole="admin"><DashboardLayout monochrome /></ProtectedRoute>}>
           <Route path="/admin/dashboard" element={<Dashboard />} />
           <Route path="/admin/products" element={<ProductList />} />
           <Route path="/admin/product/new" element={<ProductForm />} />
@@ -84,7 +87,7 @@ function App() {
           <Route path="/admin/qris-settings" element={<Navigate to="/admin/google-review" replace />} />
         </Route>
 
-        <Route element={<ProtectedRoute allowedRole="kasir"><DashboardLayout /></ProtectedRoute>}>
+        <Route element={<ProtectedRoute allowedRole="kasir"><DashboardLayout monochrome /></ProtectedRoute>}>
           <Route path="/kasir/pos" element={<KasirPOS />} />
           <Route path="/kasir/dashboard" element={<KitchenDashboard />} />
           <Route path="/kitchen/dashboard" element={<KitchenDashboard />} />
