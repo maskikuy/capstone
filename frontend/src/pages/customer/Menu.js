@@ -2159,7 +2159,7 @@ const Menu = () => {
             >
               <div className="modal-header border-0 pb-0 pt-4 px-4 d-flex justify-content-between align-items-center">
                 <h5 className="modal-title fw-bold" style={{ color: '#ffffff', fontSize: '1.2rem' }}>
-                  📜 Riwayat Pesanan
+                  Riwayat Pesanan
                 </h5>
 
                 <button
@@ -2254,7 +2254,7 @@ const Menu = () => {
                               border: '1px solid #3a3a3a'
                             }}
                           >
-                            Lacak Status ⚡
+                            Lacak Status
                           </span>
                         </div>
                       </div>
