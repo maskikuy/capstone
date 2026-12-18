@@ -11,7 +11,6 @@ import Discounts from './pages/admin/Discounts';
 import Users from './pages/admin/Users';
 import OrderHistory from './pages/admin/OrderHistory';
 import Dashboard from './pages/admin/Dashboard';
-import RevenueDetail from './pages/admin/RevenueDetail';
 import GoogleReview from './pages/admin/GoogleReview';
 import KitchenDashboard from './pages/kitchen/Dashboard';
 import CustomerMenu from './pages/customer/Menu';
@@ -76,7 +75,6 @@ function App() {
 
         <Route element={<ProtectedRoute allowedRole="admin"><DashboardLayout monochrome /></ProtectedRoute>}>
           <Route path="/admin/dashboard" element={<Dashboard />} />
-          <Route path="/admin/revenue" element={<RevenueDetail />} />
           <Route path="/admin/products" element={<ProductList />} />
           <Route path="/admin/product/new" element={<ProductForm />} />
           <Route path="/admin/product/edit/:id" element={<ProductForm />} />

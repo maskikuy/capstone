@@ -58,7 +58,10 @@ export const getVariantIngredientChanges = async (conn, variantId) => {
          ORDER BY pvr.id ASC`,
         [variantId]
     );
-    return rows;
+    return rows.map((row) => ({
+        ...row,
+        quantity_adjustment: Number(row.quantity_adjustment)
+    }));
 };
 
 export const saveVariantIngredientChanges = async (conn, variantId, productId, changes) => {
@@ -103,16 +106,21 @@ export const saveVariantIngredientChanges = async (conn, variantId, productId, c
     return true;
 };
 
+const normalizeSelectionMode = (mode) => (
+    String(mode || '').trim().toLowerCase() === 'single' ? 'single' : 'multiple'
+);
+
 export const createProductVariant = async (conn, variantData) => {
     const productId = Number(variantData.product_id);
     const name = String(variantData.name || '').trim();
     const extraPrice = Number(variantData.extra_price) || 0;
+    const selectionMode = normalizeSelectionMode(variantData.selection_mode);
     if (!Number.isInteger(productId) || productId <= 0 || !name) {
         throw makeVariantError('VARIANT_INVALID_DATA', 'Menu dan nama varian wajib diisi.');
     }
     const [result] = await conn.execute(
-        'INSERT INTO product_variants (product_id, name, extra_price) VALUES (?, ?, ?)',
-        [productId, name, extraPrice]
+        'INSERT INTO product_variants (product_id, name, extra_price, selection_mode) VALUES (?, ?, ?, ?)',
+        [productId, name, extraPrice, selectionMode]
     );
     await saveVariantIngredientChanges(conn, result.insertId, productId, variantData.ingredient_changes || []);
     Logger.info(`Product variant created with ID: ${result.insertId}`);
@@ -123,12 +131,13 @@ export const updateProductVariant = async (conn, variantId, variantData) => {
     const productId = Number(variantData.product_id);
     const name = String(variantData.name || '').trim();
     const extraPrice = Number(variantData.extra_price) || 0;
+    const selectionMode = normalizeSelectionMode(variantData.selection_mode);
     if (!Number.isInteger(productId) || productId <= 0 || !name) {
         throw makeVariantError('VARIANT_INVALID_DATA', 'Menu dan nama varian wajib diisi.');
     }
     const [result] = await conn.execute(
-        'UPDATE product_variants SET product_id = ?, name = ?, extra_price = ? WHERE id = ?',
-        [productId, name, extraPrice, variantId]
+        'UPDATE product_variants SET product_id = ?, name = ?, extra_price = ?, selection_mode = ? WHERE id = ?',
+        [productId, name, extraPrice, selectionMode, variantId]
     );
     if (result.affectedRows === 0) {
         const existing = await getProductVariantById(conn, variantId);

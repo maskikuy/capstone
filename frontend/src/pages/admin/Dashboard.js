@@ -2,14 +2,20 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import api from '../../utils/api';
 import ProductImage from '../../components/ProductImage';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Banknote,
   FileText,
   Users,
   Clock,
   ChevronRight,
+  Search,
+  X,
   ArrowUpRight,
+  Receipt,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Calendar
 } from 'lucide-react';
 import {
@@ -31,23 +37,20 @@ const formatRupiah = (value) =>
   `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
 
 const Dashboard = () => {
-  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [period, setPeriod] = useState('today');
 
-  const now = useMemo(() => new Date(), []);
+  const now = new Date();
   const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const [customMonth, setCustomMonth] = useState(currentYearMonth);
 
-  const openRevenuePage = () => {
-    const query = period === 'custom_month'
-      ? `?period=${encodeURIComponent(period)}&month=${encodeURIComponent(customMonth)}`
-      : `?period=${encodeURIComponent(period)}`;
-    navigate(`/admin/revenue${query}`);
-  };
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [modalSearch, setModalSearch] = useState('');
+  const [modalPaymentFilter, setModalPaymentFilter] = useState('all');
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -68,6 +71,17 @@ const Dashboard = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && showDetailModal) {
+        setShowDetailModal(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showDetailModal]);
 
   const isOrderInPeriod = useCallback((orderDateStr, currentPeriod, chosenMonthStr) => {
     if (!orderDateStr) return false;
@@ -127,6 +141,31 @@ const Dashboard = () => {
     return 'OMZET';
   }, [period, customMonth]);
 
+  const getPeriodLabelFormatted = useCallback(() => {
+    const currDate = new Date();
+
+    if (period === 'today') {
+      return currDate.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    if (period === 'week') return '7 Hari Terakhir';
+
+    if (period === 'month') {
+      return `${MONTH_NAMES[currDate.getMonth()]} ${currDate.getFullYear()}`;
+    }
+
+    if (period === 'custom_month') {
+      const [year, month] = customMonth.split('-').map(Number);
+      return `${MONTH_NAMES[month - 1] || ''} ${year}`;
+    }
+
+    return '';
+  }, [period, customMonth]);
+
   const periodOrders = useMemo(() => {
     return orders.filter((o) =>
       isOrderInPeriod(o.created_at, period, customMonth)
@@ -152,6 +191,64 @@ const Dashboard = () => {
       0
     );
   }, [periodPaidOrders]);
+
+  const paymentMethodRevenue = useMemo(() => {
+    return periodPaidOrders.reduce((totals, order) => {
+      const method = String(order.payment_method || '').trim().toLowerCase();
+      const amount = Number(order.total_amount) || 0;
+      if (method === 'qris') {
+        totals.qris += amount;
+        totals.qrisCount += 1;
+      } else if (method === 'cash' || method === 'tunai') {
+        totals.cash += amount;
+        totals.cashCount += 1;
+      }
+      return totals;
+    }, { qris: 0, cash: 0, qrisCount: 0, cashCount: 0 });
+  }, [periodPaidOrders]);
+
+  const modalOrders = useMemo(() => {
+    let result = periodPaidOrders;
+
+    if (modalPaymentFilter !== 'all') {
+      result = result.filter((o) => {
+        const pm = (o.payment_method || '').toLowerCase();
+
+        if (modalPaymentFilter === 'qris') return pm === 'qris';
+        if (modalPaymentFilter === 'cash') return pm === 'cash' || pm === 'tunai';
+
+        return true;
+      });
+    }
+
+    if (modalSearch.trim()) {
+      const q = modalSearch.toLowerCase().trim();
+      const cleanTableQuery = q.replace(/^meja\s*/i, '').trim();
+
+      result = result.filter((o) => {
+        const idMatch = String(o.id || '').includes(q);
+        const nameMatch = (o.customer_name || '').toLowerCase().includes(q);
+
+        const tableValue = o.table_number ?? o.table ?? o.table_no ?? o.table_id ?? '';
+        const tableStr = String(tableValue).toLowerCase().replace(/^meja\s*/i, '').trim();
+        const normalizedTableQuery = cleanTableQuery || q.replace(/^meja\s*/i, '').trim();
+        const tableMatch = Boolean(tableStr) && (
+          tableStr.includes(normalizedTableQuery) ||
+          `meja ${tableStr}`.includes(q)
+        );
+
+        const locationMatch = (o.location || '').toLowerCase().includes(q);
+
+        const itemMatch = (o.items || []).some((it) =>
+          (it.product_name || '').toLowerCase().includes(q)
+        );
+
+        return idMatch || nameMatch || tableMatch || locationMatch || itemMatch;
+      });
+    }
+
+    return result;
+  }, [periodPaidOrders, modalPaymentFilter, modalSearch]);
 
   const activeOrdersCount = useMemo(() => {
     return orders.filter(
@@ -257,6 +354,21 @@ const Dashboard = () => {
 
     return 'Tren Penjualan (7 Hari Terakhir)';
   }, [period, customMonth, now]);
+
+  const formatDateTime = (dateStr) => {
+    if (!dateStr) return '-';
+
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return String(dateStr);
+
+    return d.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
   if (loading) {
     return (
@@ -373,14 +485,14 @@ const Dashboard = () => {
 
         <div className="col-12 col-sm-6 col-xl-3">
           <div
-            onClick={openRevenuePage}
-            title="Klik untuk membuka halaman rincian omzet"
+            onClick={() => setShowDetailModal(true)}
+            title="Klik untuk melihat rincian pesanan omzet ini"
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                openRevenuePage();
+                setShowDetailModal(true);
               }
             }}
             style={{
@@ -903,6 +1015,988 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+
+
+
+
+      {showDetailModal && (
+        <div
+          className="revenue-overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowDetailModal(false);
+            }
+          }}
+        >
+          <div
+            className="revenue-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="revenueTitle"
+          >
+
+
+            <div className="revenue-header">
+              <div>
+                <h4 id="revenueTitle">Rincian Omzet</h4>
+
+                <span className="revenue-period">
+                  {getPeriodLabelFormatted()}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="revenue-close"
+                onClick={() => setShowDetailModal(false)}
+                aria-label="Tutup rincian omzet"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+
+            <div className="revenue-summary">
+              <div className="revenue-total">
+                <span>Total Omzet</span>
+                <strong>{formatRupiah(periodRevenue)}</strong>
+              </div>
+
+              <div className="revenue-summary-stat">
+                <span>Transaksi Lunas</span>
+                <strong>{periodPaidOrders.length}</strong>
+              </div>
+
+              <div className="revenue-summary-stat">
+                <span>Rata-rata Transaksi</span>
+                <strong>
+                  {formatRupiah(
+                    periodPaidOrders.length > 0
+                      ? Math.round(periodRevenue / periodPaidOrders.length)
+                      : 0
+                  )}
+                </strong>
+              </div>
+
+              <div className="revenue-method-breakdown">
+                <div className="revenue-method-stat revenue-method-qris">
+                  <span>Total Pembayaran QRIS</span>
+                  <strong>{formatRupiah(paymentMethodRevenue.qris)}</strong>
+                  <small>{paymentMethodRevenue.qrisCount} transaksi lunas</small>
+                </div>
+                <div className="revenue-method-stat revenue-method-cash">
+                  <span>Total Pembayaran Tunai</span>
+                  <strong>{formatRupiah(paymentMethodRevenue.cash)}</strong>
+                  <small>{paymentMethodRevenue.cashCount} transaksi lunas</small>
+                </div>
+              </div>
+            </div>
+
+
+            <div className="revenue-tools">
+              <div className="revenue-search">
+                <Search size={17} />
+
+                <input
+                  type="text"
+                  placeholder="Cari nama pelanggan, ID, meja, atau menu..."
+                  value={modalSearch}
+                  onChange={(e) => setModalSearch(e.target.value)}
+                />
+
+                {modalSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setModalSearch('')}
+                    aria-label="Hapus pencarian"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              <div className="revenue-filter">
+                <span>Metode pembayaran</span>
+
+                <div className="revenue-filter-options">
+                  {[
+                    { key: 'all', label: 'Semua' },
+                    { key: 'qris', label: 'QRIS' },
+                    { key: 'cash', label: 'Tunai' }
+                  ].map((filter) => (
+                    <button
+                      key={filter.key}
+                      type="button"
+                      className={modalPaymentFilter === filter.key ? 'active' : ''}
+                      onClick={() => setModalPaymentFilter(filter.key)}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+
+            <div className="revenue-list">
+
+              <div className="revenue-list-heading">
+                <span>Daftar transaksi</span>
+
+                <span>
+                  {modalOrders.length} pesanan
+                </span>
+              </div>
+
+              {modalOrders.length === 0 ? (
+                <div className="revenue-empty">
+                  <Receipt size={30} />
+
+                  <strong>Pesanan tidak ditemukan</strong>
+
+                  <span>
+                    Coba ubah kata pencarian atau filter pembayaran.
+                  </span>
+                </div>
+              ) : (
+                modalOrders.map((order) => {
+                  const isExpanded = expandedOrderId === order.id;
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="revenue-order"
+                    >
+
+                      <div className="revenue-order-main">
+
+                        <div className="revenue-order-left">
+                          <span className="revenue-order-id">
+                            #{order.id}
+                          </span>
+
+                          <div className="revenue-customer">
+                            <strong>
+                              {order.customer_name || 'Pelanggan'}
+                            </strong>
+
+                            <span>
+                              {String(order.location || '').toLowerCase() === 'takeaway'
+                                ? 'Takeaway'
+                                : `Meja ${order.table_number || '-'} · ${order.location || 'Dine-In'}`}
+                            </span>
+                          </div>
+                        </div>
+
+                        <strong className="revenue-order-total">
+                          {formatRupiah(order.total_amount)}
+                        </strong>
+                      </div>
+
+
+                      <div className="revenue-order-info">
+                        <div className="revenue-badges">
+                          <span className="revenue-method">
+                            {order.payment_method || 'QRIS'}
+                          </span>
+
+                          <span className="revenue-status">
+                            <CheckCircle2 size={13} />
+                            Lunas
+                          </span>
+                        </div>
+
+                        <span className="revenue-date">
+                          <Clock size={13} />
+                          {formatDateTime(order.created_at)}
+                        </span>
+                      </div>
+
+
+                      <button
+                        type="button"
+                        className="revenue-detail-toggle"
+                        onClick={() => {
+                          setExpandedOrderId(isExpanded ? null : order.id);
+                        }}
+                        aria-expanded={isExpanded}
+                      >
+                        <span>
+                          {isExpanded ? 'Sembunyikan item' : 'Lihat item pesanan'}
+
+                          <span className="revenue-item-count">
+                            {order.items?.length || 0}
+                          </span>
+                        </span>
+
+                        {isExpanded
+                          ? <ChevronUp size={16} />
+                          : <ChevronDown size={16} />
+                        }
+                      </button>
+
+
+                      {isExpanded && (
+                        <div className="revenue-items">
+                          {(order.items || []).length > 0 ? (
+                            order.items.map((item, idx) => (
+                              <div
+                                key={idx}
+                                className="revenue-item"
+                              >
+                                <div className="revenue-item-description">
+                                  <strong>
+                                    {item.product_name || 'Item'}
+                                  </strong>
+
+                                  <span>
+                                    {item.quantity} × {formatRupiah(item.price_at_order)}
+                                  </span>
+
+                                  {item.variants && item.variants.length > 0 && (
+                                    <small>
+                                      Varian: {item.variants.map((v) => v.variant_name).join(', ')}
+                                    </small>
+                                  )}
+
+                                  {item.notes && (
+                                    <small>
+                                      Catatan: {item.notes}
+                                    </small>
+                                  )}
+                                </div>
+
+                                <strong className="revenue-item-subtotal">
+                                  {formatRupiah(
+                                    (parseFloat(item.price_at_order) || 0) * item.quantity
+                                  )}
+                                </strong>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="revenue-no-items">
+                              Tidak ada rincian item untuk pesanan ini.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+
+            <div className="revenue-footer">
+              <span className="revenue-count">
+                Menampilkan {modalOrders.length} dari {periodPaidOrders.length} transaksi
+              </span>
+            </div>
+          </div>
+
+
+
+
+
+          <style>{`
+            .revenue-overlay {
+              position: fixed;
+              inset: 0;
+              z-index: 9999;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 22px;
+              background: rgba(0,0,0,0.8);
+              backdrop-filter: blur(7px);
+              -webkit-backdrop-filter: blur(7px);
+            }
+
+            .revenue-dialog {
+              width: 100%;
+              max-width: 900px;
+              max-height: 88vh;
+              max-height: 88dvh;
+              display: flex;
+              flex-direction: column;
+              overflow: hidden;
+              background: #141414;
+              border: 1px solid #333333;
+              border-radius: 15px;
+              box-shadow: 0 24px 75px rgba(0,0,0,0.7);
+              animation: revenueEnter 0.2s ease-out;
+            }
+
+            @keyframes revenueEnter {
+              from {
+                opacity: 0;
+                transform: translateY(8px);
+              }
+              to {
+                opacity: 1;
+                transform: translateY(0);
+              }
+            }
+
+            /* Header */
+            .revenue-header {
+              flex-shrink: 0;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 15px;
+              padding: 18px 23px;
+              background: #181818;
+              border-bottom: 1px solid #262626;
+            }
+
+            .revenue-header h4 {
+              margin: 0 0 5px;
+              color: #ffffff;
+              font-size: 16px;
+              font-weight: 700;
+            }
+
+            .revenue-period {
+              color: #a3a3a3;
+              font-size: 12px;
+            }
+
+            .revenue-close {
+              width: 35px;
+              height: 35px;
+              flex-shrink: 0;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #1f1f1f;
+              border: 1px solid #333333;
+              border-radius: 8px;
+              color: #d4d4d4;
+              cursor: pointer;
+              transition: all 0.2s ease;
+            }
+
+            .revenue-close:hover {
+              color: #ffffff;
+              border-color: #ffffff;
+              background: #2e2e2e;
+            }
+
+            /* Summary */
+            .revenue-summary {
+              flex-shrink: 0;
+              display: grid;
+              grid-template-columns: minmax(0, 1.5fr) minmax(140px, 0.7fr) minmax(170px, 0.8fr);
+              align-items: center;
+              gap: 22px;
+              padding: 20px 23px;
+              background: #141414;
+              border-bottom: 1px solid #262626;
+            }
+
+            .revenue-total {
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+            }
+
+            .revenue-total span,
+            .revenue-summary-stat span {
+              color: #a3a3a3;
+              font-size: 12px;
+            }
+
+            .revenue-total strong {
+              color: #ffffff;
+              font-size: 27px;
+              font-weight: 800;
+              line-height: 1.2;
+              letter-spacing: -0.5px;
+            }
+
+            .revenue-summary-stat {
+              display: flex;
+              flex-direction: column;
+              gap: 7px;
+              padding-left: 20px;
+              border-left: 1px solid #2e2e2e;
+            }
+
+            .revenue-summary-stat strong {
+              color: #ffffff;
+              font-size: 16px;
+              font-weight: 700;
+            }
+
+            .revenue-method-breakdown {
+              grid-column: 1 / -1;
+              display: grid;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 12px;
+              padding-top: 4px;
+            }
+
+            .revenue-method-stat {
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+              min-width: 0;
+              padding: 13px 15px;
+              border: 1px solid #2e2e2e;
+              border-radius: 10px;
+              background: #0f0f0f;
+            }
+
+            .revenue-method-stat span {
+              color: #a3a3a3;
+              font-size: 11.5px;
+              font-weight: 650;
+            }
+
+            .revenue-method-stat strong {
+              overflow-wrap: anywhere;
+              color: #ffffff;
+              font-size: 18px;
+              font-weight: 800;
+            }
+
+            .revenue-method-stat small {
+              color: #737373;
+              font-size: 10.5px;
+            }
+
+            .revenue-method-qris { border-left: 3px solid #ffffff; }
+            .revenue-method-cash { border-left: 3px solid #737373; }
+
+            /* Search and Filter */
+            .revenue-tools {
+              flex-shrink: 0;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 17px;
+              padding: 15px 23px;
+              background: #181818;
+              border-bottom: 1px solid #262626;
+            }
+
+            .revenue-search {
+              min-width: 180px;
+              max-width: 420px;
+              width: 100%;
+              height: 42px;
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 0 13px;
+              background: #0f0f0f;
+              border: 1px solid #333333;
+              border-radius: 9px;
+              color: #8a8a8a;
+              transition: border-color 0.2s ease;
+            }
+
+            .revenue-search:focus-within {
+              border-color: #ffffff;
+            }
+
+            .revenue-search input {
+              flex: 1;
+              min-width: 0;
+              border: none;
+              outline: none;
+              background: transparent;
+              color: #f5f5f5;
+              font-size: 12px;
+            }
+
+            .revenue-search input::placeholder {
+              color: #737373;
+            }
+
+            .revenue-search button {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              padding: 0;
+              border: none;
+              background: transparent;
+              color: #a3a3a3;
+              cursor: pointer;
+            }
+
+            .revenue-filter {
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+              flex-shrink: 0;
+            }
+
+            .revenue-filter > span {
+              color: #a3a3a3;
+              font-size: 11px;
+            }
+
+            .revenue-filter-options {
+              display: flex;
+              align-items: center;
+              gap: 5px;
+            }
+
+            .revenue-filter-options button {
+              min-width: 55px;
+              padding: 7px 12px;
+              border: 1px solid #333333;
+              border-radius: 7px;
+              background: #1f1f1f;
+              color: #a3a3a3;
+              font-size: 11px;
+              font-weight: 600;
+              cursor: pointer;
+              transition: all 0.15s ease;
+            }
+
+            .revenue-filter-options button:hover {
+              border-color: #ffffff;
+              color: #ffffff;
+            }
+
+            .revenue-filter-options button.active {
+              color: #0a0a0a;
+              background: linear-gradient(135deg,#ffffff,#d4d4d4);
+              border-color: #ffffff;
+            }
+
+            /* List */
+            .revenue-list {
+              flex: 1;
+              min-height: 130px;
+              overflow-y: auto;
+              padding: 17px 23px;
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+              scrollbar-width: thin;
+              scrollbar-color: #404040 #141414;
+            }
+
+            .revenue-list-heading {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 2px;
+              color: #e5e5e5;
+              font-size: 12px;
+              font-weight: 700;
+            }
+
+            .revenue-list-heading span:last-child {
+              color: #a3a3a3;
+              font-size: 11px;
+              font-weight: 500;
+            }
+
+            /* Order Card */
+            .revenue-order {
+              padding: 15px 17px;
+              background: #1a1a1a;
+              border: 1px solid #2e2e2e;
+              border-radius: 11px;
+              transition: border-color 0.2s ease;
+            }
+
+            .revenue-order:hover {
+              border-color: #525252;
+            }
+
+            .revenue-order-main {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 15px;
+            }
+
+            .revenue-order-left {
+              display: flex;
+              align-items: center;
+              gap: 11px;
+              min-width: 0;
+            }
+
+            .revenue-order-id {
+              flex-shrink: 0;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              min-width: 39px;
+              padding: 6px 8px;
+              color: #ffffff;
+              background: rgba(255,255,255,0.08);
+              border: 1px solid rgba(255,255,255,0.22);
+              border-radius: 6px;
+              font-size: 11px;
+              font-weight: 700;
+            }
+
+            .revenue-customer {
+              display: flex;
+              flex-direction: column;
+              gap: 3px;
+              min-width: 0;
+            }
+
+            .revenue-customer strong {
+              color: #ffffff;
+              font-size: 13px;
+              font-weight: 700;
+              overflow-wrap: anywhere;
+            }
+
+            .revenue-customer span {
+              color: #a3a3a3;
+              font-size: 11px;
+            }
+
+            .revenue-order-total {
+              flex-shrink: 0;
+              color: #ffffff;
+              font-size: 16px;
+              font-weight: 800;
+              white-space: nowrap;
+            }
+
+            /* Meta */
+            .revenue-order-info {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              flex-wrap: wrap;
+              gap: 9px;
+              margin-top: 13px;
+            }
+
+            .revenue-badges {
+              display: flex;
+              align-items: center;
+              gap: 7px;
+            }
+
+            .revenue-method,
+            .revenue-status {
+              display: inline-flex;
+              align-items: center;
+              gap: 5px;
+              padding: 5px 9px;
+              border-radius: 20px;
+              font-size: 10.5px;
+              font-weight: 600;
+            }
+
+            .revenue-method {
+              color: #e5e5e5;
+              background: rgba(255,255,255,0.08);
+              border: 1px solid rgba(255,255,255,0.2);
+              text-transform: uppercase;
+            }
+
+            .revenue-status {
+              color: #ffffff;
+              background: rgba(255,255,255,0.14);
+              border: 1px solid rgba(255,255,255,0.3);
+            }
+
+            .revenue-date {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              color: #a3a3a3;
+              font-size: 11px;
+            }
+
+            /* Detail Toggle */
+            .revenue-detail-toggle {
+              width: 100%;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              margin-top: 12px;
+              padding: 11px 0 0;
+              border: none;
+              border-top: 1px solid #2e2e2e;
+              background: transparent;
+              color: #e5e5e5;
+              font-size: 11.5px;
+              font-weight: 600;
+              text-align: left;
+              cursor: pointer;
+            }
+
+            .revenue-detail-toggle > span {
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+            }
+
+            .revenue-detail-toggle:hover {
+              color: #ffffff;
+            }
+
+            .revenue-item-count {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              min-width: 19px;
+              height: 19px;
+              padding: 0 5px;
+              background: rgba(255,255,255,0.12);
+              border-radius: 5px;
+              color: #ffffff;
+              font-size: 10px;
+            }
+
+            /* Order Items */
+            .revenue-items {
+              margin-top: 11px;
+              padding: 12px 14px;
+              background: #101010;
+              border: 1px solid #262626;
+              border-radius: 8px;
+            }
+
+            .revenue-item {
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+              gap: 14px;
+              padding: 10px 0;
+              border-bottom: 1px solid #242424;
+            }
+
+            .revenue-item:first-child {
+              padding-top: 0;
+            }
+
+            .revenue-item:last-child {
+              padding-bottom: 0;
+              border-bottom: none;
+            }
+
+            .revenue-item-description {
+              min-width: 0;
+              display: flex;
+              flex-direction: column;
+              gap: 4px;
+            }
+
+            .revenue-item-description strong {
+              color: #ffffff;
+              font-size: 12px;
+              font-weight: 600;
+            }
+
+            .revenue-item-description span {
+              color: #a3a3a3;
+              font-size: 11px;
+            }
+
+            .revenue-item-description small {
+              color: #8a8a8a;
+              font-size: 10.5px;
+            }
+
+            .revenue-item-subtotal {
+              flex-shrink: 0;
+              color: #ffffff;
+              font-size: 12px;
+              font-weight: 700;
+              white-space: nowrap;
+            }
+
+            .revenue-no-items {
+              color: #a3a3a3;
+              font-size: 11px;
+            }
+
+            /* Empty State */
+            .revenue-empty {
+              min-height: 180px;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              gap: 10px;
+              text-align: center;
+              color: #d4d4d4;
+            }
+
+            .revenue-empty strong {
+              color: #ffffff;
+              font-size: 13px;
+            }
+
+            .revenue-empty span {
+              color: #a3a3a3;
+              font-size: 11px;
+            }
+
+            /* Footer */
+            .revenue-footer {
+              flex-shrink: 0;
+              display: flex;
+              align-items: center;
+              justify-content: flex-start;
+              padding: 14px 23px;
+              background: #181818;
+              border-top: 1px solid #262626;
+            }
+
+            .revenue-count {
+              color: #a3a3a3;
+              font-size: 11px;
+            }
+
+            /* Responsive */
+            @media (max-width: 650px) {
+              .revenue-overlay {
+                padding: 12px;
+              }
+
+              .revenue-dialog {
+                max-height: 92vh;
+                max-height: 92dvh;
+                border-radius: 12px;
+              }
+
+              .revenue-header {
+                padding: 15px 16px;
+              }
+
+              .revenue-header h4 {
+                font-size: 15px;
+              }
+
+              .revenue-summary {
+                grid-template-columns: 1fr 1fr;
+                gap: 13px;
+                padding: 16px;
+              }
+
+              .revenue-total {
+                grid-column: 1 / -1;
+                padding-bottom: 12px;
+                border-bottom: 1px solid #2e2e2e;
+              }
+
+              .revenue-total strong {
+                font-size: 24px;
+              }
+
+              .revenue-summary-stat {
+                padding-left: 0;
+                border-left: none;
+              }
+
+              .revenue-summary-stat span {
+                font-size: 10.5px;
+              }
+
+              .revenue-summary-stat strong {
+                font-size: 13px;
+              }
+
+              .revenue-method-breakdown {
+                grid-template-columns: 1fr;
+                gap: 8px;
+              }
+
+              .revenue-method-stat {
+                padding: 11px 12px;
+              }
+
+              .revenue-method-stat strong {
+                font-size: 16px;
+              }
+
+              .revenue-tools {
+                align-items: stretch;
+                flex-direction: column;
+                padding: 13px 16px;
+                gap: 12px;
+              }
+
+              .revenue-search {
+                max-width: none;
+              }
+
+              .revenue-filter {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+              }
+
+              .revenue-list {
+                padding: 14px 13px;
+              }
+
+              .revenue-order {
+                padding: 13px;
+              }
+
+              .revenue-order-total {
+                font-size: 14px;
+              }
+
+              .revenue-order-info {
+                align-items: flex-start;
+                flex-direction: column;
+              }
+
+              .revenue-footer {
+                padding: 13px 15px;
+              }
+            }
+
+            @media (max-width: 380px) {
+              .revenue-filter {
+                align-items: flex-start;
+                flex-direction: column;
+              }
+
+              .revenue-order-main {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 9px;
+              }
+
+              .revenue-order-total {
+                padding-left: 50px;
+              }
+
+              .revenue-item {
+                flex-direction: column;
+                gap: 7px;
+              }
+
+              .revenue-item-subtotal {
+                align-self: flex-end;
+              }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+              .revenue-dialog,
+              .revenue-close,
+              .revenue-order,
+              .revenue-filter-options button {
+                animation: none;
+                transition: none;
+              }
+            }
+          `}</style>
+        </div>
+      )}
     </div>
   );
 };

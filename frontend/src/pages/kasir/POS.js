@@ -12,8 +12,19 @@ const POS_DRAFT_STORAGE_KEY = 'pos_draft_order_v1';
 const MAX_CASH_DIGITS = 7;
 const MAX_CASH_AMOUNT = 9999999;
 
-const isSingleVariantProduct = (product) =>
-  String(product?.variant_selection_mode || 'multiple').trim().toLowerCase() === 'single';
+const isSingleSelectVariant = (variant) =>
+  String(variant?.selection_mode || 'multiple').trim().toLowerCase() === 'single';
+
+const toggleVariantWithRules = (currentList, targetVariant) => {
+  const exists = currentList.some(v => String(v.id) === String(targetVariant.id));
+  if (exists) {
+    return currentList.filter(v => String(v.id) !== String(targetVariant.id));
+  }
+  if (isSingleSelectVariant(targetVariant)) {
+    return [...currentList.filter(v => !isSingleSelectVariant(v)), targetVariant];
+  }
+  return [...currentList, targetVariant];
+};
 
 const loadPosDraft = () => {
   try {
@@ -356,13 +367,7 @@ const KasirPOS = () => {
   };
 
   const handleVariantToggle = (variant) => {
-    setSelectedVariants(prev => {
-      const exists = prev.some(v => v.id === variant.id);
-      if (isSingleVariantProduct(selectedProduct)) {
-        return exists ? [] : [variant];
-      }
-      return exists ? prev.filter(v => v.id !== variant.id) : [...prev, variant];
-    });
+    setSelectedVariants(prev => toggleVariantWithRules(prev, variant));
   };
 
   const addToCartFromModal = () => {
@@ -446,16 +451,8 @@ const KasirPOS = () => {
     setDraftCartVariants([...(item.variants || [])]);
   };
 
-  const toggleCartVariantDraft = (variant, product) => {
-    setDraftCartVariants(prev => {
-      const exists = prev.some(selected => String(selected.id) === String(variant.id));
-      if (isSingleVariantProduct(product)) {
-        return exists ? [] : [variant];
-      }
-      return exists
-        ? prev.filter(selected => String(selected.id) !== String(variant.id))
-        : [...prev, variant];
-    });
+  const toggleCartVariantDraft = (variant) => {
+    setDraftCartVariants(prev => toggleVariantWithRules(prev, variant));
   };
 
   const saveCartVariants = (tempId) => {
@@ -1409,21 +1406,16 @@ const KasirPOS = () => {
                                   </button>
                                 ) : (
                                   <div style={{ marginTop: '3px', padding: '10px', borderRadius: '9px', background: '#111111', border: `1px solid ${borderColor}` }}>
-                                    <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                                      <div style={{ color: '#ffffff', fontSize: '0.72rem', fontWeight: 800 }}>Pilih varian tambahan</div>
-                                      <span style={{ fontSize: '0.64rem', color: '#a3a3a3' }}>
-                                        {isSingleVariantProduct(item.product) ? 'Maks. 1 varian' : 'Boleh > 1 varian'}
-                                      </span>
-                                    </div>
+                                    <div style={{ color: '#ffffff', fontSize: '0.72rem', fontWeight: 800, marginBottom: '8px' }}>Pilih varian tambahan</div>
                                     <div className="d-flex flex-column" style={{ gap: '6px' }}>
                                       {availableItemVariants.map(variant => {
-                                        const singleOnly = isSingleVariantProduct(item.product);
+                                        const singleOnly = isSingleSelectVariant(variant);
                                         const checked = draftCartVariants.some(selected => String(selected.id) === String(variant.id));
                                         return (
                                           <button
                                             key={variant.id}
                                             type="button"
-                                            onClick={() => toggleCartVariantDraft(variant, item.product)}
+                                            onClick={() => toggleCartVariantDraft(variant)}
                                             aria-pressed={checked}
                                             style={{ width: '100%', minHeight: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 10px', borderRadius: '8px', background: checked ? 'rgba(255,255,255,0.12)' : '#1a1a1a', border: checked ? '1.5px solid #ffffff' : '1px solid #2e2e2e', cursor: 'pointer', minWidth: 0, textAlign: 'left' }}
                                           >
@@ -1438,7 +1430,12 @@ const KasirPOS = () => {
                                                     : <Check size={12} strokeWidth={3} />
                                                 )}
                                               </span>
-                                              <span style={{ color: '#e5e5e5', fontSize: '0.74rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{variant.name}</span>
+                                              <span style={{ color: '#e5e5e5', fontSize: '0.74rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                                                {variant.name}
+                                                <small style={{ display: 'block', color: '#8a8a8a', fontSize: '0.62rem' }}>
+                                                  {singleOnly ? 'Pilih 1' : 'Bisa > 1'}
+                                                </small>
+                                              </span>
                                             </span>
                                             <strong style={{ color: goldColor, fontSize: '0.7rem', whiteSpace: 'nowrap', flex: '0 0 auto' }}>+{formatRupiah(variant.extra_price)}</strong>
                                           </button>
@@ -1552,56 +1549,67 @@ const KasirPOS = () => {
 
 
                 {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).length > 0 && (() => {
-                  const singleOnly = isSingleVariantProduct(selectedProduct);
+                  const modalVariants = productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id));
+                  const singleVariants = modalVariants.filter(isSingleSelectVariant);
+                  const multipleVariants = modalVariants.filter(v => !isSingleSelectVariant(v));
+                  const groups = [
+                    ...(singleVariants.length > 0 ? [{ key: 'single', title: 'Pilihan Varian', badge: 'Pilih maksimal 1', singleOnly: true, items: singleVariants }] : []),
+                    ...(multipleVariants.length > 0 ? [{ key: 'multiple', title: 'Opsi / Varian Tambahan', badge: 'Boleh pilih > 1', singleOnly: false, items: multipleVariants }] : [])
+                  ];
+
                   return (
-                    <div className="mb-3">
-                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                        <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.82rem', margin: 0 }}>
-                          Opsi / Varian Tambahan:
-                        </label>
-                        <span
-                          style={{
-                            fontSize: '0.68rem',
-                            color: '#d4d4d4',
-                            backgroundColor: 'rgba(255,255,255,0.08)',
-                            border: '1px solid rgba(255,255,255,0.2)',
-                            borderRadius: '999px',
-                            padding: '2px 8px',
-                            fontWeight: 600
-                          }}
-                        >
-                          {singleOnly ? 'Pilih maksimal 1' : 'Boleh pilih > 1'}
-                        </span>
-                      </div>
-                      {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).map(v => {
-                        const isSelected = selectedVariants.some(sv => sv.id === v.id);
-                        return (
-                          <button
-                            key={v.id}
-                            type="button"
-                            onClick={() => handleVariantToggle(v)}
-                            aria-pressed={isSelected}
-                            className={`pos-variant-option ${isSelected ? 'is-selected' : ''}`}
-                          >
-                            <span className="pos-variant-detail">
-                              <span
-                                aria-hidden="true"
-                                className={`pos-variant-indicator ${singleOnly ? 'is-radio' : 'is-checkbox'} ${isSelected ? 'is-selected' : ''}`}
+                    <div className="mb-3 d-flex flex-column gap-2">
+                      {groups.map(group => (
+                        <div key={group.key}>
+                          <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.82rem', margin: 0 }}>
+                              {group.title}:
+                            </label>
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                color: '#d4d4d4',
+                                backgroundColor: 'rgba(255,255,255,0.08)',
+                                border: '1px solid rgba(255,255,255,0.2)',
+                                borderRadius: '999px',
+                                padding: '2px 8px',
+                                fontWeight: 600
+                              }}
+                            >
+                              {group.badge}
+                            </span>
+                          </div>
+                          {group.items.map(v => {
+                            const isSelected = selectedVariants.some(sv => String(sv.id) === String(v.id));
+                            return (
+                              <button
+                                key={v.id}
+                                type="button"
+                                onClick={() => handleVariantToggle(v)}
+                                aria-pressed={isSelected}
+                                className={`pos-variant-option ${isSelected ? 'is-selected' : ''}`}
                               >
-                                {isSelected && (
-                                  singleOnly
-                                    ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
-                                    : <Check size={12} strokeWidth={3} />
-                                )}
-                              </span>
-                              <span className="pos-variant-name">{v.name}</span>
-                            </span>
-                            <span className="pos-variant-price">
-                              +Rp {parseFloat(v.extra_price).toLocaleString('id-ID')}
-                            </span>
-                          </button>
-                        );
-                      })}
+                                <span className="pos-variant-detail">
+                                  <span
+                                    aria-hidden="true"
+                                    className={`pos-variant-indicator ${group.singleOnly ? 'is-radio' : 'is-checkbox'} ${isSelected ? 'is-selected' : ''}`}
+                                  >
+                                    {isSelected && (
+                                      group.singleOnly
+                                        ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
+                                        : <Check size={12} strokeWidth={3} />
+                                    )}
+                                  </span>
+                                  <span className="pos-variant-name">{v.name}</span>
+                                </span>
+                                <span className="pos-variant-price">
+                                  +Rp {parseFloat(v.extra_price).toLocaleString('id-ID')}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
                     </div>
                   );
                 })()}

@@ -97,12 +97,6 @@ const Navbar = ({ monochrome = false }) => {
                 </li>
 
                 <li className="nav-item">
-                  <NavLink to="/admin/revenue" style={navLinkStyle}>
-                    Rincian Omzet
-                  </NavLink>
-                </li>
-
-                <li className="nav-item">
                   <NavLink to="/admin/products" style={navLinkStyle}>
                     Manajemen Menu
                   </NavLink>

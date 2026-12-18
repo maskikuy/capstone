@@ -163,19 +163,14 @@ export const createOrder = async (req, res) => {
             }
 
             const [availableVariants] = await conn.execute(
-                'SELECT id, name, extra_price FROM product_variants WHERE product_id = ?',
+                'SELECT id, name, extra_price, selection_mode FROM product_variants WHERE product_id = ?',
                 [productId]
             );
             const requestedVariants = Array.isArray(requestedItem.itemVariants) ? requestedItem.itemVariants : [];
-            const isSingleVariantOnly = String(product.variant_selection_mode || 'multiple').trim().toLowerCase() === 'single';
-            if (isSingleVariantOnly && requestedVariants.length > 1) {
-                const error = new Error(`Menu ${product.name} hanya memperbolehkan memilih 1 varian.`);
-                error.code = 'ORDER_INVALID_VARIANT';
-                throw error;
-            }
             const validatedVariants = [];
             const usedVariantNames = new Set();
             let variantUnitTotal = 0;
+            let singleModeVariantCount = 0;
 
             for (const requestedVariant of requestedVariants) {
                 const requestedName = String(requestedVariant.variant_name || '').trim();
@@ -186,6 +181,14 @@ export const createOrder = async (req, res) => {
                     throw error;
                 }
                 usedVariantNames.add(requestedName.toLocaleLowerCase('id'));
+                if (String(variant.selection_mode || 'multiple').trim().toLowerCase() === 'single') {
+                    singleModeVariantCount += 1;
+                    if (singleModeVariantCount > 1) {
+                        const error = new Error(`Menu ${product.name} hanya memperbolehkan memilih 1 varian pada opsi pilihan tunggal.`);
+                        error.code = 'ORDER_INVALID_VARIANT';
+                        throw error;
+                    }
+                }
                 const variantPrice = Math.max(0, Number(variant.extra_price) || 0);
                 variantUnitTotal += variantPrice;
                 validatedVariants.push({ variant_id: Number(variant.id), variant_name: variant.name, variant_price: variantPrice });

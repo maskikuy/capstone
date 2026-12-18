@@ -443,22 +443,23 @@ const Menu = () => {
     setSelectedVariants([]);
   };
 
-  const isSingleVariantMode = (product) =>
-    String(product?.variant_selection_mode || 'multiple').trim().toLowerCase() === 'single';
+  const isSingleSelectVariant = (variant) =>
+    String(variant?.selection_mode || 'multiple').trim().toLowerCase() === 'single';
 
   const handleVariantToggle = (variant) => {
-    const isSelected = selectedVariants.some(v => v.id === variant.id);
+    const isSelected = selectedVariants.some(v => String(v.id) === String(variant.id));
 
-    if (isSingleVariantMode(selectedProduct)) {
-      setSelectedVariants(isSelected ? [] : [variant]);
+    if (isSelected) {
+      setSelectedVariants(selectedVariants.filter(v => String(v.id) !== String(variant.id)));
       return;
     }
 
-    if (isSelected) {
-      setSelectedVariants(selectedVariants.filter(v => v.id !== variant.id));
-    } else {
-      setSelectedVariants([...selectedVariants, variant]);
+    if (isSingleSelectVariant(variant)) {
+      setSelectedVariants([...selectedVariants.filter(v => !isSingleSelectVariant(v)), variant]);
+      return;
     }
+
+    setSelectedVariants([...selectedVariants, variant]);
   };
 
   const getProductUnitPrice = (product, qty) => {
@@ -1148,97 +1149,106 @@ const Menu = () => {
                 )}
 
                 {productVariants.filter(v => v.product_id === selectedProduct.id).length > 0 && (() => {
-                  const singleOnly = isSingleVariantMode(selectedProduct);
+                  const modalVariants = productVariants.filter(v => v.product_id === selectedProduct.id);
+                  const singleVariants = modalVariants.filter(isSingleSelectVariant);
+                  const multipleVariants = modalVariants.filter(v => !isSingleSelectVariant(v));
+                  const groups = [
+                    ...(singleVariants.length > 0 ? [{ key: 'single', title: 'Pilihan Varian', badge: 'Pilih maksimal 1', singleOnly: true, items: singleVariants }] : []),
+                    ...(multipleVariants.length > 0 ? [{ key: 'multiple', title: 'Opsi Tambahan', badge: 'Boleh pilih > 1', singleOnly: false, items: multipleVariants }] : [])
+                  ];
+
                   return (
-                    <div className="mb-3">
-                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                        <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.85rem', margin: 0 }}>
-                          Opsi Tambahan:
-                        </label>
-                        <span
-                          style={{
-                            fontSize: '0.7rem',
-                            color: '#d4d4d4',
-                            backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            borderRadius: '999px',
-                            padding: '2px 9px',
-                            fontWeight: '600'
-                          }}
-                        >
-                          {singleOnly ? 'Pilih maksimal 1' : 'Boleh pilih > 1'}
-                        </span>
-                      </div>
+                    <div className="mb-3 d-flex flex-column gap-3">
+                      {groups.map(group => (
+                        <div key={group.key}>
+                          <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.85rem', margin: 0 }}>
+                              {group.title}:
+                            </label>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                color: '#d4d4d4',
+                                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                                border: '1px solid rgba(255, 255, 255, 0.2)',
+                                borderRadius: '999px',
+                                padding: '2px 9px',
+                                fontWeight: '600'
+                              }}
+                            >
+                              {group.badge}
+                            </span>
+                          </div>
 
-                      <div className="d-flex flex-column gap-2">
-                        {productVariants
-                          .filter(v => v.product_id === selectedProduct.id)
-                          .map(v => {
-                            const isSelected = selectedVariants.some(sv => sv.id === v.id);
-                            return (
-                              <button
-                                key={v.id}
-                                type="button"
-                                onClick={() => handleVariantToggle(v)}
-                                aria-pressed={isSelected}
-                                style={{
-                                  display: 'grid',
-                                  gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, 38%)',
-                                  alignItems: 'center',
-                                  gap: '10px',
-                                  width: '100%',
-                                  minWidth: 0,
-                                  maxWidth: '100%',
-                                  minHeight: '48px',
-                                  padding: '11px 13px',
-                                  backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.13)' : '#111111',
-                                  border: isSelected ? '1.5px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.18)',
-                                  borderRadius: '12px',
-                                  boxSizing: 'border-box',
-                                  overflow: 'hidden',
-                                  textAlign: 'left',
-                                  cursor: 'pointer',
-                                  transition: 'all 0.15s ease'
-                                }}
-                              >
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, maxWidth: '100%' }}>
-                                  <span
-                                    aria-hidden="true"
-                                    style={{
-                                      flex: '0 0 18px',
-                                      width: '18px',
-                                      height: '18px',
-                                      borderRadius: singleOnly ? '50%' : '5px',
-                                      border: isSelected ? '2px solid #ffffff' : '1.5px solid rgba(255, 255, 255, 0.45)',
-                                      backgroundColor: isSelected ? '#ffffff' : '#141414',
-                                      color: '#0a0a0a',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      boxSizing: 'border-box'
-                                    }}
-                                  >
-                                    {isSelected && (
-                                      singleOnly
-                                        ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
-                                        : <Check size={12} strokeWidth={3} />
-                                    )}
+                          <div className="d-flex flex-column gap-2">
+                            {group.items.map(v => {
+                              const isSelected = selectedVariants.some(sv => String(sv.id) === String(v.id));
+                              return (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  onClick={() => handleVariantToggle(v)}
+                                  aria-pressed={isSelected}
+                                  style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, 38%)',
+                                    alignItems: 'center',
+                                    gap: '10px',
+                                    width: '100%',
+                                    minWidth: 0,
+                                    maxWidth: '100%',
+                                    minHeight: '48px',
+                                    padding: '11px 13px',
+                                    backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.13)' : '#111111',
+                                    border: isSelected ? '1.5px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.18)',
+                                    borderRadius: '12px',
+                                    boxSizing: 'border-box',
+                                    overflow: 'hidden',
+                                    textAlign: 'left',
+                                    cursor: 'pointer',
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                >
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, maxWidth: '100%' }}>
+                                    <span
+                                      aria-hidden="true"
+                                      style={{
+                                        flex: '0 0 18px',
+                                        width: '18px',
+                                        height: '18px',
+                                        borderRadius: group.singleOnly ? '50%' : '5px',
+                                        border: isSelected ? '2px solid #ffffff' : '1.5px solid rgba(255, 255, 255, 0.45)',
+                                        backgroundColor: isSelected ? '#ffffff' : '#141414',
+                                        color: '#0a0a0a',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        boxSizing: 'border-box'
+                                      }}
+                                    >
+                                      {isSelected && (
+                                        group.singleOnly
+                                          ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
+                                          : <Check size={12} strokeWidth={3} />
+                                      )}
+                                    </span>
+
+                                    <span
+                                      style={{ color: '#f5f5f5', fontSize: '0.86rem', fontWeight: isSelected ? 600 : 400, display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45 }}
+                                    >
+                                      {v.name}
+                                    </span>
                                   </span>
 
-                                  <span
-                                    style={{ color: '#f5f5f5', fontSize: '0.86rem', fontWeight: isSelected ? 600 : 400, display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45 }}
-                                  >
-                                    {v.name}
+                                  <span style={{ color: '#e5e5e5', fontSize: '0.82rem', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
+                                    +Rp {parseInt(v.extra_price, 10).toLocaleString('id-ID')}
                                   </span>
-                                </span>
-
-                                <span style={{ color: '#e5e5e5', fontSize: '0.82rem', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
-                                  +Rp {parseInt(v.extra_price, 10).toLocaleString('id-ID')}
-                                </span>
-                              </button>
-                            );
-                          })}
-                      </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   );
                 })()}

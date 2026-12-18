@@ -15,6 +15,18 @@ const cleanNumericValue = (val) => {
   return normalizedDecimal ? `${normalizedWhole}.${normalizedDecimal}` : normalizedWhole;
 };
 
+const cleanSignedNumericValue = (val) => {
+  if (val === undefined || val === null || val === '') return '';
+  const raw = String(val).trim().replace(/,/g, '.');
+  const match = raw.match(/^([+-]?)(\d+)(?:\.(\d+))?$/);
+  if (!match) return '';
+  const sign = match[1] === '-' ? '-' : '';
+  const wholePart = match[2].replace(/^0+(?=\d)/, '');
+  const decimalPart = (match[3] || '').replace(/0+$/, '');
+  if (wholePart === '0' && !decimalPart) return '0';
+  return decimalPart ? `${sign}${wholePart}.${decimalPart}` : `${sign}${wholePart}`;
+};
+
 const DeleteIconButton = ({ onClick, label, disabled = false }) => (
   <button
     type="button"
@@ -50,10 +62,9 @@ const ProductForm = () => {
   const [grosirMinQty, setGrosirMinQty] = useState('');
   const [saving, setSaving] = useState(false);
   const [isAvailable, setIsAvailable] = useState(true);
-  const [variantSelectionMode, setVariantSelectionMode] = useState('multiple');
   const [errors, setErrors] = useState({});
 
-  const [variants, setVariants] = useState([{ name: '', extra_price: '', ingredient_changes: [] }]);
+  const [variants, setVariants] = useState([{ name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
   const [deletedVariantIds, setDeletedVariantIds] = useState([]);
   const [recipes, setRecipes] = useState([{ inventory_id: '', quantity_required: '' }]);
 
@@ -91,32 +102,33 @@ const ProductForm = () => {
       setGrosirPricePerUnit(cleanNumericValue(product.grosir_price_per_unit));
       setGrosirMinQty(cleanNumericValue(product.grosir_min_qty));
       setIsAvailable(product.manual_is_available === true || Number(product.manual_is_available ?? product.is_available) === 1);
-      setVariantSelectionMode(String(product.variant_selection_mode || 'multiple').trim().toLowerCase() === 'single' ? 'single' : 'multiple');
 
       const { data: allVariants } = await api.get('/product-variant');
       const productVariants = allVariants.filter(v => v.product_id === parseInt(id));
 
       if (productVariants.length > 0) {
         const variantsWithChanges = await Promise.all(productVariants.map(async v => {
+          const mode = String(v.selection_mode || 'multiple').trim().toLowerCase() === 'single' ? 'single' : 'multiple';
           try {
             const { data: changes } = await api.get(`/product-variant/${v.id}/ingredient-changes`);
             return {
               id: v.id,
               name: v.name,
               extra_price: cleanNumericValue(v.extra_price),
+              selection_mode: mode,
               ingredient_changes: (Array.isArray(changes) ? changes : []).map(change => ({
                 inventory_id: String(change.inventory_id),
-                quantity_adjustment: String(change.quantity_adjustment)
+                quantity_adjustment: cleanSignedNumericValue(change.quantity_adjustment)
               }))
             };
           } catch (changeError) {
             console.error(`Gagal memuat penyesuaian bahan varian ${v.name}`, changeError);
-            return { id: v.id, name: v.name, extra_price: cleanNumericValue(v.extra_price), ingredient_changes: [] };
+            return { id: v.id, name: v.name, extra_price: cleanNumericValue(v.extra_price), selection_mode: mode, ingredient_changes: [] };
           }
         }));
         setVariants(variantsWithChanges);
       } else {
-        setVariants([{ name: '', extra_price: '', ingredient_changes: [] }]);
+        setVariants([{ name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
       }
 
       try {
@@ -161,7 +173,7 @@ const ProductForm = () => {
   };
 
   const addVariantField = () => {
-    setVariants([...variants, { name: '', extra_price: '', ingredient_changes: [] }]);
+    setVariants([...variants, { name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
   };
 
   const handleVariantIngredientChange = (variantIndex, changeIndex, field, value) => {
@@ -358,7 +370,6 @@ const ProductForm = () => {
     formData.append('price_type', priceType);
     formData.append('grosir_price_per_unit', priceType === 'grosir' ? (Number(grosirPricePerUnit) || 0) : 0);
     formData.append('grosir_min_qty', priceType === 'grosir' ? (Number(grosirMinQty) || 0) : 0);
-    formData.append('variant_selection_mode', variantSelectionMode);
 
     if (image) {
       formData.append('image', image);
@@ -394,12 +405,13 @@ const ProductForm = () => {
             product_id: Number(targetProductId),
             name: variant.name.trim(),
             extra_price: Number(variant.extra_price) || 0,
+            selection_mode: variant.selection_mode === 'single' ? 'single' : 'multiple',
             ingredient_changes: (variant.ingredient_changes || [])
-              .filter(change => change.inventory_id && Number(change.quantity_adjustment) !== 0)
               .map(change => ({
                 inventory_id: Number(change.inventory_id),
-                quantity_adjustment: Number(String(change.quantity_adjustment).replace(',', '.'))
+                quantity_adjustment: Number(String(change.quantity_adjustment ?? '').trim().replace(',', '.'))
               }))
+              .filter(change => change.inventory_id > 0 && Number.isFinite(change.quantity_adjustment) && change.quantity_adjustment !== 0)
           };
 
           if (variant.id) {
@@ -882,86 +894,8 @@ const ProductForm = () => {
               </div>
             </div>
             <p style={{ color: '#737373', fontSize: '12.5px', marginBottom: '16px' }}>
-              Tambahkan opsi kustomisasi seperti "Level Pedas", "Extra Telur", atau "Less Sugar".
+              Tambahkan opsi kustomisasi seperti "Hot / Ice", "Extra Shot", atau "Less Sugar". Atur di samping tiap varian apakah hanya boleh pilih 1 atau bisa lebih dari 1.
             </p>
-
-            <div
-              style={{
-                backgroundColor: '#1a1a1a',
-                border: '1px solid #2e2e2e',
-                borderRadius: '10px',
-                padding: '14px 16px',
-                marginBottom: '16px'
-              }}
-            >
-              <div style={{ color: '#ffffff', fontSize: '13px', fontWeight: '700', marginBottom: '4px' }}>
-                Aturan Pemilihan Varian (Kasir & Pelanggan)
-              </div>
-              <div style={{ color: '#a3a3a3', fontSize: '12px', marginBottom: '12px', lineHeight: 1.5 }}>
-                Tentukan apakah menu ini hanya boleh memilih satu varian saja atau boleh memilih beberapa varian sekaligus.
-              </div>
-              <div className="row g-2">
-                {[
-                  {
-                    value: 'single',
-                    title: 'Hanya Bisa Pilih 1 Varian',
-                    desc: 'Cocok untuk pilihan eksklusif (misal: Hot / Ice, Ukuran S/M/L, Level Pedas).'
-                  },
-                  {
-                    value: 'multiple',
-                    title: 'Bisa Pilih Lebih dari 1 Varian',
-                    desc: 'Cocok untuk topping / tambahan (misal: Extra Shot, Extra Keju, Oat Milk).'
-                  }
-                ].map(option => {
-                  const selected = variantSelectionMode === option.value;
-                  return (
-                    <div key={option.value} className="col-md-6">
-                      <button
-                        type="button"
-                        onClick={() => setVariantSelectionMode(option.value)}
-                        aria-pressed={selected}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          textAlign: 'left',
-                          padding: '12px 14px',
-                          borderRadius: '9px',
-                          border: selected ? '1.5px solid #ffffff' : '1px solid #333333',
-                          backgroundColor: selected ? 'rgba(255,255,255,0.12)' : '#121212',
-                          color: '#f5f5f5',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          gap: '10px',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <span
-                          style={{
-                            width: '18px',
-                            height: '18px',
-                            borderRadius: '50%',
-                            border: selected ? '5px solid #ffffff' : '2px solid #666666',
-                            backgroundColor: '#121212',
-                            flexShrink: 0,
-                            marginTop: '2px',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                        <span>
-                          <strong style={{ display: 'block', fontSize: '12.5px', color: '#ffffff', marginBottom: '2px' }}>
-                            {option.title}
-                          </strong>
-                          <span style={{ display: 'block', fontSize: '11.5px', color: '#a3a3a3', lineHeight: 1.45 }}>
-                            {option.desc}
-                          </span>
-                        </span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
 
             <div className="d-flex flex-column gap-2 mb-3">
               {variants.map((variant, index) => (
@@ -975,7 +909,7 @@ const ProductForm = () => {
                   }}
                 >
                   <div className="row g-2 align-items-center">
-                    <div className="col-md-6">
+                    <div className="col-md-4">
                       <input
                         type="text"
                         placeholder="Nama Varian (misal: Extra Keju)"
@@ -988,7 +922,7 @@ const ProductForm = () => {
                         }}
                       />
                     </div>
-                    <div className="col-md-4">
+                    <div className="col-md-3">
                       <div style={{ display: 'flex', alignItems: 'stretch', width: '100%' }}>
                         <span
                           style={{
@@ -997,7 +931,7 @@ const ProductForm = () => {
                             borderRight: 'none',
                             color: '#d4d4d4',
                             fontSize: '12.5px',
-                            padding: '10px 14px',
+                            padding: '10px 12px',
                             borderTopLeftRadius: '8px',
                             borderBottomLeftRadius: '8px',
                             display: 'flex',
@@ -1035,7 +969,53 @@ const ProductForm = () => {
                         />
                       </div>
                     </div>
-                    <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
+                    <div className="col-md-4">
+                      <div
+                        role="group"
+                        aria-label={`Aturan pilihan varian ${variant.name || index + 1}`}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr 1fr',
+                          gap: '4px',
+                          padding: '3px',
+                          backgroundColor: '#121212',
+                          border: '1px solid #333333',
+                          borderRadius: '8px',
+                          minHeight: '42px',
+                          boxSizing: 'border-box'
+                        }}
+                      >
+                        {[
+                          { value: 'single', label: 'Pilih 1' },
+                          { value: 'multiple', label: 'Bisa > 1' }
+                        ].map(modeOption => {
+                          const isActive = (variant.selection_mode || 'multiple') === modeOption.value;
+                          return (
+                            <button
+                              key={modeOption.value}
+                              type="button"
+                              onClick={() => handleVariantChange(index, 'selection_mode', modeOption.value)}
+                              aria-pressed={isActive}
+                              style={{
+                                border: 'none',
+                                borderRadius: '6px',
+                                padding: '6px 8px',
+                                fontSize: '12px',
+                                fontWeight: isActive ? '700' : '500',
+                                backgroundColor: isActive ? '#ffffff' : 'transparent',
+                                color: isActive ? '#0a0a0a' : '#a3a3a3',
+                                cursor: 'pointer',
+                                transition: 'all 0.15s ease',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              {modeOption.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="col-md-1 d-flex align-items-center justify-content-end justify-content-md-center">
                       <DeleteIconButton onClick={() => removeVariantField(index)} label="varian menu" />
                     </div>
                   </div>
