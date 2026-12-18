@@ -96,7 +96,8 @@ export const getOrderNotificationChanges = async (conn, afterMs, afterId, untilM
     const requestedAfterMs = Math.max(0, Number(afterMs) || 0);
     const safeAfterMs = requestedAfterMs > 0 ? Math.min(requestedAfterMs, serverNowMs) : serverNowMs;
     const safeAfterId = Math.max(0, Number(afterId) || 0);
-    const safePageSize = Math.min(500, Math.max(1, Number(pageSize) || 200));
+    const safePageSize = Math.min(500, Math.max(1, Math.trunc(Number(pageSize)) || 200));
+    const limitPlusOne = safePageSize + 1;
 
     const sql = `
         SELECT
@@ -114,9 +115,9 @@ export const getOrderNotificationChanges = async (conn, afterMs, afterId, untilM
           AND order_status IN ('pending', 'processing')
           AND (COALESCE(payment_method, 'cash') <> 'qris' OR payment_status = 'paid')
         ORDER BY updated_at ASC, id ASC
-        LIMIT ?
+        LIMIT ${limitPlusOne}
     `;
-    const [rows] = await conn.execute(sql, [safeAfterMs, safeAfterMs, safeAfterId, upperBoundMs, safePageSize + 1]);
+    const [rows] = await conn.execute(sql, [safeAfterMs, safeAfterMs, safeAfterId, upperBoundMs]);
     const hasMore = rows.length > safePageSize;
     const pageRows = hasMore ? rows.slice(0, safePageSize) : rows;
     let nextAfterMs = upperBoundMs;
