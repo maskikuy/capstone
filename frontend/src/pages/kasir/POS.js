@@ -15,13 +15,30 @@ const MAX_CASH_AMOUNT = 9999999;
 const isSingleSelectVariant = (variant) =>
   String(variant?.selection_mode || 'multiple').trim().toLowerCase() === 'single';
 
+const getVariantGroupKey = (variant) => {
+  const groupName = String(variant?.group_name || '').trim();
+  if (groupName) return `group:${groupName.toLocaleLowerCase('id')}`;
+  return `legacy:${isSingleSelectVariant(variant) ? 'single' : 'multiple'}`;
+};
+
+const groupVariantsForSelection = (variants) => {
+  const groups = new Map();
+  (variants || []).forEach(variant => {
+    const singleOnly = isSingleSelectVariant(variant);
+    const key = getVariantGroupKey(variant);
+    const title = String(variant?.group_name || '').trim() || (singleOnly ? 'Pilihan Varian' : 'Opsi Tambahan');
+    if (!groups.has(key)) groups.set(key, { key, title, singleOnly, items: [] });
+    groups.get(key).items.push(variant);
+  });
+  return Array.from(groups.values());
+};
+
 const toggleVariantWithRules = (currentList, targetVariant) => {
   const exists = currentList.some(v => String(v.id) === String(targetVariant.id));
-  if (exists) {
-    return currentList.filter(v => String(v.id) !== String(targetVariant.id));
-  }
+  if (exists) return currentList.filter(v => String(v.id) !== String(targetVariant.id));
   if (isSingleSelectVariant(targetVariant)) {
-    return [...currentList.filter(v => !isSingleSelectVariant(v)), targetVariant];
+    const targetGroupKey = getVariantGroupKey(targetVariant);
+    return [...currentList.filter(v => getVariantGroupKey(v) !== targetGroupKey), targetVariant];
   }
   return [...currentList, targetVariant];
 };
@@ -572,7 +589,9 @@ const KasirPOS = () => {
         price_at_order: item.unitPrice,
         notes: item.notes || null,
         itemVariants: (item.variants || []).map(v => ({
+          variant_id: v.id,
           variant_name: v.name,
+          variant_group_name: v.group_name || null,
           variant_price: v.extra_price
         }))
       }));
@@ -1379,6 +1398,7 @@ const KasirPOS = () => {
                   <div className="d-flex flex-column" style={{ gap: '12px' }}>
                     {cart.map(item => {
                       const availableItemVariants = productVariants.filter(variant => Number(variant.product_id) === Number(item.product.id));
+                      const availableItemVariantGroups = groupVariantsForSelection(availableItemVariants);
                       const isEditingItemVariants = editingCartVariantId === item.tempId;
                       return (
                         <div key={item.tempId} className="pos-order-modal-item" style={{ display: 'grid', gridTemplateColumns: '88px minmax(0,1fr) auto', gap: '12px', padding: '12px', borderRadius: '12px', background: '#1a1a1a', border: `1px solid ${borderColor}`, minWidth: 0 }}>
@@ -1407,40 +1427,37 @@ const KasirPOS = () => {
                                 ) : (
                                   <div style={{ marginTop: '3px', padding: '10px', borderRadius: '9px', background: '#111111', border: `1px solid ${borderColor}` }}>
                                     <div style={{ color: '#ffffff', fontSize: '0.72rem', fontWeight: 800, marginBottom: '8px' }}>Pilih varian tambahan</div>
-                                    <div className="d-flex flex-column" style={{ gap: '6px' }}>
-                                      {availableItemVariants.map(variant => {
-                                        const singleOnly = isSingleSelectVariant(variant);
-                                        const checked = draftCartVariants.some(selected => String(selected.id) === String(variant.id));
-                                        return (
-                                          <button
-                                            key={variant.id}
-                                            type="button"
-                                            onClick={() => toggleCartVariantDraft(variant)}
-                                            aria-pressed={checked}
-                                            style={{ width: '100%', minHeight: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 10px', borderRadius: '8px', background: checked ? 'rgba(255,255,255,0.12)' : '#1a1a1a', border: checked ? '1.5px solid #ffffff' : '1px solid #2e2e2e', cursor: 'pointer', minWidth: 0, textAlign: 'left' }}
-                                          >
-                                            <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                                              <span
-                                                aria-hidden="true"
-                                                className={`pos-variant-indicator ${singleOnly ? 'is-radio' : 'is-checkbox'} ${checked ? 'is-selected' : ''}`}
-                                              >
-                                                {checked && (
-                                                  singleOnly
-                                                    ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
-                                                    : <Check size={12} strokeWidth={3} />
-                                                )}
-                                              </span>
-                                              <span style={{ color: '#e5e5e5', fontSize: '0.74rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                                                {variant.name}
-                                                <small style={{ display: 'block', color: '#8a8a8a', fontSize: '0.62rem' }}>
-                                                  {singleOnly ? 'Pilih 1' : 'Bisa > 1'}
-                                                </small>
-                                              </span>
-                                            </span>
-                                            <strong style={{ color: goldColor, fontSize: '0.7rem', whiteSpace: 'nowrap', flex: '0 0 auto' }}>+{formatRupiah(variant.extra_price)}</strong>
-                                          </button>
-                                        );
-                                      })}
+                                    <div className="d-flex flex-column" style={{ gap: '10px' }}>
+                                      {availableItemVariantGroups.map(group => (
+                                        <div key={group.key}>
+                                          <div style={{ color: '#d4d4d4', fontSize: '0.68rem', fontWeight: 800, marginBottom: '5px' }}>
+                                            {group.title} <span style={{ color: '#858585', fontWeight: 500 }}>({group.singleOnly ? 'Pilih 1' : 'Bisa pilih > 1'})</span>
+                                          </div>
+                                          <div className="d-flex flex-column" style={{ gap: '6px' }}>
+                                            {group.items.map(variant => {
+                                              const singleOnly = group.singleOnly;
+                                              const checked = draftCartVariants.some(selected => String(selected.id) === String(variant.id));
+                                              return (
+                                                <button
+                                                  key={variant.id}
+                                                  type="button"
+                                                  onClick={() => toggleCartVariantDraft(variant)}
+                                                  aria-pressed={checked}
+                                                  style={{ width: '100%', minHeight: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 10px', borderRadius: '8px', background: checked ? 'rgba(255,255,255,0.12)' : '#1a1a1a', border: checked ? '1.5px solid #ffffff' : '1px solid #2e2e2e', cursor: 'pointer', minWidth: 0, textAlign: 'left' }}
+                                                >
+                                                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                                                    <span aria-hidden="true" className={`pos-variant-indicator ${singleOnly ? 'is-radio' : 'is-checkbox'} ${checked ? 'is-selected' : ''}`}>
+                                                      {checked && (singleOnly ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} /> : <Check size={12} strokeWidth={3} />)}
+                                                    </span>
+                                                    <span style={{ color: '#e5e5e5', fontSize: '0.74rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{variant.name}</span>
+                                                  </span>
+                                                  <strong style={{ color: goldColor, fontSize: '0.7rem', whiteSpace: 'nowrap', flex: '0 0 auto' }}>+{formatRupiah(variant.extra_price)}</strong>
+                                                </button>
+                                              );
+                                            })}
+                                          </div>
+                                        </div>
+                                      ))}
                                     </div>
                                     <div className="d-flex justify-content-end gap-2 mt-2">
                                       <button type="button" onClick={cancelCartVariantEdit} style={{ padding: '6px 10px', borderRadius: '7px', border: '1px solid #333333', background: '#242424', color: '#d4d4d4', fontSize: '0.68rem', fontWeight: 700 }}>Batal</button>
@@ -1550,12 +1567,10 @@ const KasirPOS = () => {
 
                 {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).length > 0 && (() => {
                   const modalVariants = productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id));
-                  const singleVariants = modalVariants.filter(isSingleSelectVariant);
-                  const multipleVariants = modalVariants.filter(v => !isSingleSelectVariant(v));
-                  const groups = [
-                    ...(singleVariants.length > 0 ? [{ key: 'single', title: 'Pilihan Varian', badge: 'Pilih maksimal 1', singleOnly: true, items: singleVariants }] : []),
-                    ...(multipleVariants.length > 0 ? [{ key: 'multiple', title: 'Opsi / Varian Tambahan', badge: 'Boleh pilih > 1', singleOnly: false, items: multipleVariants }] : [])
-                  ];
+                  const groups = groupVariantsForSelection(modalVariants).map(group => ({
+                    ...group,
+                    badge: group.singleOnly ? 'Pilih 1' : 'Bisa pilih > 1'
+                  }));
 
                   return (
                     <div className="mb-3 d-flex flex-column gap-2">

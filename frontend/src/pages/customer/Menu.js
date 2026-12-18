@@ -6,6 +6,30 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import MenuDropdown from './MenuDropdown';
 import { Coffee, Utensils, ShoppingBag, Check, X, Mail, HeartHandshake, Info, ArrowUpRight } from 'lucide-react';
 
+
+const isSingleSelectVariant = (variant) =>
+  String(variant?.selection_mode || 'multiple').trim().toLowerCase() === 'single';
+
+const getVariantGroupKey = (variant) => {
+  const groupName = String(variant?.group_name || '').trim();
+  if (groupName) return `group:${groupName.toLocaleLowerCase('id')}`;
+  return `legacy:${isSingleSelectVariant(variant) ? 'single' : 'multiple'}`;
+};
+
+const groupVariantsForSelection = (variants) => {
+  const groups = new Map();
+  (variants || []).forEach(variant => {
+    const singleOnly = isSingleSelectVariant(variant);
+    const key = getVariantGroupKey(variant);
+    const title = String(variant?.group_name || '').trim() || (singleOnly ? 'Pilihan Varian' : 'Opsi Tambahan');
+    if (!groups.has(key)) {
+      groups.set(key, { key, title, singleOnly, items: [] });
+    }
+    groups.get(key).items.push(variant);
+  });
+  return Array.from(groups.values());
+};
+
 const diningStylesCSS = `
   .dining-modal-dialog {
     width: 100%;
@@ -443,19 +467,16 @@ const Menu = () => {
     setSelectedVariants([]);
   };
 
-  const isSingleSelectVariant = (variant) =>
-    String(variant?.selection_mode || 'multiple').trim().toLowerCase() === 'single';
-
   const handleVariantToggle = (variant) => {
     const isSelected = selectedVariants.some(v => String(v.id) === String(variant.id));
-
     if (isSelected) {
       setSelectedVariants(selectedVariants.filter(v => String(v.id) !== String(variant.id)));
       return;
     }
 
     if (isSingleSelectVariant(variant)) {
-      setSelectedVariants([...selectedVariants.filter(v => !isSingleSelectVariant(v)), variant]);
+      const targetGroupKey = getVariantGroupKey(variant);
+      setSelectedVariants([...selectedVariants.filter(v => getVariantGroupKey(v) !== targetGroupKey), variant]);
       return;
     }
 
@@ -1150,12 +1171,10 @@ const Menu = () => {
 
                 {productVariants.filter(v => v.product_id === selectedProduct.id).length > 0 && (() => {
                   const modalVariants = productVariants.filter(v => v.product_id === selectedProduct.id);
-                  const singleVariants = modalVariants.filter(isSingleSelectVariant);
-                  const multipleVariants = modalVariants.filter(v => !isSingleSelectVariant(v));
-                  const groups = [
-                    ...(singleVariants.length > 0 ? [{ key: 'single', title: 'Pilihan Varian', badge: 'Pilih maksimal 1', singleOnly: true, items: singleVariants }] : []),
-                    ...(multipleVariants.length > 0 ? [{ key: 'multiple', title: 'Opsi Tambahan', badge: 'Boleh pilih > 1', singleOnly: false, items: multipleVariants }] : [])
-                  ];
+                  const groups = groupVariantsForSelection(modalVariants).map(group => ({
+                    ...group,
+                    badge: group.singleOnly ? 'Pilih 1' : 'Bisa pilih > 1'
+                  }));
 
                   return (
                     <div className="mb-3 d-flex flex-column gap-3">

@@ -617,7 +617,7 @@ const OrderHistory = () => {
 
                       {item.variants && item.variants.map((v, vIdx) => (
                         <div key={vIdx} style={{ fontSize: '11.5px', color: '#a3a3a3', marginTop: '2px', marginLeft: '14px' }}>
-                          + {v.variant_name} (Rp {parseInt(v.variant_price).toLocaleString('id-ID')})
+                          + {v.variant_group_name ? `${v.variant_group_name}: ` : ''}{v.variant_name} (Rp {parseInt(v.variant_price).toLocaleString('id-ID')})
                         </div>
                       ))}
 

@@ -27,6 +27,7 @@ export const getAllOrders = async (conn) => {
             p.name AS product_name,
             oiv.id AS variant_id,
             oiv.variant_name,
+            oiv.variant_group_name,
             oiv.variant_price
         FROM orders o
         LEFT JOIN order_items oi ON o.id = oi.order_id
@@ -79,6 +80,7 @@ export const getAllOrders = async (conn) => {
                 item.variants.push({
                     id: row.variant_id,
                     variant_name: row.variant_name,
+                    variant_group_name: row.variant_group_name,
                     variant_price: row.variant_price
                 });
             }
@@ -183,6 +185,7 @@ export const getOrderById = async (conn, orderId) => {
             p.name AS product_name,
             oiv.id AS variant_id,
             oiv.variant_name,
+            oiv.variant_group_name,
             oiv.variant_price
         FROM orders o
         LEFT JOIN order_items oi ON o.id = oi.order_id
@@ -240,6 +243,7 @@ export const getOrderById = async (conn, orderId) => {
                 item.variants.push({
                     id: row.variant_id,
                     variant_name: row.variant_name,
+                    variant_group_name: row.variant_group_name,
                     variant_price: row.variant_price
                 });
             }

@@ -217,7 +217,9 @@ const Checkout = () => {
         price_at_order: item.unitPrice !== undefined ? item.unitPrice : item.product.base_price,
         notes: String(item.notes || '').trim() || null,
         itemVariants: (item.variants || []).map(v => ({
+          variant_id: v.id,
           variant_name: v.name,
+          variant_group_name: v.group_name || null,
           variant_price: v.extra_price
         }))
       }));

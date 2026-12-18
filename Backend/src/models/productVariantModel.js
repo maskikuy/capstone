@@ -115,12 +115,13 @@ export const createProductVariant = async (conn, variantData) => {
     const name = String(variantData.name || '').trim();
     const extraPrice = Number(variantData.extra_price) || 0;
     const selectionMode = normalizeSelectionMode(variantData.selection_mode);
+    const groupName = String(variantData.group_name || '').trim() || null;
     if (!Number.isInteger(productId) || productId <= 0 || !name) {
         throw makeVariantError('VARIANT_INVALID_DATA', 'Menu dan nama varian wajib diisi.');
     }
     const [result] = await conn.execute(
-        'INSERT INTO product_variants (product_id, name, extra_price, selection_mode) VALUES (?, ?, ?, ?)',
-        [productId, name, extraPrice, selectionMode]
+        'INSERT INTO product_variants (product_id, name, extra_price, selection_mode, group_name) VALUES (?, ?, ?, ?, ?)',
+        [productId, name, extraPrice, selectionMode, groupName]
     );
     await saveVariantIngredientChanges(conn, result.insertId, productId, variantData.ingredient_changes || []);
     Logger.info(`Product variant created with ID: ${result.insertId}`);
@@ -132,12 +133,13 @@ export const updateProductVariant = async (conn, variantId, variantData) => {
     const name = String(variantData.name || '').trim();
     const extraPrice = Number(variantData.extra_price) || 0;
     const selectionMode = normalizeSelectionMode(variantData.selection_mode);
+    const groupName = String(variantData.group_name || '').trim() || null;
     if (!Number.isInteger(productId) || productId <= 0 || !name) {
         throw makeVariantError('VARIANT_INVALID_DATA', 'Menu dan nama varian wajib diisi.');
     }
     const [result] = await conn.execute(
-        'UPDATE product_variants SET product_id = ?, name = ?, extra_price = ?, selection_mode = ? WHERE id = ?',
-        [productId, name, extraPrice, selectionMode, variantId]
+        'UPDATE product_variants SET product_id = ?, name = ?, extra_price = ?, selection_mode = ?, group_name = ? WHERE id = ?',
+        [productId, name, extraPrice, selectionMode, groupName, variantId]
     );
     if (result.affectedRows === 0) {
         const existing = await getProductVariantById(conn, variantId);

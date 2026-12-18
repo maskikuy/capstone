@@ -114,7 +114,7 @@ export const CustomerReceipt = ({ order, receiptRef }) => {
                 </div>
                 {variants.length > 0 && (
                   <div style={{ fontSize: '11px', paddingLeft: '10px', color: '#555', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                    + {variants.map((variant) => variant.variant_name).filter(Boolean).join(', ')}
+                    + {variants.map((variant) => `${variant.variant_group_name ? `${variant.variant_group_name}: ` : ''}${variant.variant_name}`).filter(Boolean).join(', ')}
                   </div>
                 )}
                 {item.notes && (

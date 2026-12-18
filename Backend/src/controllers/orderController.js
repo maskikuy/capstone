@@ -163,35 +163,46 @@ export const createOrder = async (req, res) => {
             }
 
             const [availableVariants] = await conn.execute(
-                'SELECT id, name, extra_price, selection_mode FROM product_variants WHERE product_id = ?',
+                'SELECT id, name, extra_price, selection_mode, group_name FROM product_variants WHERE product_id = ?',
                 [productId]
             );
             const requestedVariants = Array.isArray(requestedItem.itemVariants) ? requestedItem.itemVariants : [];
             const validatedVariants = [];
-            const usedVariantNames = new Set();
+            const usedVariantIds = new Set();
+            const singleModeVariantCounts = new Map();
             let variantUnitTotal = 0;
-            let singleModeVariantCount = 0;
 
             for (const requestedVariant of requestedVariants) {
                 const requestedName = String(requestedVariant.variant_name || '').trim();
-                const variant = availableVariants.find(row => String(row.name).trim().toLocaleLowerCase('id') === requestedName.toLocaleLowerCase('id'));
-                if (!requestedName || !variant || usedVariantNames.has(requestedName.toLocaleLowerCase('id'))) {
+                const requestedVariantId = Number(requestedVariant.variant_id ?? requestedVariant.id);
+                const variant = Number.isInteger(requestedVariantId) && requestedVariantId > 0
+                    ? availableVariants.find(row => Number(row.id) === requestedVariantId)
+                    : availableVariants.find(row => String(row.name).trim().toLocaleLowerCase('id') === requestedName.toLocaleLowerCase('id'));
+                if (!variant || usedVariantIds.has(Number(variant.id)) || (!requestedName && !(Number.isInteger(requestedVariantId) && requestedVariantId > 0))) {
                     const error = new Error(`Varian menu ${product.name} tidak valid atau sudah tidak tersedia.`);
                     error.code = 'ORDER_INVALID_VARIANT';
                     throw error;
                 }
-                usedVariantNames.add(requestedName.toLocaleLowerCase('id'));
+                usedVariantIds.add(Number(variant.id));
                 if (String(variant.selection_mode || 'multiple').trim().toLowerCase() === 'single') {
-                    singleModeVariantCount += 1;
-                    if (singleModeVariantCount > 1) {
-                        const error = new Error(`Menu ${product.name} hanya memperbolehkan memilih 1 varian pada opsi pilihan tunggal.`);
+                    const groupName = String(variant.group_name || '').trim().toLocaleLowerCase('id');
+                    const groupKey = groupName ? `group:${groupName}` : 'legacy:single';
+                    const selectedInGroup = (singleModeVariantCounts.get(groupKey) || 0) + 1;
+                    singleModeVariantCounts.set(groupKey, selectedInGroup);
+                    if (selectedInGroup > 1) {
+                        const error = new Error(`Menu ${product.name} hanya memperbolehkan memilih 1 pilihan pada grup ${variant.group_name || 'varian'}.`);
                         error.code = 'ORDER_INVALID_VARIANT';
                         throw error;
                     }
                 }
                 const variantPrice = Math.max(0, Number(variant.extra_price) || 0);
                 variantUnitTotal += variantPrice;
-                validatedVariants.push({ variant_id: Number(variant.id), variant_name: variant.name, variant_price: variantPrice });
+                validatedVariants.push({
+                    variant_id: Number(variant.id),
+                    variant_name: variant.name,
+                    variant_group_name: variant.group_name || null,
+                    variant_price: variantPrice
+                });
             }
 
             serverSubtotal += (baseUnitPrice + variantUnitTotal) * quantity;
@@ -305,6 +316,7 @@ export const createOrder = async (req, res) => {
                 await orderItemVariantModel.createOrderItemVariant(conn, {
                     order_item_id: createdItem.id,
                     variant_name: variant.variant_name,
+                    variant_group_name: variant.variant_group_name,
                     variant_price: variant.variant_price
                 });
             }
@@ -434,16 +446,26 @@ const restoreInventoryForOrder = async (conn, orderId) => {
                 );
             }
         } else {
-            const [savedVariantNames] = await conn.execute(
-                'SELECT variant_name FROM order_item_variants WHERE order_item_id = ?',
+            const [savedVariantRows] = await conn.execute(
+                'SELECT variant_name, variant_group_name FROM order_item_variants WHERE order_item_id = ?',
                 [item.id]
             );
-            const [matchingVariants] = savedVariantNames.length > 0
+            const matchingConditions = [];
+            const matchingParams = [];
+            savedVariantRows.forEach(row => {
+                if (row.variant_group_name) {
+                    matchingConditions.push("(LOWER(TRIM(name)) = LOWER(TRIM(?)) AND LOWER(TRIM(group_name)) = LOWER(TRIM(?)))");
+                    matchingParams.push(row.variant_name, row.variant_group_name);
+                } else {
+                    matchingConditions.push("(LOWER(TRIM(name)) = LOWER(TRIM(?)))");
+                    matchingParams.push(row.variant_name);
+                }
+            });
+            const [matchingVariants] = savedVariantRows.length > 0
                 ? await conn.execute(
                     `SELECT id FROM product_variants
-                     WHERE product_id = ?
-                       AND LOWER(TRIM(name)) IN (${savedVariantNames.map(() => '?').join(',')})`,
-                    [item.product_id, ...savedVariantNames.map(row => String(row.variant_name).trim().toLowerCase())]
+                     WHERE product_id = ? AND (${matchingConditions.join(' OR ')})`,
+                    [item.product_id, ...matchingParams]
                 )
                 : [[], []];
             await productRecipeModel.restoreInventoryStockForProduct(

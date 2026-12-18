@@ -24,16 +24,16 @@ export const getOrderItemVariantById = async (conn, id) => {
 
 export const createOrderItemVariant = async (conn, orderItemVariant) => {
     logger.debug(`Creating order item variant for order item ID: ${orderItemVariant.order_item_id}`);
-    const sql = 'INSERT INTO order_item_variants (order_item_id, variant_name, variant_price) VALUES (?, ?, ?)';
-    const [result] = await conn.execute(sql, [orderItemVariant.order_item_id, orderItemVariant.variant_name, orderItemVariant.variant_price]);
+    const sql = 'INSERT INTO order_item_variants (order_item_id, variant_name, variant_group_name, variant_price) VALUES (?, ?, ?, ?)';
+    const [result] = await conn.execute(sql, [orderItemVariant.order_item_id, orderItemVariant.variant_name, orderItemVariant.variant_group_name || null, orderItemVariant.variant_price]);
     logger.info(`Created new order item variant with ID: ${result.insertId}`);
     return { id: result.insertId, ...orderItemVariant };
 }
 
 export const updateOrderItemVariant = async (conn, id, orderItemVariant) => {
     logger.debug(`Updating order item variant with ID: ${id}`);
-    const sql = 'UPDATE order_item_variants SET order_item_id = ?, variant_name = ?, variant_price = ? WHERE id = ?';
-    const [result] = await conn.execute(sql, [orderItemVariant.order_item_id, orderItemVariant.variant_name, orderItemVariant.variant_price, id]);
+    const sql = 'UPDATE order_item_variants SET order_item_id = ?, variant_name = ?, variant_group_name = ?, variant_price = ? WHERE id = ?';
+    const [result] = await conn.execute(sql, [orderItemVariant.order_item_id, orderItemVariant.variant_name, orderItemVariant.variant_group_name || null, orderItemVariant.variant_price, id]);
     if (result.affectedRows === 0) {
         logger.warn(`No order item variant found to update with ID: ${id}`);
         return null;

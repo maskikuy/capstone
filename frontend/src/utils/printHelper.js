@@ -54,7 +54,7 @@ export const printReceipt = (order, type = 'customer') => {
     const lineTotal = unitPrice * quantity;
     const productName = escapeHtml(item.product_name || item.name || 'Produk');
     const variantNames = variants
-      .map(variant => escapeHtml(variant.variant_name || variant.name || ''))
+      .map(variant => escapeHtml(`${variant.variant_group_name ? `${variant.variant_group_name}: ` : ''}${variant.variant_name || variant.name || ''}`))
       .filter(Boolean).join(', ');
     const notes = escapeHtml(item.notes || '');
 

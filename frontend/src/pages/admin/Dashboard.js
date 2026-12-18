@@ -1256,7 +1256,7 @@ const Dashboard = () => {
 
                                   {item.variants && item.variants.length > 0 && (
                                     <small>
-                                      Varian: {item.variants.map((v) => v.variant_name).join(', ')}
+                                      Varian: {item.variants.map((v) => `${v.variant_group_name ? `${v.variant_group_name}: ` : ''}${v.variant_name}`).join(', ')}
                                     </small>
                                   )}
 

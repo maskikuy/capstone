@@ -15,18 +15,6 @@ const cleanNumericValue = (val) => {
   return normalizedDecimal ? `${normalizedWhole}.${normalizedDecimal}` : normalizedWhole;
 };
 
-const cleanSignedNumericValue = (val) => {
-  if (val === undefined || val === null || val === '') return '';
-  const raw = String(val).trim().replace(/,/g, '.');
-  const match = raw.match(/^([+-]?)(\d+)(?:\.(\d+))?$/);
-  if (!match) return '';
-  const sign = match[1] === '-' ? '-' : '';
-  const wholePart = match[2].replace(/^0+(?=\d)/, '');
-  const decimalPart = (match[3] || '').replace(/0+$/, '');
-  if (wholePart === '0' && !decimalPart) return '0';
-  return decimalPart ? `${sign}${wholePart}.${decimalPart}` : `${sign}${wholePart}`;
-};
-
 const DeleteIconButton = ({ onClick, label, disabled = false }) => (
   <button
     type="button"
@@ -39,6 +27,20 @@ const DeleteIconButton = ({ onClick, label, disabled = false }) => (
     <Trash2 size={16} strokeWidth={2} />
   </button>
 );
+
+const getFormVariantGroups = (variants) => {
+  const groups = new Map();
+  (variants || []).forEach((variant, index) => {
+    const mode = String(variant.selection_mode || 'multiple').trim().toLowerCase() === 'single' ? 'single' : 'multiple';
+    const groupName = variant.group_name == null ? (mode === 'single' ? 'Pilihan Varian' : 'Opsi Tambahan') : String(variant.group_name);
+    const key = groupName.trim().toLocaleLowerCase('id');
+    if (!groups.has(key)) {
+      groups.set(key, { key, name: groupName, selection_mode: mode, items: [] });
+    }
+    groups.get(key).items.push({ variant, index });
+  });
+  return Array.from(groups.values());
+};
 
 const ProductForm = () => {
   const navigate = useNavigate();
@@ -64,7 +66,7 @@ const ProductForm = () => {
   const [isAvailable, setIsAvailable] = useState(true);
   const [errors, setErrors] = useState({});
 
-  const [variants, setVariants] = useState([{ name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
+  const [variants, setVariants] = useState([{ group_name: 'Opsi Tambahan', name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
   const [deletedVariantIds, setDeletedVariantIds] = useState([]);
   const [recipes, setRecipes] = useState([{ inventory_id: '', quantity_required: '' }]);
 
@@ -114,21 +116,24 @@ const ProductForm = () => {
             return {
               id: v.id,
               name: v.name,
+              group_name: String(v.group_name || '').trim() || (mode === 'single' ? 'Pilihan Varian' : 'Opsi Tambahan'),
               extra_price: cleanNumericValue(v.extra_price),
               selection_mode: mode,
               ingredient_changes: (Array.isArray(changes) ? changes : []).map(change => ({
                 inventory_id: String(change.inventory_id),
-                quantity_adjustment: cleanSignedNumericValue(change.quantity_adjustment)
+                quantity_adjustment: change.quantity_adjustment === null || change.quantity_adjustment === undefined || change.quantity_adjustment === ''
+                  ? ''
+                  : cleanNumericValue(Math.abs(Number(change.quantity_adjustment)))
               }))
             };
           } catch (changeError) {
             console.error(`Gagal memuat penyesuaian bahan varian ${v.name}`, changeError);
-            return { id: v.id, name: v.name, extra_price: cleanNumericValue(v.extra_price), selection_mode: mode, ingredient_changes: [] };
+            return { id: v.id, name: v.name, group_name: String(v.group_name || '').trim() || (mode === 'single' ? 'Pilihan Varian' : 'Opsi Tambahan'), extra_price: cleanNumericValue(v.extra_price), selection_mode: mode, ingredient_changes: [] };
           }
         }));
         setVariants(variantsWithChanges);
       } else {
-        setVariants([{ name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
+        setVariants([{ group_name: 'Opsi Tambahan', name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
       }
 
       try {
@@ -157,12 +162,12 @@ const ProductForm = () => {
   }, [id, fetchCategories, fetchInventories, fetchProductData]);
 
   const handleVariantChange = (index, field, value) => {
-    const newVariants = [...variants];
     const nextValue = field === 'extra_price'
       ? String(value).replace(/[^0-9]/g, '').slice(0, 16)
       : value;
-    newVariants[index][field] = nextValue;
-    setVariants(newVariants);
+    setVariants(prev => prev.map((variant, currentIndex) => currentIndex === index
+      ? { ...variant, [field]: nextValue }
+      : variant));
     if (errors[`variant_name_${index}`] || errors[`variant_price_${index}`]) {
       setErrors(prev => ({
         ...prev,
@@ -172,8 +177,41 @@ const ProductForm = () => {
     }
   };
 
-  const addVariantField = () => {
-    setVariants([...variants, { name: '', extra_price: '', selection_mode: 'multiple', ingredient_changes: [] }]);
+  const handleVariantGroupChange = (groupName, field, value) => {
+    const groupKey = String(groupName || '').trim().toLocaleLowerCase('id');
+    setVariants(prev => prev.map(variant => {
+      const currentGroupName = String(variant.group_name || '').trim().toLocaleLowerCase('id');
+      if (currentGroupName !== groupKey) return variant;
+      return { ...variant, [field]: value };
+    }));
+  };
+
+  const addVariantGroup = () => {
+    const existingNames = new Set(getFormVariantGroups(variants).map(group => group.name.toLocaleLowerCase('id')));
+    let groupName = `Grup ${getFormVariantGroups(variants).length + 1}`;
+    let suffix = 2;
+    while (existingNames.has(groupName.toLocaleLowerCase('id'))) {
+      groupName = `Grup ${getFormVariantGroups(variants).length + suffix}`;
+      suffix += 1;
+    }
+    setVariants(prev => [...prev, {
+      group_name: groupName,
+      name: '',
+      extra_price: '',
+      selection_mode: 'multiple',
+      ingredient_changes: []
+    }]);
+  };
+
+  const addVariantOption = (groupName) => {
+    const group = getFormVariantGroups(variants).find(item => item.key === String(groupName || '').trim().toLocaleLowerCase('id'));
+    setVariants(prev => [...prev, {
+      group_name: group?.name || groupName,
+      name: '',
+      extra_price: '',
+      selection_mode: group?.selection_mode || 'single',
+      ingredient_changes: []
+    }]);
   };
 
   const handleVariantIngredientChange = (variantIndex, changeIndex, field, value) => {
@@ -199,11 +237,18 @@ const ProductForm = () => {
 
   const removeVariantField = (index) => {
     const variantToRemove = variants[index];
-    if (variantToRemove.id) {
-      setDeletedVariantIds([...deletedVariantIds, variantToRemove.id]);
+    if (variantToRemove?.id) {
+      setDeletedVariantIds(prev => [...prev, variantToRemove.id]);
     }
-    const newVariants = variants.filter((_, i) => i !== index);
-    setVariants(newVariants);
+    setVariants(prev => prev.filter((_, currentIndex) => currentIndex !== index));
+  };
+
+  const removeVariantGroup = (groupName) => {
+    const groupKey = String(groupName || '').trim().toLocaleLowerCase('id');
+    const removedVariants = variants.filter(variant => String(variant.group_name || '').trim().toLocaleLowerCase('id') === groupKey);
+    const removedIds = removedVariants.map(variant => variant.id).filter(Boolean);
+    if (removedIds.length) setDeletedVariantIds(prev => [...prev, ...removedIds]);
+    setVariants(prev => prev.filter(variant => String(variant.group_name || '').trim().toLocaleLowerCase('id') !== groupKey));
   };
 
   const handleRecipeChange = (index, field, value) => {
@@ -258,8 +303,8 @@ const ProductForm = () => {
 
     if (!name || !name.trim()) {
       newErrors.name = 'Nama menu wajib diisi';
-    } else if (name.trim().length > 15) {
-      newErrors.name = 'Nama menu tidak boleh melebihi 15 huruf';
+    } else if (name.trim().length > 30) {
+      newErrors.name = 'Nama menu tidak boleh melebihi 30 huruf';
     }
 
     if (!categoryId) {
@@ -282,6 +327,13 @@ const ProductForm = () => {
         newErrors.grosirPricePerUnit = 'Harga grosir per unit harus lebih besar dari Rp 0';
       }
     }
+
+    const activeVariantGroups = getFormVariantGroups(variants).filter(group => group.items.some(({ variant }) => (
+      String(variant.name || '').trim() || Number(variant.extra_price) > 0 || (variant.ingredient_changes || []).some(change => change.inventory_id || String(change.quantity_adjustment || '').trim())
+    )));
+    activeVariantGroups.forEach(group => {
+      if (!group.name.trim()) newErrors[`variant_group_${group.key}`] = 'Nama varian utama wajib diisi';
+    });
 
     variants.forEach((v, idx) => {
       const vName = String(v.name || '').trim();
@@ -315,14 +367,14 @@ const ProductForm = () => {
         const adjustment = Number(rawAdjustment);
         if (!inventoryId && rawAdjustment) {
           newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Pilih bahan baku terlebih dahulu';
-        } else if (inventoryId && (!rawAdjustment || !Number.isFinite(adjustment) || adjustment === 0)) {
-          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Takaran harus angka positif atau negatif dan tidak boleh 0';
+        } else if (inventoryId && (!rawAdjustment || !Number.isFinite(adjustment) || adjustment <= 0)) {
+          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Takaran pengurangan harus berupa angka lebih dari 0';
         } else if (inventoryId && Math.abs(adjustment * 1000 - Math.round(adjustment * 1000)) > 0.000001) {
           newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Maksimal 3 angka di belakang koma';
         }
-        if (inventoryId && Number.isFinite(adjustment) && adjustment < 0) {
+        if (inventoryId && Number.isFinite(adjustment) && adjustment > 0) {
           const baseQuantity = baseRecipeQuantities.get(inventoryId) || 0;
-          if (baseQuantity + adjustment < -0.000001) {
+          if (adjustment - baseQuantity > 0.000001) {
             newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = `Pengurangan tidak boleh melebihi resep dasar (${baseQuantity}).`;
           }
         }
@@ -404,12 +456,13 @@ const ProductForm = () => {
           const payload = {
             product_id: Number(targetProductId),
             name: variant.name.trim(),
+            group_name: String(variant.group_name || '').trim(),
             extra_price: Number(variant.extra_price) || 0,
             selection_mode: variant.selection_mode === 'single' ? 'single' : 'multiple',
             ingredient_changes: (variant.ingredient_changes || [])
               .map(change => ({
                 inventory_id: Number(change.inventory_id),
-                quantity_adjustment: Number(String(change.quantity_adjustment ?? '').trim().replace(',', '.'))
+                quantity_adjustment: -Math.abs(Number(String(change.quantity_adjustment ?? '').trim().replace(',', '.')))
               }))
               .filter(change => change.inventory_id > 0 && Number.isFinite(change.quantity_adjustment) && change.quantity_adjustment !== 0)
           };
@@ -475,6 +528,7 @@ const ProductForm = () => {
     display: 'block'
   };
   const selectedCategory = categories.find(category => Number(category.id) === Number(categoryId));
+  const variantGroups = getFormVariantGroups(variants);
   const isBahanBaku = selectedCategory?.name?.toLowerCase() === 'bahan baku';
   const categoryOptions = categories.map(category => ({ value: String(category.id), label: category.name }));
   const inventoryOptions = inventories.map(item => ({ value: String(item.id), label: `${item.name} (Stok: ${item.stock_available} ${item.stock_unit})` }));
@@ -563,16 +617,16 @@ const ProductForm = () => {
                   <div className="col-12">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <label style={{ ...labelStyle, marginBottom: 0 }}>Nama Menu <span style={{ color: '#ffffff' }}>*</span></label>
-                      <span style={{ fontSize: '11px', color: name.length >= 15 ? '#ffffff' : '#737373', fontWeight: '600' }}>{name.length}/15 huruf</span>
+                      <span style={{ fontSize: '11px', color: name.length >= 30 ? '#ffffff' : '#737373', fontWeight: '600' }}>{name.length}/30 huruf</span>
                     </div>
                     <input
                       type="text"
                       style={{ ...inputStyle, ...(errors.name ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {}) }}
                       placeholder="Contoh: Es Kopi Susu"
                       value={name}
-                      maxLength={15}
+                      maxLength={30}
                       onChange={event => {
-                        setName(event.target.value.slice(0, 15));
+                        setName(event.target.value.slice(0, 30));
                         if (errors.name) setErrors(previous => ({ ...previous, name: null }));
                       }}
                     />
@@ -889,125 +943,54 @@ const ProductForm = () => {
               <div className="d-flex align-items-center gap-2">
                 <span style={{ width: '4px', height: '18px', backgroundColor: '#737373', borderRadius: '2px' }}></span>
                 <h5 style={{ color: '#ffffff', fontSize: '15px', fontWeight: '700', margin: 0 }}>
-                  Varian / Opsi Tambahan
+                  Varian Utama / Opsi Tambahan
                 </h5>
               </div>
             </div>
             <p style={{ color: '#737373', fontSize: '12.5px', marginBottom: '16px' }}>
-              Tambahkan opsi kustomisasi seperti "Hot / Ice", "Extra Shot", atau "Less Sugar". Atur di samping tiap varian apakah hanya boleh pilih 1 atau bisa lebih dari 1.
+Kelompokkan pilihan ke dalam varian utama, lalu tambahkan pilihan anak di dalamnya. Atur setiap grup apakah pelanggan hanya boleh memilih 1 atau bisa memilih lebih dari 1.
             </p>
 
-            <div className="d-flex flex-column gap-2 mb-3">
-              {variants.map((variant, index) => (
+            <div className="d-flex flex-column gap-3 mb-3">
+              {variantGroups.map(group => (
                 <div
-                  key={index}
-                  style={{
-                    backgroundColor: '#1a1a1a',
-                    border: '1px solid #2e2e2e',
-                    borderRadius: '8px',
-                    padding: '12px 14px'
-                  }}
+                  key={group.items[0]?.variant?.id != null
+                    ? `variant-group-${group.items[0].variant.id}`
+                    : `new-variant-group-${group.items[0]?.index ?? 0}`}
+                  style={{ backgroundColor: '#171717', border: '1px solid #383838', borderRadius: '10px', padding: '14px' }}
                 >
                   <div className="row g-2 align-items-center">
-                    <div className="col-md-4">
+                    <div className="col-md-5">
+                      <label style={{ ...labelStyle, marginBottom: '5px' }}>Varian Utama / Nama Grup</label>
                       <input
                         type="text"
-                        placeholder="Nama Varian (misal: Extra Keju)"
-                        value={variant.name}
-                        maxLength={15}
-                        onChange={e => handleVariantChange(index, 'name', e.target.value.slice(0, 15))}
-                        style={{
-                          ...inputStyle,
-                          ...(errors[`variant_name_${index}`] ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {})
-                        }}
+                        value={group.name}
+                        maxLength={100}
+                        onChange={event => handleVariantGroupChange(group.name, 'group_name', event.target.value)}
+                        placeholder="Contoh: Pilih Ukuran"
+                        style={inputStyle}
                       />
+                      {errors[`variant_group_${group.key}`] && <div style={{ color: '#d4d4d4', fontSize: '11px', marginTop: '5px' }}>{errors[`variant_group_${group.key}`]}</div>}
                     </div>
-                    <div className="col-md-3">
-                      <div style={{ display: 'flex', alignItems: 'stretch', width: '100%' }}>
-                        <span
-                          style={{
-                            backgroundColor: '#262626',
-                            border: '1px solid #333333',
-                            borderRight: 'none',
-                            color: '#d4d4d4',
-                            fontSize: '12.5px',
-                            padding: '10px 12px',
-                            borderTopLeftRadius: '8px',
-                            borderBottomLeftRadius: '8px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >
-                          +Rp
-                        </span>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          placeholder="0"
-                          value={variant.extra_price}
-                          onFocus={(e) => {
-                            if (e.target.value === '0') handleVariantChange(index, 'extra_price', '');
-                            else e.target.select();
-                          }}
-                          maxLength={16}
-                          onChange={e => {
-                            let val = e.target.value.replace(/[^0-9]/g, '').slice(0, 16);
-                            if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
-                            handleVariantChange(index, 'extra_price', val);
-                          }}
-                          style={{
-                            ...inputStyle,
-                            width: 'auto',
-                            flex: 1,
-                            borderTopLeftRadius: 0,
-                            borderBottomLeftRadius: 0,
-                            ...(errors[`variant_price_${index}`] ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {})
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-4">
+                    <div className="col-md-5">
+                      <label style={{ ...labelStyle, marginBottom: '5px' }}>Aturan Pilihan</label>
                       <div
                         role="group"
-                        aria-label={`Aturan pilihan varian ${variant.name || index + 1}`}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: '1fr 1fr',
-                          gap: '4px',
-                          padding: '3px',
-                          backgroundColor: '#121212',
-                          border: '1px solid #333333',
-                          borderRadius: '8px',
-                          minHeight: '42px',
-                          boxSizing: 'border-box'
-                        }}
+                        aria-label={`Aturan pilihan ${group.name}`}
+                        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', padding: '3px', backgroundColor: '#101010', border: '1px solid #333333', borderRadius: '8px', minHeight: '42px', boxSizing: 'border-box' }}
                       >
                         {[
                           { value: 'single', label: 'Pilih 1' },
                           { value: 'multiple', label: 'Bisa > 1' }
                         ].map(modeOption => {
-                          const isActive = (variant.selection_mode || 'multiple') === modeOption.value;
+                          const isActive = group.selection_mode === modeOption.value;
                           return (
                             <button
                               key={modeOption.value}
                               type="button"
-                              onClick={() => handleVariantChange(index, 'selection_mode', modeOption.value)}
+                              onClick={() => handleVariantGroupChange(group.name, 'selection_mode', modeOption.value)}
                               aria-pressed={isActive}
-                              style={{
-                                border: 'none',
-                                borderRadius: '6px',
-                                padding: '6px 8px',
-                                fontSize: '12px',
-                                fontWeight: isActive ? '700' : '500',
-                                backgroundColor: isActive ? '#ffffff' : 'transparent',
-                                color: isActive ? '#0a0a0a' : '#a3a3a3',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s ease',
-                                whiteSpace: 'nowrap'
-                              }}
+                              style={{ border: 'none', borderRadius: '6px', padding: '6px 8px', fontSize: '12px', fontWeight: isActive ? '700' : '500', backgroundColor: isActive ? '#ffffff' : 'transparent', color: isActive ? '#0a0a0a' : '#a3a3a3', cursor: 'pointer', whiteSpace: 'nowrap' }}
                             >
                               {modeOption.label}
                             </button>
@@ -1015,68 +998,123 @@ const ProductForm = () => {
                         })}
                       </div>
                     </div>
-                    <div className="col-md-1 d-flex align-items-center justify-content-end justify-content-md-center">
-                      <DeleteIconButton onClick={() => removeVariantField(index)} label="varian menu" />
+                    <div className="col-md-2 d-flex align-items-end justify-content-end">
+                      <DeleteIconButton onClick={() => removeVariantGroup(group.name)} label="varian utama" />
                     </div>
                   </div>
-                  {(errors[`variant_name_${index}`] || errors[`variant_price_${index}`]) && (
-                    <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <AlertCircle size={12} color="#d4d4d4" />
-                      <span>{errors[`variant_name_${index}`] || errors[`variant_price_${index}`]}</span>
-                    </div>
-                  )}
+                  <div style={{ color: '#858585', fontSize: '11.5px', lineHeight: 1.5, marginTop: '8px', marginBottom: '12px' }}>
+                    {group.selection_mode === 'single'
+                      ? 'Pelanggan hanya dapat memilih satu pilihan dari grup ini.'
+                      : 'Pelanggan dapat memilih lebih dari satu pilihan dari grup ini.'}
+                  </div>
 
-                  <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #2e2e2e' }}>
-                    <div style={{ color: '#e5e5e5', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}>Penyesuaian Bahan Baku Varian</div>
-                    <div style={{ color: '#a3a3a3', fontSize: '11.5px', lineHeight: 1.5, marginBottom: '10px' }}>
-                      Takaran dihitung per 1 porsi. Angka positif menambah pemakaian bahan, sedangkan angka negatif mengurangi resep dasar. Contoh: Extra Gula +5 gram, Less Sugar -5 gram.
-                    </div>
-                    {(variant.ingredient_changes || []).map((change, changeIndex) => {
-                      const selectedInventory = inventories.find(item => String(item.id) === String(change.inventory_id));
-                      const errorKey = `variant_ingredient_${index}_${changeIndex}`;
-                      return (
-                        <div key={changeIndex} className="row g-2 align-items-start mb-2">
-                          <div className="col-md-6">
-                            <select
-                              value={change.inventory_id || ''}
-                              onChange={e => handleVariantIngredientChange(index, changeIndex, 'inventory_id', e.target.value)}
-                              style={{ ...inputStyle, minHeight: '40px', ...(errors[errorKey] ? { border: '1px solid #ffffff' } : {}) }}
-                            >
-                              <option value="">Pilih bahan baku</option>
-                              {inventories.map(item => (
-                                <option key={item.id} value={item.id}>{item.name} ({item.stock_unit || 'unit'})</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="col-md-4">
-                            <div style={{ position: 'relative' }}>
+                  <div style={{ borderTop: '1px solid #303030', paddingTop: '12px' }}>
+                    <div style={{ color: '#e5e5e5', fontSize: '12.5px', fontWeight: 700, marginBottom: '9px' }}>Pilihan di dalam {group.name || 'grup ini'}</div>
+                    <div className="d-flex flex-column gap-3">
+                      {group.items.map(({ variant, index }) => (
+                        <div key={variant.id || `new-${index}`} style={{ backgroundColor: '#1d1d1d', border: '1px solid #333333', borderRadius: '8px', padding: '12px' }}>
+                          <div className="row g-2 align-items-center">
+                            <div className="col-md-6">
+                              <label style={{ ...labelStyle, marginBottom: '5px' }}>Nama Pilihan</label>
                               <input
                                 type="text"
-                                inputMode="decimal"
-                                placeholder="+5 atau -5"
-                                value={change.quantity_adjustment ?? ''}
-                                onChange={e => {
-                                  let value = e.target.value.replace(/[^0-9.,-]/g, '').replace(/(?!^)-/g, '');
-                                  const separator = value.search(/[.,]/);
-                                  if (separator >= 0) value = value.slice(0, separator + 1) + value.slice(separator + 1).replace(/[.,]/g, '');
-                                  handleVariantIngredientChange(index, changeIndex, 'quantity_adjustment', value);
-                                }}
-                                style={{ ...inputStyle, minHeight: '40px', paddingRight: '54px', ...(errors[errorKey] ? { border: '1px solid #ffffff' } : {}) }}
+                                placeholder="Contoh: Small / Medium / Large"
+                                value={variant.name}
+                                maxLength={15}
+                                onChange={event => handleVariantChange(index, 'name', event.target.value.slice(0, 15))}
+                                style={{ ...inputStyle, ...(errors[`variant_name_${index}`] ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {}) }}
                               />
-                              <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#a3a3a3', fontSize: '10.5px', pointerEvents: 'none' }}>
-                                {selectedInventory?.stock_unit || 'unit'}
-                              </span>
+                            </div>
+                            <div className="col-md-4">
+                              <label style={{ ...labelStyle, marginBottom: '5px' }}>Harga Tambahan</label>
+                              <div style={{ display: 'flex', alignItems: 'stretch', width: '100%' }}>
+                                <span style={{ backgroundColor: '#262626', border: '1px solid #333333', borderRight: 'none', color: '#d4d4d4', fontSize: '12.5px', padding: '10px 12px', borderTopLeftRadius: '8px', borderBottomLeftRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' }}>+Rp</span>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  placeholder="0"
+                                  value={variant.extra_price}
+                                  onFocus={event => { if (event.target.value === '0') handleVariantChange(index, 'extra_price', ''); else event.target.select(); }}
+                                  maxLength={16}
+                                  onChange={event => {
+                                    let val = event.target.value.replace(/[^0-9]/g, '').slice(0, 16);
+                                    if (val.length > 1 && val.startsWith('0')) val = val.replace(/^0+/, '');
+                                    handleVariantChange(index, 'extra_price', val);
+                                  }}
+                                  style={{ ...inputStyle, width: 'auto', flex: 1, borderTopLeftRadius: 0, borderBottomLeftRadius: 0, ...(errors[`variant_price_${index}`] ? { border: '1px solid #ffffff', backgroundColor: 'rgba(255, 255, 255, 0.06)' } : {}) }}
+                                />
+                              </div>
+                            </div>
+                            <div className="col-md-2 d-flex align-items-end justify-content-end">
+                              <DeleteIconButton onClick={() => removeVariantField(index)} label="pilihan varian" />
                             </div>
                           </div>
-                          <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
-                            <DeleteIconButton onClick={() => removeVariantIngredientChange(index, changeIndex)} label="penyesuaian bahan" />
+                          {(errors[`variant_name_${index}`] || errors[`variant_price_${index}`]) && (
+                            <div style={{ color: '#d4d4d4', fontSize: '11.5px', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <AlertCircle size={12} color="#d4d4d4" />
+                              <span>{errors[`variant_name_${index}`] || errors[`variant_price_${index}`]}</span>
+                            </div>
+                          )}
+
+                          <div style={{ marginTop: '13px', paddingTop: '11px', borderTop: '1px solid #303030' }}>
+                            <div style={{ color: '#e5e5e5', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Penyesuaian Bahan Baku Pilihan</div>
+                            <div style={{ color: '#a3a3a3', fontSize: '11px', lineHeight: 1.5, marginBottom: '9px' }}>
+                              Takaran dihitung per 1 porsi. Jumlah yang diisi akan mengurangi pemakaian bahan dari resep dasar ketika pilihan ini dipilih.
+                            </div>
+                            {(variant.ingredient_changes || []).map((change, changeIndex) => {
+                              const selectedInventory = inventories.find(item => String(item.id) === String(change.inventory_id));
+                              const errorKey = `variant_ingredient_${index}_${changeIndex}`;
+                              return (
+                                <div key={changeIndex} className="row g-2 align-items-start mb-2">
+                                  <div className="col-md-6">
+                                    <select
+                                      value={change.inventory_id || ''}
+                                      onChange={event => handleVariantIngredientChange(index, changeIndex, 'inventory_id', event.target.value)}
+                                      style={{ ...inputStyle, minHeight: '40px', ...(errors[errorKey] ? { border: '1px solid #ffffff' } : {}) }}
+                                    >
+                                      <option value="">Pilih bahan baku</option>
+                                      {inventories.map(item => <option key={item.id} value={item.id}>{item.name} ({item.stock_unit || 'unit'})</option>)}
+                                    </select>
+                                  </div>
+                                  <div className="col-md-4">
+                                    <div style={{ position: 'relative' }}>
+                                      <input
+                                        type="text"
+                                        inputMode="decimal"
+                                        placeholder="Contoh: 5"
+                                        value={change.quantity_adjustment ?? ''}
+                                        onChange={event => {
+                                          let value = event.target.value.replace(/[^0-9.,]/g, '');
+                                          const separator = value.search(/[.,]/);
+                                          if (separator >= 0) value = value.slice(0, separator + 1) + value.slice(separator + 1).replace(/[.,]/g, '');
+                                          handleVariantIngredientChange(index, changeIndex, 'quantity_adjustment', value);
+                                        }}
+                                        style={{ ...inputStyle, minHeight: '40px', paddingRight: '54px', ...(errors[errorKey] ? { border: '1px solid #ffffff' } : {}) }}
+                                      />
+                                      <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#a3a3a3', fontSize: '10.5px', pointerEvents: 'none' }}>{selectedInventory?.stock_unit || 'unit'}</span>
+                                    </div>
+                                  </div>
+                                  <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
+                                    <DeleteIconButton onClick={() => removeVariantIngredientChange(index, changeIndex)} label="penyesuaian bahan" />
+                                  </div>
+                                  {errors[errorKey] && <div className="col-12" style={{ color: '#d4d4d4', fontSize: '11px' }}>{errors[errorKey]}</div>}
+                                </div>
+                              );
+                            })}
+                            <button type="button" onClick={() => addVariantIngredientChange(index)} className="btn btn-sm" style={{ color: '#e5e5e5', border: '1px dashed #525252', background: 'rgba(255,255,255,.05)', borderRadius: '7px' }}>
+                              <Plus size={12} className="me-1" /> Tambah Penyesuaian Bahan
+                            </button>
                           </div>
-                          {errors[errorKey] && <div className="col-12" style={{ color: '#d4d4d4', fontSize: '11px' }}>{errors[errorKey]}</div>}
                         </div>
-                      );
-                    })}
-                    <button type="button" onClick={() => addVariantIngredientChange(index)} className="btn btn-sm" style={{ color: '#e5e5e5', border: '1px dashed #525252', background: 'rgba(255,255,255,.05)', borderRadius: '7px' }}>
-                      <Plus size={12} className="me-1" /> Tambah Penyesuaian Bahan
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => addVariantOption(group.name)}
+                      style={{ marginTop: '11px', backgroundColor: 'transparent', border: '1px dashed #555555', color: '#e5e5e5', borderRadius: '7px', padding: '7px 12px', fontSize: '11.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+                    >
+                      <Plus size={13} /> Tambah Pilihan Anak
                     </button>
                   </div>
                 </div>
@@ -1085,26 +1123,12 @@ const ProductForm = () => {
 
             <button
               type="button"
-              onClick={addVariantField}
-              style={{
-                backgroundColor: 'transparent',
-                border: '1px dashed #404040',
-                color: '#e5e5e5',
-                borderRadius: '8px',
-                padding: '8px 16px',
-                fontSize: '12.5px',
-                fontWeight: '600',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#ffffff'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#404040'; }}
+              onClick={addVariantGroup}
+              style={{ backgroundColor: 'transparent', border: '1px dashed #555555', color: '#ffffff', borderRadius: '8px', padding: '9px 16px', fontSize: '12.5px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '7px', cursor: 'pointer' }}
+              onMouseEnter={event => { event.currentTarget.style.borderColor = '#ffffff'; }}
+              onMouseLeave={event => { event.currentTarget.style.borderColor = '#555555'; }}
             >
-              <Plus size={14} />
-              <span>Tambah Varian</span>
+              <Plus size={14} /> Tambah Varian Utama
             </button>
 
 

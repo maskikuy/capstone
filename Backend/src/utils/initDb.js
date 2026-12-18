@@ -97,6 +97,8 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE products MODIFY COLUMN grosir_price_per_unit DECIMAL(15,2) DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE product_variants MODIFY COLUMN extra_price DECIMAL(15,2) DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE product_variants ADD COLUMN selection_mode ENUM('single','multiple') NOT NULL DEFAULT 'multiple'");
+        await safeQuery(conn, "ALTER TABLE product_variants ADD COLUMN group_name VARCHAR(100) NULL DEFAULT NULL");
+        await safeQuery(conn, "ALTER TABLE order_item_variants ADD COLUMN variant_group_name VARCHAR(100) NULL DEFAULT NULL");
         await safeQuery(conn, "ALTER TABLE products ADD COLUMN grosir_min_qty INT DEFAULT 0");
         await safeQuery(conn, "ALTER TABLE products MODIFY COLUMN price_type ENUM('retail','grosir','bahan_baku') DEFAULT 'retail'");
         await safeQuery(conn, "ALTER TABLE products ADD COLUMN variant_selection_mode ENUM('single','multiple') NOT NULL DEFAULT 'multiple'");
