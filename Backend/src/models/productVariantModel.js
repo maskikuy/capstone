@@ -18,12 +18,13 @@ const normalizeIngredientChanges = (changes) => {
     const seenInventoryIds = new Set();
     return changes.map((change) => {
         const inventoryId = Number(change.inventory_id);
-        const adjustment = Number(String(change.quantity_adjustment ?? '').replace(',', '.'));
+        const rawQuantity = Number(String(change.quantity_adjustment ?? '').replace(',', '.'));
+        const adjustment = Math.abs(rawQuantity);
         if (!Number.isInteger(inventoryId) || inventoryId <= 0) {
             throw makeVariantError('VARIANT_INVALID_INVENTORY', 'Pilih bahan inventori yang valid untuk setiap penyesuaian varian.');
         }
-        if (!Number.isFinite(adjustment) || adjustment === 0 || Math.abs(adjustment) > 1000000000) {
-            throw makeVariantError('VARIANT_INVALID_ADJUSTMENT', 'Takaran penyesuaian harus angka bukan nol. Gunakan angka positif untuk menambah dan negatif untuk mengurangi bahan.');
+        if (!Number.isFinite(adjustment) || adjustment <= 0 || adjustment > 1000000000) {
+            throw makeVariantError('VARIANT_INVALID_ADJUSTMENT', 'Takaran penggunaan bahan pada pilihan harus berupa angka lebih dari 0.');
         }
         if (Math.abs(adjustment * 1000 - Math.round(adjustment * 1000)) > 0.000001) {
             throw makeVariantError('VARIANT_INVALID_PRECISION', 'Takaran penyesuaian maksimal 3 angka di belakang koma.');
@@ -76,24 +77,11 @@ export const saveVariantIngredientChanges = async (conn, variantId, productId, c
         throw makeVariantError('VARIANT_PRODUCT_MISMATCH', 'Varian tidak sesuai dengan menu yang dipilih.');
     }
 
-    // A negative adjustment may only reduce an ingredient already present in the base recipe.
+    // Bahan pada pilihan varian berdiri sendiri dari resep dasar menu.
+    // Bahan tersebut akan ditambahkan ke konsumsi stok hanya jika pilihan ini dipilih.
     for (const change of normalized) {
         const [[inventory]] = await conn.execute('SELECT id FROM inventories WHERE id = ? FOR UPDATE', [change.inventory_id]);
         if (!inventory) throw makeVariantError('VARIANT_INVENTORY_NOT_FOUND', 'Bahan inventori untuk varian tidak ditemukan.');
-        if (change.quantity_adjustment < 0) {
-            const [[baseRecipe]] = await conn.execute(
-                'SELECT COALESCE(SUM(quantity_required), 0) AS base_quantity FROM product_recipes WHERE product_id = ? AND inventory_id = ?',
-                [productId, change.inventory_id]
-            );
-            const baseQuantity = Number(baseRecipe?.base_quantity || 0);
-            if (baseQuantity + change.quantity_adjustment < -0.000001) {
-                const [[inventoryName]] = await conn.execute('SELECT name FROM inventories WHERE id = ?', [change.inventory_id]);
-                throw makeVariantError(
-                    'VARIANT_ADJUSTMENT_EXCEEDS_RECIPE',
-                    `Pengurangan ${inventoryName?.name || 'bahan'} pada varian tidak boleh melebihi takaran resep dasar (${baseQuantity}).`
-                );
-            }
-        }
     }
 
     await conn.execute('DELETE FROM product_variant_recipes WHERE variant_id = ?', [variantId]);

@@ -114,9 +114,9 @@ export const deductInventoryStockForProduct = async (conn, productId, orderQuant
 
         for (const change of variantChanges) {
             const inventoryId = Number(change.inventory_id);
-            const adjustment = Number(change.quantity_adjustment);
-            if (!inventoryId || !Number.isFinite(adjustment)) {
-                throw makeRecipeError('RECIPE_VARIANT_INVALID', 'Pengaturan bahan pada varian tidak valid.');
+            const adjustment = Math.abs(Number(change.quantity_adjustment));
+            if (!inventoryId || !Number.isFinite(adjustment) || adjustment <= 0) {
+                throw makeRecipeError('RECIPE_VARIANT_INVALID', 'Takaran bahan pada pilihan varian tidak valid.');
             }
             const current = requirementMap.get(inventoryId) || {
                 inventory_id: inventoryId,
@@ -127,14 +127,9 @@ export const deductInventoryStockForProduct = async (conn, productId, orderQuant
                 inventory_is_available: Number(change.inventory_is_available),
                 quantity_per_portion: 0
             };
+            // Bahan pada pilihan varian adalah konsumsi tambahan yang independen
+            // dari resep dasar dan hanya ikut dihitung untuk varian yang dipilih.
             current.quantity_per_portion += adjustment;
-            // An adjustment may not make ingredient consumption negative.
-            if (current.quantity_per_portion < -0.000001) {
-                throw makeRecipeError(
-                    'RECIPE_VARIANT_OVER_REDUCTION',
-                    `Varian membuat takaran ${current.inventory_name || 'bahan baku'} menjadi negatif. Periksa penyesuaian resep varian.`
-                );
-            }
             requirementMap.set(inventoryId, current);
         }
     }
@@ -213,8 +208,8 @@ export const restoreInventoryStockForProduct = async (conn, productId, orderQuan
 
         for (const change of variantChanges) {
             const inventoryId = Number(change.inventory_id);
-            const adjustment = Number(change.quantity_adjustment);
-            if (!inventoryId || !Number.isFinite(adjustment)) continue;
+            const adjustment = Math.abs(Number(change.quantity_adjustment));
+            if (!inventoryId || !Number.isFinite(adjustment) || adjustment <= 0) continue;
             requirements.set(inventoryId, (requirements.get(inventoryId) || 0) + adjustment);
         }
     }

@@ -213,7 +213,7 @@ export const ensureInventoryTable = async () => {
         logger.info('Ensured product_recipes table exists');
         await safeQuery(conn, "ALTER TABLE product_recipes MODIFY COLUMN quantity_required DECIMAL(18,3) NOT NULL DEFAULT 0.000");
 
-        // Penyesuaian takaran bahan per varian: positif menambah konsumsi, negatif mengurangi.
+        // Takaran bahan tambahan per pilihan varian: dihitung terpisah dari resep dasar dan dipakai hanya jika opsi dipilih.
         await conn.query(`CREATE TABLE IF NOT EXISTS product_variant_recipes (
             id INT AUTO_INCREMENT PRIMARY KEY,
             variant_id INT NOT NULL,

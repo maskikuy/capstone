@@ -221,6 +221,8 @@ const ProductForm = () => {
       changes[changeIndex] = { ...changes[changeIndex], [field]: value };
       return { ...variant, ingredient_changes: changes };
     }));
+    const errorKey = `variant_ingredient_${variantIndex}_${changeIndex}`;
+    if (errors[errorKey]) setErrors(prev => ({ ...prev, [errorKey]: null }));
   };
 
   const addVariantIngredientChange = (variantIndex) => {
@@ -352,13 +354,6 @@ const ProductForm = () => {
       }
     });
 
-    const baseRecipeQuantities = new Map();
-    recipes.forEach(recipe => {
-      if (!recipe.inventory_id) return;
-      const inventoryId = String(recipe.inventory_id);
-      baseRecipeQuantities.set(inventoryId, (baseRecipeQuantities.get(inventoryId) || 0) + (Number(recipe.quantity_required) || 0));
-    });
-
     variants.forEach((variant, variantIndex) => {
       const seenInventory = new Set();
       (variant.ingredient_changes || []).forEach((change, changeIndex) => {
@@ -368,15 +363,9 @@ const ProductForm = () => {
         if (!inventoryId && rawAdjustment) {
           newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Pilih bahan baku terlebih dahulu';
         } else if (inventoryId && (!rawAdjustment || !Number.isFinite(adjustment) || adjustment <= 0)) {
-          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Takaran pengurangan harus berupa angka lebih dari 0';
+          newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Takaran penggunaan bahan harus berupa angka lebih dari 0';
         } else if (inventoryId && Math.abs(adjustment * 1000 - Math.round(adjustment * 1000)) > 0.000001) {
           newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Maksimal 3 angka di belakang koma';
-        }
-        if (inventoryId && Number.isFinite(adjustment) && adjustment > 0) {
-          const baseQuantity = baseRecipeQuantities.get(inventoryId) || 0;
-          if (adjustment - baseQuantity > 0.000001) {
-            newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = `Pengurangan tidak boleh melebihi resep dasar (${baseQuantity}).`;
-          }
         }
         if (inventoryId && seenInventory.has(inventoryId)) {
           newErrors[`variant_ingredient_${variantIndex}_${changeIndex}`] = 'Bahan yang sama hanya boleh dipilih sekali';
@@ -462,7 +451,7 @@ const ProductForm = () => {
             ingredient_changes: (variant.ingredient_changes || [])
               .map(change => ({
                 inventory_id: Number(change.inventory_id),
-                quantity_adjustment: -Math.abs(Number(String(change.quantity_adjustment ?? '').trim().replace(',', '.')))
+                quantity_adjustment: Math.abs(Number(String(change.quantity_adjustment ?? '').trim().replace(',', '.')))
               }))
               .filter(change => change.inventory_id > 0 && Number.isFinite(change.quantity_adjustment) && change.quantity_adjustment !== 0)
           };
@@ -1058,26 +1047,32 @@ Kelompokkan pilihan ke dalam varian utama, lalu tambahkan pilihan anak di dalamn
                           )}
 
                           <div style={{ marginTop: '13px', paddingTop: '11px', borderTop: '1px solid #303030' }}>
-                            <div style={{ color: '#e5e5e5', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Penyesuaian Bahan Baku Pilihan</div>
+                            <div style={{ color: '#e5e5e5', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Bahan Baku untuk Pilihan Ini</div>
                             <div style={{ color: '#a3a3a3', fontSize: '11px', lineHeight: 1.5, marginBottom: '9px' }}>
-                              Takaran dihitung per 1 porsi. Jumlah yang diisi akan mengurangi pemakaian bahan dari resep dasar ketika pilihan ini dipilih.
+                              Takaran dihitung per 1 porsi. Bahan yang ditambahkan di sini akan dipotong dari stok hanya ketika pilihan anak ini dipilih. Bahannya tidak harus tercantum di Komposisi / Resep Bahan Baku menu.
                             </div>
                             {(variant.ingredient_changes || []).map((change, changeIndex) => {
                               const selectedInventory = inventories.find(item => String(item.id) === String(change.inventory_id));
                               const errorKey = `variant_ingredient_${index}_${changeIndex}`;
                               return (
-                                <div key={changeIndex} className="row g-2 align-items-start mb-2">
+                                <div key={changeIndex} className="row g-2 align-items-end mb-2">
                                   <div className="col-md-6">
+                                    <label style={{ color: '#a3a3a3', fontSize: '10.5px', display: 'block', marginBottom: '4px' }}>Bahan Inventory</label>
                                     <select
                                       value={change.inventory_id || ''}
                                       onChange={event => handleVariantIngredientChange(index, changeIndex, 'inventory_id', event.target.value)}
                                       style={{ ...inputStyle, minHeight: '40px', ...(errors[errorKey] ? { border: '1px solid #ffffff' } : {}) }}
                                     >
-                                      <option value="">Pilih bahan baku</option>
-                                      {inventories.map(item => <option key={item.id} value={item.id}>{item.name} ({item.stock_unit || 'unit'})</option>)}
+                                      <option value="">Pilih bahan inventori</option>
+                                      {inventories.map(item => (
+                                        <option key={item.id} value={item.id}>
+                                          {item.name} ({item.stock_unit || 'unit'})
+                                        </option>
+                                      ))}
                                     </select>
                                   </div>
                                   <div className="col-md-4">
+                                    <label style={{ color: '#a3a3a3', fontSize: '10.5px', display: 'block', marginBottom: '4px' }}>Takaran penggunaan per porsi</label>
                                     <div style={{ position: 'relative' }}>
                                       <input
                                         type="text"
@@ -1095,15 +1090,15 @@ Kelompokkan pilihan ke dalam varian utama, lalu tambahkan pilihan anak di dalamn
                                       <span style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', color: '#a3a3a3', fontSize: '10.5px', pointerEvents: 'none' }}>{selectedInventory?.stock_unit || 'unit'}</span>
                                     </div>
                                   </div>
-                                  <div className="col-md-2 d-flex align-items-center justify-content-end justify-content-md-center">
-                                    <DeleteIconButton onClick={() => removeVariantIngredientChange(index, changeIndex)} label="penyesuaian bahan" />
+                                  <div className="col-md-2 d-flex align-items-end justify-content-end justify-content-md-center">
+                                    <DeleteIconButton onClick={() => removeVariantIngredientChange(index, changeIndex)} label="bahan pilihan" />
                                   </div>
                                   {errors[errorKey] && <div className="col-12" style={{ color: '#d4d4d4', fontSize: '11px' }}>{errors[errorKey]}</div>}
                                 </div>
                               );
                             })}
                             <button type="button" onClick={() => addVariantIngredientChange(index)} className="btn btn-sm" style={{ color: '#e5e5e5', border: '1px dashed #525252', background: 'rgba(255,255,255,.05)', borderRadius: '7px' }}>
-                              <Plus size={12} className="me-1" /> Tambah Penyesuaian Bahan
+                              <Plus size={12} className="me-1" /> Tambah Bahan untuk Pilihan Ini
                             </button>
                           </div>
                         </div>
