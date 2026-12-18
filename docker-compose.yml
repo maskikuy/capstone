@@ -31,7 +31,7 @@ services:
     build:
       context: ./Backend
       dockerfile: Dockerfile
-    image: wow-backend:latest
+    image: rizkygusti12/wow-backend:latest
     container_name: wow_backend
     restart: unless-stopped
     environment:
@@ -76,7 +76,7 @@ services:
         REACT_APP_API_URL: ${REACT_APP_API_URL:-/api}
         REACT_APP_API_IMAGE_URL: ${REACT_APP_API_IMAGE_URL:-/uploads}
         REACT_APP_PUBLIC_URL: ${REACT_APP_PUBLIC_URL:-}
-    image: wow-frontend:latest
+    image: rizkygusti12/wow-frontend:latest
     container_name: wow_frontend
     restart: unless-stopped
     depends_on:
