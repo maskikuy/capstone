@@ -596,16 +596,24 @@ const OrderHistory = () => {
                 })}
               </div>
 
-              {parseFloat(selectedOrder.discount_amount || 0) > 0 && (
+              {(parseFloat(selectedOrder.discount_amount || 0) > 0 || parseFloat(selectedOrder.admin_fee || 0) > 0) && (
                 <div style={{ marginBottom: '8px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#a3a3a3', marginBottom: '4px' }}>
-                    <span>Subtotal:</span>
-                    <span>Rp {parseInt(selectedOrder.subtotal || selectedOrder.total_amount).toLocaleString('id-ID')}</span>
+                    <span>Subtotal Menu:</span>
+                    <span>Rp {parseInt(selectedOrder.subtotal || selectedOrder.total_amount, 10).toLocaleString('id-ID')}</span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#e5e5e5', fontWeight: '600' }}>
-                    <span>Diskon ({selectedOrder.discount_name || 'Promo'}):</span>
-                    <span>- Rp {parseInt(selectedOrder.discount_amount).toLocaleString('id-ID')}</span>
-                  </div>
+                  {parseFloat(selectedOrder.discount_amount || 0) > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#e5e5e5', fontWeight: '600', marginBottom: '4px' }}>
+                      <span>Diskon ({selectedOrder.discount_name || 'Promo'}):</span>
+                      <span>- Rp {parseInt(selectedOrder.discount_amount, 10).toLocaleString('id-ID')}</span>
+                    </div>
+                  )}
+                  {parseFloat(selectedOrder.admin_fee || 0) > 0 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#a3a3a3' }}>
+                      <span>Biaya Layanan QRIS (0,7% + Rp300):</span>
+                      <span>Rp {parseInt(selectedOrder.admin_fee, 10).toLocaleString('id-ID')}</span>
+                    </div>
+                  )}
                 </div>
               )}
 

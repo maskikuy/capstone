@@ -2,14 +2,61 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api, { API_IMAGE_URL, getCustomerOrderHeaders } from '../../utils/api';
 import { showAlert, confirmAction, notifyError, notifySuccess } from '../../utils/notify';
+import {
+  QRIS_FEE_LABEL,
+  QRIS_FEE_MICROCOPY,
+  calculateQrisAdminFee,
+  formatRupiahAmount
+} from '../../utils/paymentFee';
 
 const PaymentQris = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { orderId, totalAmount, qris_image, payment_link_url, customerName, tableNumber } = location.state || {};
+  const {
+    orderId,
+    subtotal: stateSubtotal,
+    adminFee: stateAdminFee,
+    totalAmount: stateTotalAmount,
+    qris_image,
+    customerName,
+    tableNumber
+  } = location.state || {};
+
+  const getInitialPaymentSummary = () => {
+    const hasSubtotal = stateSubtotal !== undefined && stateSubtotal !== null;
+    const hasAdminFee = stateAdminFee !== undefined && stateAdminFee !== null;
+    const hasTotalAmount = stateTotalAmount !== undefined && stateTotalAmount !== null;
+
+    if (hasSubtotal && hasAdminFee && hasTotalAmount) {
+      return {
+        subtotal: Number(stateSubtotal) || 0,
+        adminFee: Number(stateAdminFee) || 0,
+        totalAmount: Number(stateTotalAmount) || 0
+      };
+    }
+
+    if (hasSubtotal) {
+      const sub = Number(stateSubtotal) || 0;
+      const fee = hasAdminFee ? (Number(stateAdminFee) || 0) : calculateQrisAdminFee(sub);
+      return {
+        subtotal: sub,
+        adminFee: fee,
+        totalAmount: hasTotalAmount ? (Number(stateTotalAmount) || 0) : (sub + fee)
+      };
+    }
+
+    const total = Number(stateTotalAmount) || 0;
+    const fee = hasAdminFee ? (Number(stateAdminFee) || 0) : 0;
+    return {
+      subtotal: Math.max(0, total - fee),
+      adminFee: fee,
+      totalAmount: total
+    };
+  };
 
   const [qrisImage, setQrisImage] = useState(qris_image || '');
+  const [paymentSummary, setPaymentSummary] = useState(getInitialPaymentSummary);
 
   const [timeLeft, setTimeLeft] = useState(900);
   const [isCompleting, setIsCompleting] = useState(false);
@@ -27,6 +74,21 @@ const PaymentQris = () => {
     api.get(`/order/${orderId}`, { headers: getCustomerOrderHeaders(orderId) })
       .then(res => {
         if (res.data?.qris_image && !qrisImage) setQrisImage(res.data.qris_image);
+        if (res.data) {
+          const fetchedSubtotal = Number(res.data.subtotal ?? 0);
+          const fetchedDiscount = Number(res.data.discount_amount ?? 0);
+          const fetchedAdminFee = Number(res.data.admin_fee ?? 0);
+          const fetchedTotal = Number(res.data.total_amount ?? 0);
+          const netSubtotal = Math.max(0, fetchedSubtotal - fetchedDiscount);
+
+          if (fetchedTotal > 0 || fetchedSubtotal > 0) {
+            setPaymentSummary({
+              subtotal: netSubtotal > 0 ? netSubtotal : Math.max(0, fetchedTotal - fetchedAdminFee),
+              adminFee: fetchedAdminFee,
+              totalAmount: fetchedTotal > 0 ? fetchedTotal : (netSubtotal + fetchedAdminFee)
+            });
+          }
+        }
         setCanCancelPayment(String(res.data?.payment_status || 'pending').toLowerCase() === 'pending' && String(res.data?.order_status || 'pending').toLowerCase() === 'pending');
         if (res.data?.order_status === 'cancelled') {
           navigate('/customer/status', { state: { orderId, customerName, tableNumber } });
@@ -221,15 +283,31 @@ const PaymentQris = () => {
 
           <div className="qris-amount-box mb-3">
             <p style={{ color: '#a3a3a3', fontSize: '0.8rem', marginBottom: '4px' }}>
-              Total yang harus dibayar:
+              Total Pembayaran:
             </p>
             <div className="d-flex justify-content-center align-items-center gap-2">
               <h3 className="qris-amount-number mb-0">
-                Rp {parseInt(totalAmount || 0, 10).toLocaleString('id-ID')}
+                Rp {formatRupiahAmount(paymentSummary.totalAmount)}
               </h3>
             </div>
-            <small style={{ color: '#d4d4d4', fontSize: '0.72rem', fontStyle: 'italic', display: 'block', marginTop: '4px' }}>
-              *Belum termasuk biaya admin 
+
+            <div className="qris-breakdown-list">
+              <div className="qris-breakdown-row">
+                <span className="qris-breakdown-label">Subtotal Menu</span>
+                <span className="qris-breakdown-value">Rp {formatRupiahAmount(paymentSummary.subtotal)}</span>
+              </div>
+              <div className="qris-breakdown-row">
+                <span className="qris-breakdown-label">{QRIS_FEE_LABEL}</span>
+                <span className="qris-breakdown-value">Rp {formatRupiahAmount(paymentSummary.adminFee)}</span>
+              </div>
+              <div className="qris-breakdown-row qris-breakdown-total">
+                <span>Total Pembayaran</span>
+                <span>Rp {formatRupiahAmount(paymentSummary.totalAmount)}</span>
+              </div>
+            </div>
+
+            <small className="qris-fee-microcopy">
+              {QRIS_FEE_MICROCOPY}
             </small>
           </div>
 
@@ -452,6 +530,52 @@ const PaymentQris = () => {
           color: #ffffff;
           font-size: 1.75rem;
           font-weight: 700;
+        }
+
+        .qris-breakdown-list {
+          margin-top: 12px;
+          padding-top: 12px;
+          border-top: 1px solid rgba(255, 255, 255, 0.14);
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          text-align: left;
+        }
+
+        .qris-breakdown-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          font-size: 0.78rem;
+        }
+
+        .qris-breakdown-label {
+          color: #a3a3a3;
+        }
+
+        .qris-breakdown-value {
+          color: #e5e5e5;
+          font-weight: 600;
+          white-space: nowrap;
+        }
+
+        .qris-breakdown-total {
+          padding-top: 7px;
+          margin-top: 2px;
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
+          color: #ffffff;
+          font-weight: 700;
+          font-size: 0.84rem;
+        }
+
+        .qris-fee-microcopy {
+          color: #a3a3a3;
+          font-size: 0.72rem;
+          line-height: 1.45;
+          display: block;
+          margin-top: 10px;
+          text-align: center;
         }
 
         .qris-guide-box {

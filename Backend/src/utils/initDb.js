@@ -163,6 +163,8 @@ export const ensureInventoryTable = async () => {
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN discount_amount DECIMAL(18,2) DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN subtotal DECIMAL(18,2) NULL");
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN subtotal DECIMAL(18,2) NULL");
+        await safeQuery(conn, "ALTER TABLE orders ADD COLUMN admin_fee DECIMAL(18,2) NOT NULL DEFAULT 0.00");
+        await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN admin_fee DECIMAL(18,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN total_amount DECIMAL(18,2) NOT NULL DEFAULT 0.00");
         await safeQuery(conn, "ALTER TABLE orders ADD COLUMN updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)");
         await safeQuery(conn, "ALTER TABLE orders MODIFY COLUMN updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)");

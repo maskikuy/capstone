@@ -69,8 +69,20 @@ export const printReceipt = (order, type = 'customer') => {
       </div>`;
   }).join('') : '<div class="empty-items">- Tidak ada item -</div>';
 
+  const adminFee = toNumber(order.admin_fee);
+  const subtotalAmount = order.subtotal !== undefined && order.subtotal !== null
+    ? toNumber(order.subtotal)
+    : Math.max(0, toNumber(order.total_amount) - adminFee);
+
+  const adminFeeSection = adminFee > 0 ? `
+      <div class="fee-breakdown">
+        <div class="meta-row"><span>Subtotal Menu</span><span class="meta-value">Rp ${formatRp(subtotalAmount)}</span></div>
+        <div class="meta-row"><span>Biaya Layanan QRIS (0,7% + Rp300)</span><span class="meta-value">Rp ${formatRp(adminFee)}</span></div>
+      </div>` : '';
+
   const financialSection = isKitchen ? '' : `
     <div class="financial-section">
+      ${adminFeeSection}
       <div class="total-row" style="${rowStyle}">
         <span>TOTAL</span><strong>Rp ${formatRp(order.total_amount)}</strong>
       </div>
@@ -109,7 +121,7 @@ export const printReceipt = (order, type = 'customer') => {
       .variant{padding-left:10px;color:#555;font-size:11px;overflow-wrap:anywhere;word-break:break-word}
       .note{padding-left:10px;color:#b91c1c;font-size:11px;overflow-wrap:anywhere;word-break:break-word}
       .empty-items{padding:8px 0;color:#666;text-align:center;font-size:11px}
-      .financial-section{min-width:0;margin:2px 0 24px}.total-row{font-size:18px;font-weight:800}
+      .financial-section{min-width:0;margin:2px 0 24px}.fee-breakdown{display:grid;gap:3px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed #999;font-size:12px}.total-row{font-size:18px;font-weight:800}
       .total-row strong{max-width:68%;text-align:right;font-size:16px;overflow-wrap:anywhere;word-break:break-word}
       .payment-method{margin-top:8px;color:#666;text-align:center;font-size:11px;overflow-wrap:anywhere}
       .footer{color:#555;text-align:center;font-size:11px;overflow-wrap:anywhere}.footer p{margin:0 0 4px}
