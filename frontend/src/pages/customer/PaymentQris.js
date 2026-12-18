@@ -229,7 +229,7 @@ const PaymentQris = () => {
               </h3>
             </div>
             <small style={{ color: '#d4d4d4', fontSize: '0.72rem', fontStyle: 'italic', display: 'block', marginTop: '4px' }}>
-              *Pastikan nominal transfer sesuai persis
+              *Belum termasuk biaya admin 
             </small>
           </div>
 
