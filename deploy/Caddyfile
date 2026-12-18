@@ -1,7 +1,7 @@
 # Alternatif Reverse Proxy dengan HTTPS Otomatis (Let's Encrypt) via Caddy
 # Ganti domain sesuai APP_DOMAIN di .env
 
-{$APP_DOMAIN:billioncoffee.example.com} {
+{$APP_DOMAIN:billioncoffee.my.id} {
     encode gzip
 
     request_body {

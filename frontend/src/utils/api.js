@@ -5,13 +5,21 @@ const protocol = typeof window !== 'undefined' ? window.location.protocol : 'htt
 
 const trimTrailingSlash = (url) => String(url || '').replace(/\/+$/, '');
 
-const resolvedApiUrl = process.env.REACT_APP_API_URL
-  ? trimTrailingSlash(process.env.REACT_APP_API_URL)
-  : `${protocol}//${hostname}:5000/api`;
+const resolveEndpointUrl = (envValue, fallbackPath) => {
+  const cleaned = trimTrailingSlash(envValue);
+  if (!cleaned) {
+    return `${protocol}//${hostname}:5000${fallbackPath}`;
+  }
+  const isBrowserNonLocal = hostname !== 'localhost' && hostname !== '127.0.0.1';
+  if (isBrowserNonLocal && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(cleaned)) {
+    return cleaned.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)/i, `$1${hostname}`);
+  }
+  return cleaned;
+};
 
-export const API_IMAGE_URL = process.env.REACT_APP_API_IMAGE_URL
-  ? trimTrailingSlash(process.env.REACT_APP_API_IMAGE_URL)
-  : `${protocol}//${hostname}:5000/uploads`;
+const resolvedApiUrl = resolveEndpointUrl(process.env.REACT_APP_API_URL, '/api');
+
+export const API_IMAGE_URL = resolveEndpointUrl(process.env.REACT_APP_API_IMAGE_URL, '/uploads');
 
 export const getCustomerOrderHeaders = (orderId) => {
   if (orderId === null || orderId === undefined || String(orderId).trim() === '') return {};

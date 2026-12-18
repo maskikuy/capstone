@@ -267,7 +267,8 @@ const Checkout = () => {
       }
     } catch (err) {
       console.error(err);
-      notifyError('Gagal membuat pesanan. Silakan coba lagi.');
+      const serverMsg = err.response?.data?.error || err.response?.data?.message;
+      notifyError(serverMsg || 'Gagal membuat pesanan. Silakan coba lagi.');
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
