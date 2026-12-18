@@ -459,6 +459,19 @@ const Checkout = () => {
               <option value="qris" style={{ backgroundColor: '#111111', color: '#ffffff' }}>QRIS (Otomatis & Cepat)</option>
               <option value="cash" style={{ backgroundColor: '#111111', color: '#ffffff' }}>Tunai (Bayar di Kasir)</option>
             </select>
+            {paymentMethod === 'qris' && (
+              <small
+                style={{
+                  color: '#a3a3a3',
+                  fontSize: '0.78rem',
+                  fontStyle: 'italic',
+                  display: 'block',
+                  marginTop: '6px'
+                }}
+              >
+                *Belum termasuk admin
+              </small>
+            )}
           </div>
         </div>
 <div className="status-actions-group">
