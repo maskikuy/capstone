@@ -1,0 +1,220 @@
+name: Test, Build & Push to Docker Hub
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: docker.io
+  BACKEND_IMAGE: rizkygusti12/wow-backend
+  FRONTEND_IMAGE: rizkygusti12/wow-frontend
+
+jobs:
+  changes:
+    name: Detect Changed Projects
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.set-outputs.outputs.backend }}
+      frontend: ${{ steps.set-outputs.outputs.frontend }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check changed paths
+        id: filter
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            backend:
+              - 'Backend/**'
+              - '.github/workflows/docker-publish.yml'
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/docker-publish.yml'
+
+      - name: Resolve target services
+        id: set-outputs
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=${{ steps.filter.outputs.backend }}" >> "$GITHUB_OUTPUT"
+            echo "frontend=${{ steps.filter.outputs.frontend }}" >> "$GITHUB_OUTPUT"
+          fi
+
+  test-backend:
+    name: Test Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install & Test Backend
+        working-directory: Backend
+        run: |
+          npm ci
+          node --check server.js
+          node --check setup_db.js
+          node --check src/config/database.js
+          npm test
+
+  build-push-backend:
+    name: Build & Push Backend
+    needs: [changes, test-backend]
+    if: needs.changes.outputs.backend == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract metadata for Backend
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.BACKEND_IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=
+
+      - name: Build and push Backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./Backend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Backend image digest
+        run: |
+          echo "Image pushed to ${{ env.REGISTRY }}/${{ env.BACKEND_IMAGE }}"
+          echo "Tags:"
+          echo "${{ steps.meta.outputs.tags }}"
+
+  test-frontend:
+    name: Test & Build Check Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install & Verify Frontend Build
+        working-directory: frontend
+        run: |
+          npm ci
+          CI=false npm run build
+
+  build-push-frontend:
+    name: Build & Push Frontend
+    needs: [changes, test-frontend]
+    if: needs.changes.outputs.frontend == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract metadata for Frontend
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=
+
+      - name: Build and push Frontend image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            REACT_APP_API_URL=/api
+            REACT_APP_API_IMAGE_URL=/uploads
+            REACT_APP_PUBLIC_URL=https://billioncoffee.my.id
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Frontend image digest
+        run: |
+          echo "Image pushed to ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE }}"
+          echo "Tags:"
+          echo "${{ steps.meta.outputs.tags }}"
+
+  deploy-notification:
+    name: Deployment Summary
+    needs: [changes, test-backend, build-push-backend, test-frontend, build-push-frontend]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Notify deployment status
+        run: |
+          echo "Changed -> backend=${{ needs.changes.outputs.backend }}, frontend=${{ needs.changes.outputs.frontend }}"
+
+          for res in "${{ needs.test-backend.result }}" "${{ needs.build-push-backend.result }}" "${{ needs.test-frontend.result }}" "${{ needs.build-push-frontend.result }}"; do
+            if [ "$res" == "failure" ] || [ "$res" == "cancelled" ]; then
+              echo "❌ Pipeline failed"
+              exit 1
+            fi
+          done
+
+          if [ "${{ needs.build-push-backend.result }}" == "success" ]; then
+            echo "✅ Backend pushed: ${{ env.BACKEND_IMAGE }}:latest"
+          fi
+          if [ "${{ needs.build-push-frontend.result }}" == "success" ]; then
+            echo "✅ Frontend pushed: ${{ env.FRONTEND_IMAGE }}:latest"
+          fi
+          if [ "${{ needs.changes.outputs.backend }}" != "true" ] && [ "${{ needs.changes.outputs.frontend }}" != "true" ]; then
+            echo "ℹ️ Tidak ada perubahan di Backend maupun Frontend, build/push dilewati."
+          fi
