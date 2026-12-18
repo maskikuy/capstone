@@ -14,6 +14,7 @@ export const getAllOrders = async (conn) => {
             o.discount_id,
             o.discount_name,
             o.discount_amount,
+            o.admin_fee,
             o.total_amount, 
             o.payment_method, 
             o.payment_status, 
@@ -47,6 +48,7 @@ export const getAllOrders = async (conn) => {
                 discount_id: row.discount_id,
                 discount_name: row.discount_name,
                 discount_amount: parseFloat(row.discount_amount) || 0,
+                admin_fee: parseFloat(row.admin_fee) || 0,
                 total_amount: row.total_amount,
                 payment_method: row.payment_method,
                 payment_status: row.payment_status,
@@ -145,7 +147,7 @@ export const getOrderNotificationChanges = async (conn, afterMs, afterId, untilM
 
 export const getOrderByIdempotencyKey = async (conn, idempotencyKey) => {
     const [rows] = await conn.execute(
-        'SELECT id, request_hash, subtotal, discount_amount, total_amount, qris_image, payment_link_url FROM orders WHERE idempotency_key = ? LIMIT 1',
+        'SELECT id, request_hash, subtotal, discount_amount, admin_fee, total_amount, qris_image, payment_link_url FROM orders WHERE idempotency_key = ? LIMIT 1',
         [idempotencyKey]
     );
     return rows[0] || null;
@@ -163,6 +165,7 @@ export const getOrderById = async (conn, orderId) => {
             o.discount_id,
             o.discount_name,
             o.discount_amount,
+            o.admin_fee,
             o.total_amount, 
             o.payment_method, 
             o.payment_status, 
@@ -200,6 +203,7 @@ export const getOrderById = async (conn, orderId) => {
                 discount_id: row.discount_id,
                 discount_name: row.discount_name,
                 discount_amount: parseFloat(row.discount_amount) || 0,
+                admin_fee: parseFloat(row.admin_fee) || 0,
                 total_amount: row.total_amount,
                 payment_method: row.payment_method,
                 payment_status: row.payment_status,
@@ -249,9 +253,9 @@ export const createOrder = async (conn, orderData, idempotencyKey, requestHash) 
     const sql = `
         INSERT INTO orders (
             table_number, customer_name, location,
-            subtotal, discount_id, discount_name, discount_amount, total_amount,
+            subtotal, discount_id, discount_name, discount_amount, admin_fee, total_amount,
             payment_method, payment_status, order_status, idempotency_key, request_hash
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const subtotal = orderData.subtotal !== undefined && orderData.subtotal !== null ? orderData.subtotal : (orderData.total_amount || 0);
     const [result] = await conn.execute(sql, [
@@ -262,6 +266,7 @@ export const createOrder = async (conn, orderData, idempotencyKey, requestHash) 
         orderData.discount_id || null,
         orderData.discount_name || null,
         Number(orderData.discount_amount) || 0,
+        Number(orderData.admin_fee) || 0,
         Number(orderData.total_amount) || 0,
         orderData.payment_method ?? 'cash',
         orderData.payment_status || 'pending',
@@ -340,18 +345,28 @@ export const updatePaymentStatus = async (conn, orderId, status) => {
     return true;
 }
 
-export const saveMidtransInfo = async (conn, orderId, midtransOrderId, midtransTransactionId, qrisImage) => {
+export const saveMidtransInfo = async (conn, orderId, midtransOrderId, midtransTransactionId, qrisImage, adminFee = null, totalAmount = null) => {
     logger.debug(`Saving Midtrans info for order ID: ${orderId}`);
-    const sql = 'UPDATE orders SET midtrans_order_id = ?, midtrans_transaction_id = ?, qris_image = ? WHERE id = ?';
-    await conn.execute(sql, [midtransOrderId, midtransTransactionId || null, qrisImage || null, orderId]);
+    if (adminFee !== null && totalAmount !== null) {
+        const sql = 'UPDATE orders SET midtrans_order_id = ?, midtrans_transaction_id = ?, qris_image = ?, admin_fee = ?, total_amount = ? WHERE id = ?';
+        await conn.execute(sql, [midtransOrderId, midtransTransactionId || null, qrisImage || null, Number(adminFee) || 0, Number(totalAmount) || 0, orderId]);
+    } else {
+        const sql = 'UPDATE orders SET midtrans_order_id = ?, midtrans_transaction_id = ?, qris_image = ? WHERE id = ?';
+        await conn.execute(sql, [midtransOrderId, midtransTransactionId || null, qrisImage || null, orderId]);
+    }
     logger.info(`Midtrans info saved for order ID: ${orderId}`);
 };
 
-export const saveSumopodInfo = async (conn, orderId, sumopodPaymentId, qrisImage, paymentLinkUrl) => {
+export const saveSumopodInfo = async (conn, orderId, sumopodPaymentId, qrisImage, paymentLinkUrl, adminFee = null, totalAmount = null) => {
     logger.debug(`Saving SumoPod payment info for order ID: ${orderId}`);
     // Also save sumopodPaymentId into midtrans_order_id as fallback so legacy queries still work
-    const sql = 'UPDATE orders SET sumopod_payment_id = ?, midtrans_order_id = ?, qris_image = ?, payment_link_url = ? WHERE id = ?';
-    await conn.execute(sql, [sumopodPaymentId || null, sumopodPaymentId || null, qrisImage || null, paymentLinkUrl || null, orderId]);
+    if (adminFee !== null && totalAmount !== null) {
+        const sql = 'UPDATE orders SET sumopod_payment_id = ?, midtrans_order_id = ?, qris_image = ?, payment_link_url = ?, admin_fee = ?, total_amount = ? WHERE id = ?';
+        await conn.execute(sql, [sumopodPaymentId || null, sumopodPaymentId || null, qrisImage || null, paymentLinkUrl || null, Number(adminFee) || 0, Number(totalAmount) || 0, orderId]);
+    } else {
+        const sql = 'UPDATE orders SET sumopod_payment_id = ?, midtrans_order_id = ?, qris_image = ?, payment_link_url = ? WHERE id = ?';
+        await conn.execute(sql, [sumopodPaymentId || null, sumopodPaymentId || null, qrisImage || null, paymentLinkUrl || null, orderId]);
+    }
     logger.info(`SumoPod payment info saved for order ID: ${orderId}`);
 };
 

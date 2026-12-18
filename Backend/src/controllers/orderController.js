@@ -6,7 +6,7 @@ import * as orderItemModel from '../models/orderItemModel.js';
 import * as orderItemVariantModel from '../models/orderItemVariantModel.js';
 import baseLogger from '../utils/logger.js';
 import { createQrisCharge, checkMidtransStatus, verifyMidtransSignature, cancelMidtransTransaction } from '../utils/midtransHelper.js';
-import { createSumopodPayment, checkSumopodPaymentStatus, verifySumopodWebhook } from '../utils/sumopodHelper.js';
+import { calculateSumopodQrisFee, createSumopodPayment, checkSumopodPaymentStatus, verifySumopodWebhook } from '../utils/sumopodHelper.js';
 import * as productRecipeModel from '../models/productRecipeModel.js';
 import * as orderInventoryDeductionModel from '../models/orderInventoryDeductionModel.js';
 import { sendNewOrderPush } from '../utils/pushNotificationHelper.js';
@@ -55,6 +55,7 @@ const sendIdempotentReplay = (res, order, requestHash) => {
         id: order.id,
         subtotal: Number(order.subtotal || 0),
         discount_amount: Number(order.discount_amount || 0),
+        admin_fee: Number(order.admin_fee || 0),
         total_amount: Number(order.total_amount || 0),
         qris_image: order.qris_image || '',
         payment_link_url: order.payment_link_url || '',
@@ -226,8 +227,11 @@ export const createOrder = async (req, res) => {
             discountName = discount.name;
         }
 
-        const totalAmount = Math.max(0, serverSubtotal - discountAmount);
+        const netSubtotal = Math.max(0, serverSubtotal - discountAmount);
         const staffMarksPaid = isStaffRequest && String(orderData.payment_status).toLowerCase() === 'paid';
+        const requiresGatewayQris = method === 'qris' && !staffMarksPaid;
+        let adminFee = requiresGatewayQris ? calculateSumopodQrisFee(netSubtotal) : 0;
+        let totalAmount = netSubtotal + adminFee;
         if (staffMarksPaid) {
             const submittedTotal = Number(orderData.total_amount);
             const submittedCents = Number.isFinite(submittedTotal) ? Math.round(submittedTotal * 100) : -1;
@@ -254,6 +258,7 @@ export const createOrder = async (req, res) => {
             discount_id: discountId,
             discount_name: discountName,
             discount_amount: discountAmount,
+            admin_fee: adminFee,
             total_amount: totalAmount,
             payment_method: method,
             // Public customers can never mark their own order as paid.
@@ -305,26 +310,48 @@ export const createOrder = async (req, res) => {
         if (orderInfo.payment_method === 'qris' && orderInfo.payment_status !== 'paid') {
             const sumopodOrderId = `order-${orderId}-${Date.now()}`;
             try {
+                // Kirim nominal dasar menu (netSubtotal) ke SumoPod karena fitur
+                // "Charge fee to customer" pada SumoPod menambahkan biaya layanan QRIS secara otomatis.
                 const sumopodData = await createSumopodPayment({
                     orderId: sumopodOrderId,
-                    amount: orderInfo.total_amount,
+                    amount: netSubtotal,
                     paymentMethod: 'QRIS',
                     customerName: orderInfo.customer_name || 'Customer'
                 });
                 qrisImage = sumopodData.qr_image || '';
                 paymentLinkUrl = sumopodData.payment_link_url || '';
-                await orderModel.saveSumopodInfo(conn, orderId, sumopodData.payment_id || sumopodOrderId, qrisImage, paymentLinkUrl);
+                adminFee = Number(sumopodData.admin_fee ?? adminFee);
+                totalAmount = Number(sumopodData.total_amount ?? (netSubtotal + adminFee));
+                await orderModel.saveSumopodInfo(
+                    conn,
+                    orderId,
+                    sumopodData.payment_id || sumopodOrderId,
+                    qrisImage,
+                    paymentLinkUrl,
+                    adminFee,
+                    totalAmount
+                );
             } catch (sumopodError) {
                 logger.error(`SumoPod payment error for order ${orderId}: ${sumopodError.message}`);
                 try {
                     const midtransOrderId = `order-${orderId}`;
                     const qrisData = await createQrisCharge({
                         orderId: midtransOrderId,
-                        grossAmount: orderInfo.total_amount,
+                        grossAmount: netSubtotal,
                         customerName: orderInfo.customer_name || 'Customer'
                     });
                     qrisImage = qrisData.qr_image || '';
-                    await orderModel.saveMidtransInfo(conn, orderId, midtransOrderId, qrisData.transaction_id, qrisImage);
+                    adminFee = 0;
+                    totalAmount = netSubtotal;
+                    await orderModel.saveMidtransInfo(
+                        conn,
+                        orderId,
+                        midtransOrderId,
+                        qrisData.transaction_id,
+                        qrisImage,
+                        adminFee,
+                        totalAmount
+                    );
                 } catch (midtransError) {
                     logger.error(`Midtrans fallback failed for order ${orderId}: ${midtransError.message}`);
                 }
@@ -335,6 +362,7 @@ export const createOrder = async (req, res) => {
             id: orderId,
             subtotal: serverSubtotal,
             discount_amount: discountAmount,
+            admin_fee: adminFee,
             total_amount: totalAmount,
             qris_image: qrisImage,
             payment_link_url: paymentLinkUrl,
@@ -609,7 +637,7 @@ export const cancelPendingQrisPaymentByCustomer = async (req, res) => {
 export const updateOrder = async (req, res) => {
     const orderId = req.params.id;
     const body = req.body || {};
-    const forbiddenFields = ['items', 'payment_status', 'payment_method', 'total_amount', 'subtotal', 'discount_id', 'discount_name', 'discount_amount'];
+    const forbiddenFields = ['items', 'payment_status', 'payment_method', 'total_amount', 'subtotal', 'admin_fee', 'discount_id', 'discount_name', 'discount_amount'];
     const attemptedForbiddenField = forbiddenFields.find(field => Object.prototype.hasOwnProperty.call(body, field));
     if (attemptedForbiddenField) {
         return res.status(400).json({ error: 'Informasi harga, item, promo, dan pembayaran tidak dapat diubah melalui edit pesanan.' });

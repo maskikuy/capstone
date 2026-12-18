@@ -16,6 +16,117 @@ const getBaseUrl = () => {
 };
 
 /**
+ * Hitung estimasi biaya layanan resmi QRIS SumoPod (0,7% + Rp300)
+ */
+export const calculateSumopodQrisFee = (subtotal) => {
+    const base = Math.max(0, Math.round(Number(subtotal) || 0));
+    if (base <= 0) return 0;
+    return Math.round(base * 0.007) + 300;
+};
+
+const parseAmountField = (...candidates) => {
+    for (const value of candidates) {
+        if (value === null || value === undefined || value === '') continue;
+        const parsed = Number(value);
+        if (Number.isFinite(parsed) && parsed >= 0) {
+            return Math.round(parsed);
+        }
+    }
+    return null;
+};
+
+/**
+ * Ekstrak nominal transaksi dari tag EMVCo 54 pada string QRIS bila tersedia
+ */
+export const extractAmountFromQrisPayload = (paymentCode = '') => {
+    const payload = String(paymentCode || '').trim();
+    if (!payload) return null;
+
+    let index = 0;
+    while (index + 4 <= payload.length) {
+        const tag = payload.slice(index, index + 2);
+        const lenStr = payload.slice(index + 2, index + 4);
+        const len = Number.parseInt(lenStr, 10);
+        if (!Number.isInteger(len) || len < 0 || index + 4 + len > payload.length) {
+            return null;
+        }
+        const value = payload.slice(index + 4, index + 4 + len);
+        if (tag === '54') {
+            const parsed = Number(value);
+            return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : null;
+        }
+        index += 4 + len;
+    }
+    return null;
+};
+
+/**
+ * Ekstrak subtotal, biaya admin (fee), dan total_amount dari respons SumoPod.
+ * Jika respons tidak menyertakan fee/total_amount, gunakan rumus tarif QRIS SumoPod.
+ */
+export const resolveSumopodAmounts = (responseBody = {}, subtotal = 0, paymentMethod = 'QRIS', paymentCode = '') => {
+    const baseSubtotal = Math.max(0, Math.round(Number(subtotal) || 0));
+    const responseData = (responseBody && typeof responseBody.data === 'object' && responseBody.data !== null)
+        ? responseBody.data
+        : (responseBody || {});
+    const isQris = String(paymentMethod || 'QRIS').toUpperCase() === 'QRIS';
+
+    const responseFee = parseAmountField(
+        responseData.fee,
+        responseData.admin_fee,
+        responseData.fee_amount,
+        responseData.customer_fee,
+        responseBody?.fee,
+        responseBody?.admin_fee,
+        responseBody?.fee_amount,
+        responseBody?.customer_fee
+    );
+    const responseTotal = parseAmountField(
+        responseData.total_amount,
+        responseData.gross_amount,
+        responseData.payable_amount,
+        responseBody?.total_amount,
+        responseBody?.gross_amount,
+        responseBody?.payable_amount
+    );
+    const responseAmount = parseAmountField(responseData.amount, responseBody?.amount);
+
+    let adminFee = null;
+    let totalAmount = null;
+
+    if (responseFee !== null && responseTotal !== null) {
+        totalAmount = responseTotal;
+        adminFee = responseFee;
+    } else if (responseFee !== null) {
+        adminFee = responseFee;
+        totalAmount = (responseAmount !== null && responseAmount > baseSubtotal)
+            ? responseAmount
+            : baseSubtotal + adminFee;
+    } else if (responseTotal !== null) {
+        totalAmount = responseTotal;
+        adminFee = Math.max(0, totalAmount - baseSubtotal);
+    } else if (responseAmount !== null && responseAmount > baseSubtotal) {
+        totalAmount = responseAmount;
+        adminFee = responseAmount - baseSubtotal;
+    } else {
+        const qrPayloadAmount = extractAmountFromQrisPayload(paymentCode);
+        if (qrPayloadAmount !== null && qrPayloadAmount > baseSubtotal) {
+            totalAmount = qrPayloadAmount;
+            adminFee = qrPayloadAmount - baseSubtotal;
+        } else {
+            adminFee = isQris ? calculateSumopodQrisFee(baseSubtotal) : 0;
+            totalAmount = baseSubtotal + adminFee;
+        }
+    }
+
+    return {
+        subtotal: baseSubtotal,
+        admin_fee: adminFee,
+        total_amount: totalAmount
+    };
+};
+
+/**
  * Buat transaksi pembayaran (default QRIS) via SumoPod Managed Payment API
  * Endpoint: POST /api/v1/payments
  */
@@ -33,10 +144,15 @@ export const createSumopodPayment = async ({ orderId, amount, paymentMethod = 'Q
             margin: 2,
             color: { dark: '#000000', light: '#FFFFFF' }
         });
+        const mockAmounts = resolveSumopodAmounts({}, roundedAmount, paymentMethod);
         return {
             payment_id: `mock-sp-${Date.now()}`,
             order_id: String(orderId),
-            amount: roundedAmount,
+            subtotal: mockAmounts.subtotal,
+            amount: mockAmounts.subtotal,
+            fee: mockAmounts.admin_fee,
+            admin_fee: mockAmounts.admin_fee,
+            total_amount: mockAmounts.total_amount,
             payment_code: dummyQrString,
             qr_image: qrImage,
             payment_link_url: '',
@@ -72,11 +188,16 @@ export const createSumopodPayment = async ({ orderId, amount, paymentMethod = 'Q
         throw new Error(`SumoPod API Error: ${errorMsg}`);
     }
 
-    logger.info(`SumoPod payment created successfully for order: ${orderId}`);
+    const responseData = (data && typeof data.data === 'object' && data.data !== null) ? data.data : data;
 
     // SumoPod response can return payment_code (QR string) and payment_link_url
-    const paymentCode = data.payment_code || data.qr_string || data.qr_code || '';
-    const paymentLinkUrl = data.payment_link_url || data.payment_url || '';
+    const paymentCode = responseData.payment_code || responseData.qr_string || responseData.qr_code || data.payment_code || data.qr_string || data.qr_code || '';
+    const paymentLinkUrl = responseData.payment_link_url || responseData.payment_url || data.payment_link_url || data.payment_url || '';
+    const resolvedAmounts = resolveSumopodAmounts(data, roundedAmount, paymentMethod, paymentCode);
+
+    logger.info(
+        `SumoPod payment created successfully for order: ${orderId} (subtotal=${resolvedAmounts.subtotal}, admin_fee=${resolvedAmounts.admin_fee}, total_amount=${resolvedAmounts.total_amount})`
+    );
     let qrImage = '';
 
     if (paymentCode) {
@@ -112,13 +233,17 @@ export const createSumopodPayment = async ({ orderId, amount, paymentMethod = 'Q
     }
 
     return {
-        payment_id: data.id || data.payment_id || '',
-        order_id: data.order_id || String(orderId),
-        amount: data.amount || roundedAmount,
+        payment_id: responseData.id || responseData.payment_id || data.id || data.payment_id || '',
+        order_id: responseData.order_id || data.order_id || String(orderId),
+        subtotal: resolvedAmounts.subtotal,
+        amount: resolvedAmounts.subtotal,
+        fee: resolvedAmounts.admin_fee,
+        admin_fee: resolvedAmounts.admin_fee,
+        total_amount: resolvedAmounts.total_amount,
         payment_code: paymentCode,
         qr_image: qrImage,
         payment_link_url: paymentLinkUrl,
-        status: data.status || 'PENDING'
+        status: responseData.status || data.status || 'PENDING'
     };
 };
 
@@ -199,6 +324,9 @@ export const verifySumopodWebhook = (headers = {}, rawBody = '') => {
 };
 
 export default {
+    calculateSumopodQrisFee,
+    extractAmountFromQrisPayload,
+    resolveSumopodAmounts,
     createSumopodPayment,
     checkSumopodPaymentStatus,
     verifySumopodWebhook

@@ -122,6 +122,18 @@ export const CustomerReceipt = ({ order, receiptRef }) => {
       </div>
 
       <div className="mb-4" style={{ minWidth: 0 }}>
+        {Number.parseFloat(order.admin_fee || 0) > 0 && (
+          <div style={{ fontSize: '12px', marginBottom: '6px', paddingBottom: '6px', borderBottom: '1px dashed #999', display: 'grid', gap: '3px' }}>
+            <div style={receiptRowStyle}>
+              <span>Subtotal Menu</span>
+              <span style={valueStyle}>Rp {formatRp(order.subtotal ?? (Number.parseFloat(order.total_amount || 0) - Number.parseFloat(order.admin_fee || 0)))}</span>
+            </div>
+            <div style={receiptRowStyle}>
+              <span>Biaya Layanan QRIS (0,7% + Rp300)</span>
+              <span style={valueStyle}>Rp {formatRp(order.admin_fee)}</span>
+            </div>
+          </div>
+        )}
         <div style={{ ...receiptRowStyle, fontWeight: 700, fontSize: '18px' }}>
           <span>TOTAL</span>
           <span style={{ ...valueStyle, fontSize: '16px' }}>Rp {formatRp(order.total_amount)}</span>

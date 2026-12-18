@@ -2,6 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import api, { API_IMAGE_URL } from '../../utils/api';
 import { useNavigate } from 'react-router-dom';
 import { notifyError, showAlert } from '../../utils/notify';
+import {
+  QRIS_FEE_LABEL,
+  QRIS_FEE_MICROCOPY,
+  calculateQrisAdminFee,
+  formatRupiahAmount
+} from '../../utils/paymentFee';
 const CartItemQuantity = ({ quantity, onChange, onRemove }) => {
   const [localQty, setLocalQty] = useState(quantity.toString());
 
@@ -137,7 +143,9 @@ const Checkout = () => {
     if (savedLocation) setDiningMethod(savedLocation);
   }, []);
 
-  const cartTotal = cart.reduce((sum, item) => sum + item.totalPrice, 0);
+  const cartSubtotal = cart.reduce((sum, item) => sum + item.totalPrice, 0);
+  const qrisAdminFee = paymentMethod === 'qris' ? calculateQrisAdminFee(cartSubtotal) : 0;
+  const finalTotal = cartSubtotal + qrisAdminFee;
 
   const handleRemoveItem = (tempId) => {
     const newCart = cart.filter(item => item.tempId !== tempId);
@@ -218,7 +226,9 @@ const Checkout = () => {
         table_number: tableNumber || 0,
         customer_name: customerName,
         location: diningMethod,
-        total_amount: cartTotal,
+        subtotal: cartSubtotal,
+        admin_fee: qrisAdminFee,
+        total_amount: finalTotal,
         payment_method: paymentMethod,
         payment_status: 'pending',
         order_status: 'pending',
@@ -245,10 +255,16 @@ const Checkout = () => {
       sessionStorage.removeItem('wow_table');
 
       if (paymentMethod === 'qris') {
+        const responseSubtotal = Number(res.data.subtotal ?? cartSubtotal);
+        const responseAdminFee = Number(res.data.admin_fee ?? qrisAdminFee);
+        const responseTotalAmount = Number(res.data.total_amount ?? (responseSubtotal + responseAdminFee));
+
         navigate('/customer/payment-qris', { 
             state: { 
-                orderId: newOrderId, 
-                totalAmount: res.data.total_amount ?? payload.total_amount,
+                orderId: newOrderId,
+                subtotal: responseSubtotal,
+                adminFee: responseAdminFee,
+                totalAmount: responseTotalAmount,
                 qris_image: res.data.qris_image,
                 payment_link_url: res.data.payment_link_url,
                 customerName, 
@@ -375,16 +391,40 @@ const Checkout = () => {
           </div>
 
           <div
-            className="d-flex justify-content-between align-items-center py-3 px-4"
+            className="checkout-payment-breakdown py-3 px-4"
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.05)',
               borderTop: '1px solid rgba(255, 255, 255, 0.16)'
             }}
           >
-            <span style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.95rem' }}>Total Bayar</span>
-            <span style={{ color: '#ffffff', fontWeight: '800', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              Rp {cartTotal.toLocaleString('id-ID')}
-            </span>
+            {paymentMethod === 'qris' ? (
+              <>
+                <div className="checkout-breakdown-row">
+                  <span className="checkout-breakdown-label">Subtotal Menu</span>
+                  <span className="checkout-breakdown-value">Rp {formatRupiahAmount(cartSubtotal)}</span>
+                </div>
+                <div className="checkout-breakdown-row">
+                  <span className="checkout-breakdown-label">{QRIS_FEE_LABEL}</span>
+                  <span className="checkout-breakdown-value">Rp {formatRupiahAmount(qrisAdminFee)}</span>
+                </div>
+                <div className="checkout-breakdown-row checkout-breakdown-total">
+                  <span style={{ color: '#e5e5e5', fontWeight: '700', fontSize: '0.95rem' }}>Total Pembayaran</span>
+                  <span style={{ color: '#ffffff', fontWeight: '800', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                    Rp {formatRupiahAmount(finalTotal)}
+                  </span>
+                </div>
+                <small className="checkout-fee-microcopy">
+                  {QRIS_FEE_MICROCOPY}
+                </small>
+              </>
+            ) : (
+              <div className="d-flex justify-content-between align-items-center">
+                <span style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.95rem' }}>Total Pembayaran</span>
+                <span style={{ color: '#ffffff', fontWeight: '800', fontSize: '1.35rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                  Rp {formatRupiahAmount(cartSubtotal)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 <div className="status-luxury-card mb-4" style={{ textAlign: 'left', padding: '24px' }}>
@@ -464,13 +504,13 @@ const Checkout = () => {
               <small
                 style={{
                   color: '#a3a3a3',
-                  fontSize: '0.78rem',
-                  fontStyle: 'italic',
+                  fontSize: '0.76rem',
                   display: 'block',
-                  marginTop: '6px'
+                  marginTop: '8px',
+                  lineHeight: 1.45
                 }}
               >
-                *Belum termasuk admin
+                {QRIS_FEE_MICROCOPY}
               </small>
             )}
           </div>
@@ -701,6 +741,45 @@ const Checkout = () => {
           padding: 24px 18px;
           text-align: center;
           color: #a3a3a3;
+        }
+
+        .checkout-payment-breakdown {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .checkout-breakdown-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .checkout-breakdown-label {
+          color: #a3a3a3;
+          font-size: 0.84rem;
+        }
+
+        .checkout-breakdown-value {
+          color: #e5e5e5;
+          font-size: 0.88rem;
+          font-weight: 600;
+          white-space: nowrap;
+        }
+
+        .checkout-breakdown-total {
+          padding-top: 10px;
+          margin-top: 2px;
+          border-top: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .checkout-fee-microcopy {
+          color: #a3a3a3;
+          font-size: 0.74rem;
+          line-height: 1.45;
+          display: block;
+          margin-top: 4px;
         }
 
         .btn-item-delete {
