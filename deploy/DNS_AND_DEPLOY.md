@@ -22,9 +22,9 @@ Masuk ke dashboard penyedia DNS Anda (Cloudflare, Niagahoster, Namecheap, Route5
 ### Verifikasi Propagasi DNS
 Jalankan di terminal lokal/VPS:
 ```bash
-nslookup billioncoffee.example.com
+nslookup billioncoffee.my.id
 # atau
-dig +short billioncoffee.example.com A
+dig +short billioncoffee.my.id A
 ```
 Pastikan hasilnya sudah mengarah ke `<IP_PUBLIC_VPS_ANDA>`.
 
@@ -54,13 +54,13 @@ Pastikan hasilnya sudah mengarah ke `<IP_PUBLIC_VPS_ANDA>`.
    - `DB_SSL=true`
    - `DB_SSL_REJECT_UNAUTHORIZED=true`
    - `DB_SSL_CA=/app/certs/ca.pem`
-   - `APP_DOMAIN` -> domain Anda (misal `billioncoffee.example.com`)
+   - `APP_DOMAIN` -> domain Anda (misal `billioncoffee.my.id`)
    - `APP_PORT=8080` (jika memakai Nginx/Caddy di host sebagai reverse proxy SSL) atau `80` (jika langsung tanpa reverse proxy host)
-   - `CORS_ORIGIN=https://billioncoffee.example.com`
+   - `CORS_ORIGIN=https://billioncoffee.my.id`
    - `JWT_SECRET` -> string acak minimal 32 karakter (`openssl rand -hex 32`)
    - `REACT_APP_API_URL=/api`
    - `REACT_APP_API_IMAGE_URL=/uploads`
-   - `REACT_APP_PUBLIC_URL=https://billioncoffee.example.com`
+   - `REACT_APP_PUBLIC_URL=https://billioncoffee.my.id`
    - `SUMOPOD_API_KEY`, `SUMOPOD_WEBHOOK_TOKEN`, `SUMOPOD_SIGNING_SECRET`
    - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
 
@@ -102,7 +102,7 @@ docker compose logs -f backend
    ```
 3. Terbitkan sertifikat SSL Let's Encrypt:
    ```bash
-   sudo certbot --nginx -d billioncoffee.example.com
+   sudo certbot --nginx -d billioncoffee.my.id -d www.billioncoffee.my.id
    ```
 
 ### Cara 2: Caddy (Auto-HTTPS tanpa Certbot)
