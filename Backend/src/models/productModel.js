@@ -65,9 +65,13 @@ export const getProductById = async (conn, productId) => {
     return result[0];
 };
 
+const normalizeVariantSelectionMode = (mode) => (
+    String(mode || '').trim().toLowerCase() === 'single' ? 'single' : 'multiple'
+);
+
 export const createProduct = async (conn, productData) => {
     logger.debug(`Creating new product with data: ${JSON.stringify(productData)}`);
-    const sql = 'INSERT INTO products (category_id, name, description, base_price, image_url, is_available, price_type, grosir_price_per_unit, grosir_min_qty) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    const sql = 'INSERT INTO products (category_id, name, description, base_price, image_url, is_available, price_type, grosir_price_per_unit, grosir_min_qty, variant_selection_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
     const [result] = await conn.execute(sql, [
         productData.category_id ? Number(productData.category_id) : null,
         productData.name,
@@ -77,7 +81,8 @@ export const createProduct = async (conn, productData) => {
         productData.is_available == null ? 1 : (Number(productData.is_available) ? 1 : 0),
         productData.price_type || 'retail',
         Number(productData.grosir_price_per_unit) || 0.00,
-        Number(productData.grosir_min_qty) || 0
+        Number(productData.grosir_min_qty) || 0,
+        normalizeVariantSelectionMode(productData.variant_selection_mode)
     ]);
     logger.info(`Product created with ID: ${result.insertId}`);
     return result.insertId;
@@ -90,7 +95,7 @@ export const updateProduct = async (conn, productId, productData) => {
         logger.warn(`No product found to update with ID: ${productId}`);
         return false;
     }
-    const sql = 'UPDATE products SET category_id = ?, name = ?, description = ?, base_price = ?, image_url = ?, is_available = ?, price_type = ?, grosir_price_per_unit = ?, grosir_min_qty = ? WHERE id = ?';
+    const sql = 'UPDATE products SET category_id = ?, name = ?, description = ?, base_price = ?, image_url = ?, is_available = ?, price_type = ?, grosir_price_per_unit = ?, grosir_min_qty = ?, variant_selection_mode = ? WHERE id = ?';
     await conn.execute(sql, [
         productData.category_id ? Number(productData.category_id) : null,
         productData.name,
@@ -101,6 +106,7 @@ export const updateProduct = async (conn, productId, productData) => {
         productData.price_type || 'retail',
         Number(productData.grosir_price_per_unit) || 0.00,
         Number(productData.grosir_min_qty) || 0,
+        normalizeVariantSelectionMode(productData.variant_selection_mode),
         productId
     ]);
     logger.info(`Product with ID: ${productId} updated successfully`);

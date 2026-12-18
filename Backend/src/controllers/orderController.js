@@ -138,7 +138,7 @@ export const createOrder = async (req, res) => {
             const productId = Number(requestedItem.product_id);
             const quantity = Number(requestedItem.quantity);
             const [productRows] = await conn.execute(
-                'SELECT id, name, base_price, price_type, grosir_price_per_unit, grosir_min_qty, is_available FROM products WHERE id = ? FOR UPDATE',
+                'SELECT id, name, base_price, price_type, grosir_price_per_unit, grosir_min_qty, is_available, variant_selection_mode FROM products WHERE id = ? FOR UPDATE',
                 [productId]
             );
             if (!productRows.length) {
@@ -167,6 +167,12 @@ export const createOrder = async (req, res) => {
                 [productId]
             );
             const requestedVariants = Array.isArray(requestedItem.itemVariants) ? requestedItem.itemVariants : [];
+            const isSingleVariantOnly = String(product.variant_selection_mode || 'multiple').trim().toLowerCase() === 'single';
+            if (isSingleVariantOnly && requestedVariants.length > 1) {
+                const error = new Error(`Menu ${product.name} hanya memperbolehkan memilih 1 varian.`);
+                error.code = 'ORDER_INVALID_VARIANT';
+                throw error;
+            }
             const validatedVariants = [];
             const usedVariantNames = new Set();
             let variantUnitTotal = 0;
@@ -250,10 +256,20 @@ export const createOrder = async (req, res) => {
                 throw error;
             }
         }
+        const orderLocation = ['dine-in', 'takeaway', 'delivery'].includes(orderData.location) ? orderData.location : 'dine-in';
+        const rawTableNumber = orderData.table_number == null ? '' : String(orderData.table_number).trim();
+        let normalizedTableNumber = orderLocation === 'takeaway' ? '' : rawTableNumber.slice(0, 10);
+        if (isStaffRequest && orderLocation === 'dine-in') {
+            if (!/^[1-9]\d{0,9}$/.test(normalizedTableNumber)) {
+                const error = new Error('Nomor meja wajib diisi dengan angka valid untuk pesanan Makan di Sini.');
+                error.code = 'ORDER_TABLE_REQUIRED';
+                throw error;
+            }
+        }
         const orderInfo = {
-            table_number: orderData.table_number == null ? '' : String(orderData.table_number).slice(0, 10),
+            table_number: normalizedTableNumber,
             customer_name: String(orderData.customer_name || 'Pelanggan').trim().slice(0, 50),
-            location: ['dine-in', 'takeaway', 'delivery'].includes(orderData.location) ? orderData.location : 'dine-in',
+            location: orderLocation,
             subtotal: serverSubtotal,
             discount_id: discountId,
             discount_name: discountName,

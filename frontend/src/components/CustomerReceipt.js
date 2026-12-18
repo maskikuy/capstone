@@ -67,14 +67,23 @@ export const CustomerReceipt = ({ order, receiptRef }) => {
           <span>Pelanggan:</span>
           <span style={valueStyle}>{order.customer_name || 'Guest'}</span>
         </div>
-        <div style={receiptRowStyle}>
-          <span>Meja:</span>
-          <span className="fw-bold" style={valueStyle}>{order.table_number || '-'}</span>
-        </div>
-        <div style={receiptRowStyle}>
-          <span>Tipe:</span>
-          <span className="text-uppercase" style={valueStyle}>{order.location || '-'}</span>
-        </div>
+        {String(order.location || '').toLowerCase() === 'takeaway' ? (
+          <div style={receiptRowStyle}>
+            <span>Layanan:</span>
+            <span className="fw-bold text-uppercase" style={valueStyle}>Takeaway</span>
+          </div>
+        ) : (
+          <>
+            <div style={receiptRowStyle}>
+              <span>Meja:</span>
+              <span className="fw-bold" style={valueStyle}>{order.table_number || '-'}</span>
+            </div>
+            <div style={receiptRowStyle}>
+              <span>Tipe:</span>
+              <span className="text-uppercase" style={valueStyle}>{order.location || '-'}</span>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="mb-3 pb-2" style={{ borderBottom: '2px dashed #000', minWidth: 0 }}>

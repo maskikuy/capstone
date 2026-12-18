@@ -32,6 +32,7 @@ export const printReceipt = (order, type = 'customer') => {
   const items = Array.isArray(order.items) ? order.items : [];
   const orderId = escapeHtml(order.id ?? order.order_id ?? '-');
   const customerName = escapeHtml(order.customer_name || 'Guest');
+  const isTakeaway = String(order.location || '').toLowerCase() === 'takeaway';
   const tableNumber = escapeHtml(order.table_number || '-');
   const location = escapeHtml(order.location || '-');
   const paymentMethod = escapeHtml(order.payment_method || '-').toUpperCase();
@@ -148,8 +149,10 @@ export const printReceipt = (order, type = 'customer') => {
       <section class="meta">
         <div class="meta-row"><span>Order ID:</span><strong class="meta-value">#${orderId}</strong></div>
         <div class="meta-row"><span>Pelanggan:</span><span class="meta-value">${customerName}</span></div>
-        <div class="meta-row"><span>Meja:</span><strong class="meta-value">${tableNumber}</strong></div>
-        <div class="meta-row"><span>Tipe:</span><span class="meta-value">${location}</span></div>
+        ${isTakeaway
+          ? '<div class="meta-row"><span>Layanan:</span><strong class="meta-value">TAKEAWAY</strong></div>'
+          : `<div class="meta-row"><span>Meja:</span><strong class="meta-value">${tableNumber}</strong></div>
+        <div class="meta-row"><span>Tipe:</span><span class="meta-value">${location}</span></div>`}
       </section>
       <section class="items">${itemRows}</section>
       ${financialSection}${footer}

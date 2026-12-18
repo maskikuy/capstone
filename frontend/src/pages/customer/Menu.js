@@ -443,8 +443,16 @@ const Menu = () => {
     setSelectedVariants([]);
   };
 
+  const isSingleVariantMode = (product) =>
+    String(product?.variant_selection_mode || 'multiple').trim().toLowerCase() === 'single';
+
   const handleVariantToggle = (variant) => {
     const isSelected = selectedVariants.some(v => v.id === variant.id);
+
+    if (isSingleVariantMode(selectedProduct)) {
+      setSelectedVariants(isSelected ? [] : [variant]);
+      return;
+    }
 
     if (isSelected) {
       setSelectedVariants(selectedVariants.filter(v => v.id !== variant.id));
@@ -1139,61 +1147,101 @@ const Menu = () => {
                   </div>
                 )}
 
-                {productVariants.filter(v => v.product_id === selectedProduct.id).length > 0 && (
-                  <div className="mb-3">
-                    <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.85rem', marginBottom: '8px', display: 'block' }}>
-                      Opsi Tambahan:
-                    </label>
+                {productVariants.filter(v => v.product_id === selectedProduct.id).length > 0 && (() => {
+                  const singleOnly = isSingleVariantMode(selectedProduct);
+                  return (
+                    <div className="mb-3">
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.85rem', margin: 0 }}>
+                          Opsi Tambahan:
+                        </label>
+                        <span
+                          style={{
+                            fontSize: '0.7rem',
+                            color: '#d4d4d4',
+                            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                            border: '1px solid rgba(255, 255, 255, 0.2)',
+                            borderRadius: '999px',
+                            padding: '2px 9px',
+                            fontWeight: '600'
+                          }}
+                        >
+                          {singleOnly ? 'Pilih maksimal 1' : 'Boleh pilih > 1'}
+                        </span>
+                      </div>
 
-                    <div className="d-flex flex-column gap-2">
-                      {productVariants
-                        .filter(v => v.product_id === selectedProduct.id)
-                        .map(v => (
-                          <div
-                            key={v.id}
-                            style={{
-                              display: 'grid',
-                              gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, 38%)',
-                              alignItems: 'start',
-                              gap: '10px',
-                              width: '100%',
-                              minWidth: 0,
-                              maxWidth: '100%',
-                              padding: '10px 12px',
-                              backgroundColor: '#111111',
-                              border: '1px solid rgba(255, 255, 255, 0.18)',
-                              borderRadius: '12px',
-                              boxSizing: 'border-box',
-                              overflow: 'hidden'
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0, maxWidth: '100%' }}>
-                              <input
-                                className="form-check-input ms-0"
-                                type="checkbox"
-                                id={`var-${v.id}`}
-                                checked={selectedVariants.some(sv => sv.id === v.id)}
-                                onChange={() => handleVariantToggle(v)}
-                                style={{ cursor: 'pointer', backgroundColor: '#141414', borderColor: 'rgba(255, 255, 255, 0.4)', flex: '0 0 auto', width: '1rem', height: '1rem', margin: '2px 0 0' }}
-                              />
-
-                              <label
-                                className="form-check-label mb-0"
-                                htmlFor={`var-${v.id}`}
-                                style={{ color: '#f5f5f5', fontSize: '0.85rem', cursor: 'pointer', display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45, margin: 0 }}
+                      <div className="d-flex flex-column gap-2">
+                        {productVariants
+                          .filter(v => v.product_id === selectedProduct.id)
+                          .map(v => {
+                            const isSelected = selectedVariants.some(sv => sv.id === v.id);
+                            return (
+                              <button
+                                key={v.id}
+                                type="button"
+                                onClick={() => handleVariantToggle(v)}
+                                aria-pressed={isSelected}
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, 38%)',
+                                  alignItems: 'center',
+                                  gap: '10px',
+                                  width: '100%',
+                                  minWidth: 0,
+                                  maxWidth: '100%',
+                                  minHeight: '48px',
+                                  padding: '11px 13px',
+                                  backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.13)' : '#111111',
+                                  border: isSelected ? '1.5px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.18)',
+                                  borderRadius: '12px',
+                                  boxSizing: 'border-box',
+                                  overflow: 'hidden',
+                                  textAlign: 'left',
+                                  cursor: 'pointer',
+                                  transition: 'all 0.15s ease'
+                                }}
                               >
-                                {v.name}
-                              </label>
-                            </div>
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, maxWidth: '100%' }}>
+                                  <span
+                                    aria-hidden="true"
+                                    style={{
+                                      flex: '0 0 18px',
+                                      width: '18px',
+                                      height: '18px',
+                                      borderRadius: singleOnly ? '50%' : '5px',
+                                      border: isSelected ? '2px solid #ffffff' : '1.5px solid rgba(255, 255, 255, 0.45)',
+                                      backgroundColor: isSelected ? '#ffffff' : '#141414',
+                                      color: '#0a0a0a',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      boxSizing: 'border-box'
+                                    }}
+                                  >
+                                    {isSelected && (
+                                      singleOnly
+                                        ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
+                                        : <Check size={12} strokeWidth={3} />
+                                    )}
+                                  </span>
 
-                            <span style={{ color: '#e5e5e5', fontSize: '0.82rem', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
-                              +Rp {parseInt(v.extra_price, 10).toLocaleString('id-ID')}
-                            </span>
-                          </div>
-                        ))}
+                                  <span
+                                    style={{ color: '#f5f5f5', fontSize: '0.86rem', fontWeight: isSelected ? 600 : 400, display: 'block', minWidth: 0, maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.45 }}
+                                  >
+                                    {v.name}
+                                  </span>
+                                </span>
+
+                                <span style={{ color: '#e5e5e5', fontSize: '0.82rem', fontWeight: '700', minWidth: 0, maxWidth: '100%', textAlign: 'right', whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.4 }}>
+                                  +Rp {parseInt(v.extra_price, 10).toLocaleString('id-ID')}
+                                </span>
+                              </button>
+                            );
+                          })}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 <div className="mb-3">
                   <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.85rem', marginBottom: '6px', display: 'block' }}>

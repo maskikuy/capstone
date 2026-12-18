@@ -1,6 +1,6 @@
 import express from 'express';
 import * as orderController from '../controllers/orderController.js';
-import { verifyToken, optionalVerifyToken, requireStaff } from '../middleware/authMiddleware.js';
+import { verifyToken, optionalVerifyToken, requireStaff, requireAdmin } from '../middleware/authMiddleware.js';
 import { authorizeOrderRead } from '../middleware/orderAccessMiddleware.js';
 
 const router = express.Router();
@@ -27,9 +27,9 @@ router.put('/order/:id/complete-transaction', verifyToken, requireStaff, orderCo
 router.put('/order/:id/status', verifyToken, requireStaff, orderController.updateOrderStatus);
 router.put('/order/:id/updatePayment', verifyToken, requireStaff, orderController.updatePaymentStatus);
 
-// Editing and deleting order records requires an authenticated staff session.
-router.put('/order/:id', verifyToken, requireStaff, orderController.updateOrder);
-router.delete('/order/:id', verifyToken, requireStaff, orderController.deleteOrder);
+// Editing and deleting order records requires an authenticated admin session (kasir is read-only).
+router.put('/order/:id', verifyToken, requireAdmin, orderController.updateOrder);
+router.delete('/order/:id', verifyToken, requireAdmin, orderController.deleteOrder);
 
 router.post('/order/:id/cancel', verifyToken, requireStaff, orderController.cancelOrderByStaff);
 

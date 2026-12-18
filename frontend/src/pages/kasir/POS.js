@@ -4,9 +4,27 @@ import ProductImage from '../../components/ProductImage';
 import { notifyError, notifySuccess, showAlert } from '../../utils/notify';
 import {
   Search, ShoppingCart, Trash2, Plus, Minus, X, User, MapPin,
-  CreditCard, Banknote, QrCode, Printer, SlidersHorizontal, RefreshCw,
-  Tag, Percent, Coins, CheckCircle2, Gift, ChevronDown
+  Banknote, QrCode, Printer, SlidersHorizontal, RefreshCw,
+  Tag, Check, CheckCircle2, ChevronDown, Loader2
 } from 'lucide-react';
+
+const POS_DRAFT_STORAGE_KEY = 'pos_draft_order_v1';
+const MAX_CASH_DIGITS = 7;
+const MAX_CASH_AMOUNT = 9999999;
+
+const isSingleVariantProduct = (product) =>
+  String(product?.variant_selection_mode || 'multiple').trim().toLowerCase() === 'single';
+
+const loadPosDraft = () => {
+  try {
+    const raw = sessionStorage.getItem(POS_DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (error) {
+    return null;
+  }
+};
 
 const isProductAvailable = value => value === true || value === 1 || value === '1' || String(value).trim().toLowerCase() === 'true';
 const isDiscountActive = value => {
@@ -51,7 +69,9 @@ const KasirPOS = () => {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [cart, setCart] = useState([]);
+  const initialDraft = useMemo(() => loadPosDraft(), []);
+
+  const [cart, setCart] = useState(() => (Array.isArray(initialDraft?.cart) ? initialDraft.cart : []));
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [editingCartVariantId, setEditingCartVariantId] = useState(null);
   const [draftCartVariants, setDraftCartVariants] = useState([]);
@@ -60,21 +80,49 @@ const KasirPOS = () => {
   const [orderNotes, setOrderNotes] = useState('');
   const [selectedVariants, setSelectedVariants] = useState([]);
 
-  const [selectedDiscount, setSelectedDiscount] = useState(null);
+  const [selectedDiscount, setSelectedDiscount] = useState(() => initialDraft?.selectedDiscount || null);
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [discountSearch, setDiscountSearch] = useState('');
 
-  const [customerName, setCustomerName] = useState('');
-  const [tableNumber, setTableNumber] = useState('');
-  const [diningMethod, setDiningMethod] = useState('dine-in');
-  const [paymentMethod, setPaymentMethod] = useState('cash');
-  const [cashReceived, setCashReceived] = useState('');
+  const [customerName, setCustomerName] = useState(() => String(initialDraft?.customerName || ''));
+  const [tableNumber, setTableNumber] = useState(() => String(initialDraft?.tableNumber || ''));
+  const [diningMethod, setDiningMethod] = useState(() => (initialDraft?.diningMethod === 'takeaway' ? 'takeaway' : 'dine-in'));
+  const [paymentMethod, setPaymentMethod] = useState(() => (initialDraft?.paymentMethod === 'qris' ? 'qris' : 'cash'));
+  const [cashReceived, setCashReceived] = useState(() => String(initialDraft?.cashReceived || '').replace(/[^0-9]/g, '').slice(0, MAX_CASH_DIGITS));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [completedOrder, setCompletedOrder] = useState(null);
 
   const searchRef = useRef(null);
+  const tableInputRef = useRef(null);
+  const cashInputRef = useRef(null);
+  const cartPanelRef = useRef(null);
   const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(POS_DRAFT_STORAGE_KEY, JSON.stringify({
+        cart,
+        customerName,
+        tableNumber,
+        diningMethod,
+        paymentMethod,
+        cashReceived,
+        selectedDiscount
+      }));
+    } catch (error) {
+      // Abaikan jika storage tidak tersedia
+    }
+  }, [cart, customerName, tableNumber, diningMethod, paymentMethod, cashReceived, selectedDiscount]);
+
+  useEffect(() => {
+    if (!completedOrder) return undefined;
+    const handleEscReceipt = (event) => {
+      if (event.key === 'Escape') setCompletedOrder(null);
+    };
+    window.addEventListener('keydown', handleEscReceipt);
+    return () => window.removeEventListener('keydown', handleEscReceipt);
+  }, [completedOrder]);
 
   useEffect(() => {
     fetchData();
@@ -308,11 +356,13 @@ const KasirPOS = () => {
   };
 
   const handleVariantToggle = (variant) => {
-    setSelectedVariants(prev =>
-      prev.some(v => v.id === variant.id)
-        ? prev.filter(v => v.id !== variant.id)
-        : [...prev, variant]
-    );
+    setSelectedVariants(prev => {
+      const exists = prev.some(v => v.id === variant.id);
+      if (isSingleVariantProduct(selectedProduct)) {
+        return exists ? [] : [variant];
+      }
+      return exists ? prev.filter(v => v.id !== variant.id) : [...prev, variant];
+    });
   };
 
   const addToCartFromModal = () => {
@@ -396,12 +446,16 @@ const KasirPOS = () => {
     setDraftCartVariants([...(item.variants || [])]);
   };
 
-  const toggleCartVariantDraft = (variant) => {
-    setDraftCartVariants(prev =>
-      prev.some(selected => String(selected.id) === String(variant.id))
+  const toggleCartVariantDraft = (variant, product) => {
+    setDraftCartVariants(prev => {
+      const exists = prev.some(selected => String(selected.id) === String(variant.id));
+      if (isSingleVariantProduct(product)) {
+        return exists ? [] : [variant];
+      }
+      return exists
         ? prev.filter(selected => String(selected.id) !== String(variant.id))
-        : [...prev, variant]
-    );
+        : [...prev, variant];
+    });
   };
 
   const saveCartVariants = (tempId) => {
@@ -433,6 +487,27 @@ const KasirPOS = () => {
     setTableNumber('');
     setCashReceived('');
     setSelectedDiscount(null);
+    sessionStorage.removeItem(POS_DRAFT_STORAGE_KEY);
+  };
+
+  const handleDiningMethodChange = (nextMethod) => {
+    setDiningMethod(nextMethod);
+    if (nextMethod === 'takeaway') {
+      setTableNumber('');
+    }
+  };
+
+  const handleTableNumberChange = (rawValue) => {
+    const cleaned = String(rawValue || '').replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 4);
+    setTableNumber(cleaned);
+  };
+
+  const handleCashReceivedChange = (rawValue) => {
+    const cleaned = String(rawValue || '')
+      .replace(/[^0-9]/g, '')
+      .replace(/^0+(?=\d)/, '')
+      .slice(0, MAX_CASH_DIGITS);
+    setCashReceived(cleaned);
   };
 
   const cartSubtotal = cart.reduce((s, i) => s + i.totalPrice, 0);
@@ -458,21 +533,37 @@ const KasirPOS = () => {
   const discountAmount = calculateDiscountAmount(selectedDiscount, cartSubtotal);
   const cartTotal = Math.max(0, cartSubtotal - discountAmount);
 
-  const numericCashReceived = parseFloat(cashReceived) || 0;
+  const numericCashReceived = parseInt(cashReceived, 10) || 0;
   const cashChange = numericCashReceived >= cartTotal ? numericCashReceived - cartTotal : 0;
-  const isCashInsufficient = paymentMethod === 'cash' && numericCashReceived < cartTotal;
-  const isPayDisabled = isSubmitting || cart.length === 0 || isCashInsufficient;
 
   const handleSubmitOrder = async () => {
-    if (submitLockRef.current) return;
+    if (submitLockRef.current || isSubmitting) return;
     if (cart.length === 0) {
       showAlert('Keranjang belanja masih kosong');
       return;
     }
 
-    if (paymentMethod === 'cash' && numericCashReceived < cartTotal) {
-      showAlert(`Uang tunai yang diterima (Rp ${numericCashReceived.toLocaleString('id-ID')}) kurang dari total tagihan (Rp ${cartTotal.toLocaleString('id-ID')})`);
+    const cleanedTableNumber = diningMethod === 'takeaway'
+      ? ''
+      : String(tableNumber || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+
+    if (diningMethod === 'dine-in' && !cleanedTableNumber) {
+      showAlert('Nomor meja wajib diisi untuk pesanan Makan di Sini.');
+      tableInputRef.current?.focus();
       return;
+    }
+
+    if (paymentMethod === 'cash') {
+      if (numericCashReceived > MAX_CASH_AMOUNT) {
+        showAlert(`Nominal tunai maksimal 7 angka (Rp ${MAX_CASH_AMOUNT.toLocaleString('id-ID')}).`);
+        cashInputRef.current?.focus();
+        return;
+      }
+      if (numericCashReceived < cartTotal) {
+        showAlert(`Uang tunai yang diterima (Rp ${numericCashReceived.toLocaleString('id-ID')}) kurang dari total tagihan (Rp ${cartTotal.toLocaleString('id-ID')})`);
+        cashInputRef.current?.focus();
+        return;
+      }
     }
 
     submitLockRef.current = true;
@@ -490,7 +581,7 @@ const KasirPOS = () => {
       }));
 
       const payload = {
-        table_number: tableNumber.trim() ? String(parseInt(tableNumber, 10)) : '',
+        table_number: cleanedTableNumber,
         customer_name: customerName.trim() || 'Pelanggan Kasir',
         location: diningMethod,
         subtotal: cartSubtotal,
@@ -548,6 +639,7 @@ const KasirPOS = () => {
       setTableNumber('');
       setCashReceived('');
       setSelectedDiscount(null);
+      sessionStorage.removeItem(POS_DRAFT_STORAGE_KEY);
       fetchData();
     } catch (err) {
       console.error(err);
@@ -633,19 +725,27 @@ const KasirPOS = () => {
         .pos-action-card-action { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; color: #ffffff; font-size: .75rem; font-weight: 800; white-space: nowrap; }
         .pos-checkout-section { padding-top: 11px; margin-top: 11px; border-top: 1px solid #262626; }
         .pos-modal-title { min-width: 0; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
-        .pos-variant-option { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(88px, 34%); align-items: center; gap: 12px; width: 100%; min-width: 0; margin: 0 0 8px !important; padding: 11px 12px !important; box-sizing: border-box; background: #1a1a1a; border: 1px solid #333333; border-radius: 10px; }
-        .pos-variant-detail { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-        .pos-variant-detail .form-check-input { position: static; float: none; flex: 0 0 17px; width: 17px; height: 17px; margin: 3px 0 0 !important; cursor: pointer; background-color: #141414; border-color: #525252; }
-        .pos-variant-detail .form-check-input:checked { background-color: #404040; border-color: #ffffff; }
-        .pos-variant-detail .form-check-input:focus { border-color: #ffffff; box-shadow: 0 0 0 0.2rem rgba(255,255,255,.16); }
-        .pos-variant-name { display: block; flex: 1 1 auto; min-width: 0; color: #f5f5f5; font-size: .82rem; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+        .pos-variant-option { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(88px, 34%); align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 48px; margin: 0 0 8px !important; padding: 11px 13px !important; box-sizing: border-box; background: #1a1a1a; border: 1px solid #333333; border-radius: 10px; cursor: pointer; text-align: left; transition: border-color .15s ease, background-color .15s ease; }
+        .pos-variant-option:hover { border-color: #737373; background: #222222; }
+        .pos-variant-option.is-selected { border: 1.5px solid #ffffff; background: rgba(255,255,255,0.12); }
+        .pos-variant-detail { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .pos-variant-indicator { flex: 0 0 18px; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #666666; background: #141414; color: #0a0a0a; box-sizing: border-box; }
+        .pos-variant-indicator.is-radio { border-radius: 50%; }
+        .pos-variant-indicator.is-checkbox { border-radius: 5px; }
+        .pos-variant-indicator.is-selected { border-color: #ffffff; background: #ffffff; }
+        .pos-variant-name { display: block; flex: 1 1 auto; min-width: 0; color: #f5f5f5; font-size: .84rem; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
         .pos-variant-price { display: block; min-width: 0; max-width: 100%; color: #ffffff; font-size: .78rem; font-weight: 700; line-height: 1.4; text-align: right; white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
+        .pos-exact-cash-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 13px; border-radius: 8px; border: 1.5px solid #ffffff; background: rgba(255,255,255,0.14); color: #ffffff; font-size: .78rem; font-weight: 800; cursor: pointer; transition: all .15s ease; white-space: nowrap; }
+        .pos-exact-cash-btn:hover { background: #ffffff; color: #0a0a0a; }
+        .pos-spin { animation: posSpin 0.8s linear infinite; }
+        @keyframes posSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .pos-mobile-cart-bar { display: none; }
         @media (max-width: 420px) { .pos-variant-option { grid-template-columns: minmax(0, 1fr) minmax(76px, 33%); gap: 8px; padding: 10px !important; } .pos-variant-price { font-size: .73rem; } }
-        @media (max-width: 991.98px) { .pos-cart-panel { position: static; height: auto; max-height: none; overflow: visible; } .pos-cart-panel > * { flex-shrink: 0; } .pos-cart-items { flex: 0 0 auto; max-height: none; overflow: visible; } }
+        @media (max-width: 767.98px) { .pos-layout { padding-bottom: 84px; } .pos-cart-panel { position: static; height: auto; max-height: none; overflow: visible; } .pos-cart-panel > * { flex-shrink: 0; } .pos-cart-items { flex: 0 0 auto; max-height: none; overflow: visible; } .pos-mobile-cart-bar { display: flex; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1040; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #ffffff; color: #0a0a0a; border: none; box-shadow: 0 12px 30px rgba(0,0,0,0.6); font-weight: 800; font-size: .86rem; cursor: pointer; } }
         @media (max-width: 575.98px) { .pos-layout { margin-left: 0; margin-right: 0; } .pos-product-image { height: 112px; } .pos-product-info { padding: 9px; } .pos-product-footer { padding: 0 9px 9px; } .pos-searchbar { align-items: stretch !important; } .pos-refresh-button { flex: 0 0 auto; } .pos-cart-panel { border-radius: 12px; } }
       `}</style>
 
-      <div className="col-lg-8">
+      <div className="col-12 col-md-7 col-lg-8">
 
         <div className="mb-3">
           <div className="d-flex align-items-center gap-2 mb-3 pos-searchbar">
@@ -847,7 +947,7 @@ const KasirPOS = () => {
       </div>
 
 
-      <div className="col-lg-4">
+      <div className="col-12 col-md-5 col-lg-4" ref={cartPanelRef}>
         <div className="pos-cart-panel">
 
           <div className="d-flex justify-content-between align-items-center px-3 pt-3 pb-2"
@@ -921,8 +1021,8 @@ const KasirPOS = () => {
                 </div>
               </div>
 
-              <div className="d-flex gap-2 mb-2">
-                <div className="flex-grow-1">
+              <div className="d-flex flex-wrap gap-2 mb-2">
+                <div className="flex-grow-1" style={{ minWidth: '140px' }}>
                   <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
                     <div className="d-flex align-items-center gap-1">
                       <User size={13} style={{ color: '#a3a3a3' }} />
@@ -942,27 +1042,49 @@ const KasirPOS = () => {
                     }}
                   />
                 </div>
-                <div style={{ width: '118px', flex: '0 0 118px' }}>
+                <div style={{ width: '122px', flex: '0 0 122px' }}>
                   <div className="d-flex align-items-center justify-content-between gap-1 mb-1">
                     <div className="d-flex align-items-center gap-1">
                       <MapPin size={13} style={{ color: '#a3a3a3' }} />
-                      <span className="pos-section-label" style={{ color: '#d4d4d4', marginBottom: 0 }}>No Meja</span>
+                      <span className="pos-section-label" style={{ color: '#d4d4d4', marginBottom: 0 }}>
+                        {diningMethod === 'takeaway' ? 'Layanan' : <>No Meja <span style={{ color: '#ffffff' }}>*</span></>}
+                      </span>
                     </div>
                   </div>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    placeholder="—"
-                    value={tableNumber}
-                    onChange={e => setTableNumber(e.target.value)}
-                    className="form-control pos-input-field text-center"
-                    aria-label="Nomor meja"
-                    style={{
-                      backgroundColor: '#1a1a1a', border: '1px solid #333333',
-                      color: '#f5f5f5', borderRadius: '9px'
-                    }}
-                  />
+                  {diningMethod === 'takeaway' ? (
+                    <div
+                      className="pos-input-field d-flex align-items-center justify-content-center fw-bold"
+                      style={{
+                        backgroundColor: 'rgba(255,255,255,0.08)',
+                        border: '1px solid #404040',
+                        color: '#ffffff',
+                        borderRadius: '9px',
+                        fontSize: '0.8rem'
+                      }}
+                    >
+                      Takeaway
+                    </div>
+                  ) : (
+                    <input
+                      ref={tableInputRef}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={4}
+                      placeholder="Wajib"
+                      required
+                      value={tableNumber}
+                      onChange={e => handleTableNumberChange(e.target.value)}
+                      className="form-control pos-input-field text-center"
+                      aria-label="Nomor meja wajib diisi"
+                      style={{
+                        backgroundColor: '#1a1a1a',
+                        border: tableNumber ? '1px solid #333333' : '1px solid rgba(255,255,255,0.45)',
+                        color: '#f5f5f5',
+                        borderRadius: '9px'
+                      }}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -979,7 +1101,7 @@ const KasirPOS = () => {
                     <button
                       key={opt.val}
                       type="button"
-                      onClick={() => setDiningMethod(opt.val)}
+                      onClick={() => handleDiningMethodChange(opt.val)}
                       className="btn flex-fill pos-dining-button"
                       aria-pressed={diningMethod === opt.val}
                       style={{
@@ -1125,43 +1247,48 @@ const KasirPOS = () => {
 
                 {paymentMethod === 'cash' && (
                   <div className="p-2 mt-2 rounded" style={{ backgroundColor: '#181818', border: '1px solid #333333' }}>
-                    <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
-                      <span style={{ fontSize: '0.78rem', color: '#ffffff', fontWeight: '750' }}>Uang Diterima</span>
+                    <div className="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+                      <span style={{ fontSize: '0.8rem', color: '#ffffff', fontWeight: '750' }}>Uang Diterima</span>
                       <button
                         type="button"
-                        onClick={() => setCashReceived(cartTotal.toString())}
-                        className="btn btn-sm p-0"
-                        style={{ fontSize: '0.7rem', color: '#e5e5e5', border: 'none', background: 'none', textDecoration: 'underline' }}
+                        onClick={() => handleCashReceivedChange(String(Math.min(cartTotal, MAX_CASH_AMOUNT)))}
+                        className="pos-exact-cash-btn"
                       >
-                        Uang Pas
+                        <CheckCircle2 size={14} /> Uang Pas
                       </button>
                     </div>
                     <input
-                      type="number"
-                      min="0"
+                      ref={cashInputRef}
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={MAX_CASH_DIGITS}
                       placeholder="Contoh: 50000"
                       value={cashReceived}
-                      onChange={e => setCashReceived(e.target.value)}
-                      className="form-control pos-input-field mb-2 fw-bold"
+                      onChange={e => handleCashReceivedChange(e.target.value)}
+                      className="form-control pos-input-field mb-1 fw-bold"
                       aria-label="Jumlah uang diterima"
                       style={{
                         backgroundColor: '#1a1a1a', border: '1px solid #404040',
                         color: '#ffffff', borderRadius: '9px', minHeight: '48px', padding: '10px 12px', fontSize: '0.92rem'
                       }}
                     />
+                    <div className="mb-2" style={{ color: '#8a8a8a', fontSize: '0.67rem' }}>
+                      Min. {formatRupiah(cartTotal)} · Maks. 7 angka ({formatRupiah(MAX_CASH_AMOUNT)})
+                    </div>
                     <div className="d-flex gap-1 mb-2">
                       {[10000, 20000, 50000, 100000].map(amt => (
                         <button
                           key={amt}
                           type="button"
-                          onClick={() => setCashReceived(amt.toString())}
+                          onClick={() => handleCashReceivedChange(String(amt))}
                           className="btn flex-fill p-1"
                           style={{
                             backgroundColor: '#1f1f1f', border: '1px solid #333333',
-                            color: '#d4d4d4', fontSize: '0.68rem', borderRadius: '5px'
+                            color: '#d4d4d4', fontSize: '0.72rem', fontWeight: '600', borderRadius: '6px', minHeight: '34px'
                           }}
                         >
-                          +{amt / 1000}k
+                          {amt / 1000}k
                         </button>
                       ))}
                     </div>
@@ -1182,18 +1309,25 @@ const KasirPOS = () => {
 
 
               <button
+                type="button"
                 onClick={handleSubmitOrder}
-                disabled={isPayDisabled}
-                className="w-100 border-0 fw-bold py-2 transition-all"
+                aria-busy={isSubmitting}
+                className="w-100 border-0 fw-bold py-2 transition-all d-inline-flex align-items-center justify-content-center gap-2"
                 style={{
                   backgroundColor: goldColor, color: '#0a0a0a',
-                  borderRadius: '10px', fontSize: '0.95rem', minHeight: '48px',
-                  cursor: isPayDisabled ? 'not-allowed' : 'pointer',
-                  opacity: isPayDisabled ? 0.52 : 1,
-                  boxShadow: isPayDisabled ? 'none' : '0 4px 14px rgba(255,255,255,0.16)'
+                  borderRadius: '10px', fontSize: '0.95rem', minHeight: '50px',
+                  cursor: isSubmitting ? 'wait' : 'pointer',
+                  boxShadow: '0 4px 14px rgba(255,255,255,0.18)'
                 }}
               >
-                {isSubmitting ? 'Memproses Transaksi...' : 'Bayar & Selesaikan Transaksi'}
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={18} className="pos-spin" />
+                    <span>Memproses Transaksi...</span>
+                  </>
+                ) : (
+                  'Bayar & Selesaikan Transaksi'
+                )}
               </button>
             </div>
           )}
@@ -1275,23 +1409,39 @@ const KasirPOS = () => {
                                   </button>
                                 ) : (
                                   <div style={{ marginTop: '3px', padding: '10px', borderRadius: '9px', background: '#111111', border: `1px solid ${borderColor}` }}>
-                                    <div style={{ color: '#ffffff', fontSize: '0.72rem', fontWeight: 800, marginBottom: '8px' }}>Pilih varian tambahan</div>
+                                    <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                      <div style={{ color: '#ffffff', fontSize: '0.72rem', fontWeight: 800 }}>Pilih varian tambahan</div>
+                                      <span style={{ fontSize: '0.64rem', color: '#a3a3a3' }}>
+                                        {isSingleVariantProduct(item.product) ? 'Maks. 1 varian' : 'Boleh > 1 varian'}
+                                      </span>
+                                    </div>
                                     <div className="d-flex flex-column" style={{ gap: '6px' }}>
                                       {availableItemVariants.map(variant => {
+                                        const singleOnly = isSingleVariantProduct(item.product);
                                         const checked = draftCartVariants.some(selected => String(selected.id) === String(variant.id));
                                         return (
-                                          <label key={variant.id} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', padding: '7px 8px', borderRadius: '7px', background: checked ? 'rgba(255,255,255,0.12)' : '#1a1a1a', border: checked ? '1px solid rgba(255,255,255,0.45)' : '1px solid #2e2e2e', cursor: 'pointer', minWidth: 0 }}>
-                                            <span style={{ display: 'flex', alignItems: 'flex-start', gap: '7px', minWidth: 0, flex: 1 }}>
-                                              <input
-                                                type="checkbox"
-                                                checked={checked}
-                                                onChange={() => toggleCartVariantDraft(variant)}
-                                                style={{ marginTop: '2px', flex: '0 0 auto', accentColor: goldColor }}
-                                              />
-                                              <span style={{ color: '#e5e5e5', fontSize: '0.7rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{variant.name}</span>
+                                          <button
+                                            key={variant.id}
+                                            type="button"
+                                            onClick={() => toggleCartVariantDraft(variant, item.product)}
+                                            aria-pressed={checked}
+                                            style={{ width: '100%', minHeight: '42px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 10px', borderRadius: '8px', background: checked ? 'rgba(255,255,255,0.12)' : '#1a1a1a', border: checked ? '1.5px solid #ffffff' : '1px solid #2e2e2e', cursor: 'pointer', minWidth: 0, textAlign: 'left' }}
+                                          >
+                                            <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                                              <span
+                                                aria-hidden="true"
+                                                className={`pos-variant-indicator ${singleOnly ? 'is-radio' : 'is-checkbox'} ${checked ? 'is-selected' : ''}`}
+                                              >
+                                                {checked && (
+                                                  singleOnly
+                                                    ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
+                                                    : <Check size={12} strokeWidth={3} />
+                                                )}
+                                              </span>
+                                              <span style={{ color: '#e5e5e5', fontSize: '0.74rem', lineHeight: 1.35, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{variant.name}</span>
                                             </span>
-                                            <strong style={{ color: goldColor, fontSize: '0.68rem', whiteSpace: 'nowrap', flex: '0 0 auto' }}>+{formatRupiah(variant.extra_price)}</strong>
-                                          </label>
+                                            <strong style={{ color: goldColor, fontSize: '0.7rem', whiteSpace: 'nowrap', flex: '0 0 auto' }}>+{formatRupiah(variant.extra_price)}</strong>
+                                          </button>
                                         );
                                       })}
                                     </div>
@@ -1401,30 +1551,60 @@ const KasirPOS = () => {
                 )}
 
 
-                {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).length > 0 && (
-                  <div className="mb-3">
-                    <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.82rem', marginBottom: '6px', display: 'block' }}>
-                      Opsi / Varian Tambahan:
-                    </label>
-                    {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).map(v => (
-                      <div key={v.id} className="form-check pos-variant-option">
-                        <div className="pos-variant-detail">
-                          <input
-                            type="checkbox"
-                            className="form-check-input"
-                            checked={selectedVariants.some(sv => sv.id === v.id)}
-                            onChange={() => handleVariantToggle(v)}
-                            aria-label={`Pilih varian ${v.name}`}
-                          />
-                          <span className="pos-variant-name">{v.name}</span>
-                        </div>
-                        <span className="pos-variant-price">
-                          +Rp {parseFloat(v.extra_price).toLocaleString('id-ID')}
+                {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).length > 0 && (() => {
+                  const singleOnly = isSingleVariantProduct(selectedProduct);
+                  return (
+                    <div className="mb-3">
+                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <label style={{ color: '#d4d4d4', fontWeight: '600', fontSize: '0.82rem', margin: 0 }}>
+                          Opsi / Varian Tambahan:
+                        </label>
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            color: '#d4d4d4',
+                            backgroundColor: 'rgba(255,255,255,0.08)',
+                            border: '1px solid rgba(255,255,255,0.2)',
+                            borderRadius: '999px',
+                            padding: '2px 8px',
+                            fontWeight: 600
+                          }}
+                        >
+                          {singleOnly ? 'Pilih maksimal 1' : 'Boleh pilih > 1'}
                         </span>
                       </div>
-                    ))}
-                  </div>
-                )}
+                      {productVariants.filter(v => Number(v.product_id) === Number(selectedProduct.id)).map(v => {
+                        const isSelected = selectedVariants.some(sv => sv.id === v.id);
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => handleVariantToggle(v)}
+                            aria-pressed={isSelected}
+                            className={`pos-variant-option ${isSelected ? 'is-selected' : ''}`}
+                          >
+                            <span className="pos-variant-detail">
+                              <span
+                                aria-hidden="true"
+                                className={`pos-variant-indicator ${singleOnly ? 'is-radio' : 'is-checkbox'} ${isSelected ? 'is-selected' : ''}`}
+                              >
+                                {isSelected && (
+                                  singleOnly
+                                    ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#0a0a0a' }} />
+                                    : <Check size={12} strokeWidth={3} />
+                                )}
+                              </span>
+                              <span className="pos-variant-name">{v.name}</span>
+                            </span>
+                            <span className="pos-variant-price">
+                              +Rp {parseFloat(v.extra_price).toLocaleString('id-ID')}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
 
 
                 <div className="mb-3">
@@ -1753,11 +1933,18 @@ const KasirPOS = () => {
       )}
 
       {completedOrder && (
-        <div className="modal show d-block"
-          style={{ backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 1070, backdropFilter: 'blur(8px)' }}>
+        <div
+          className="modal show d-block"
+          role="presentation"
+          onClick={() => setCompletedOrder(null)}
+          style={{ backgroundColor: 'rgba(0,0,0,0.85)', zIndex: 1070, backdropFilter: 'blur(8px)', cursor: 'pointer', overflowY: 'auto' }}
+        >
           <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: '380px' }}>
-            <div className="modal-content border-0 shadow-lg p-4"
-              style={{ backgroundColor: '#ffffff', color: '#141414', borderRadius: '16px', fontFamily: 'monospace' }}>
+            <div
+              className="modal-content border-0 shadow-lg p-4"
+              onClick={() => setCompletedOrder(null)}
+              style={{ backgroundColor: '#ffffff', color: '#141414', borderRadius: '16px', fontFamily: 'monospace', cursor: 'pointer' }}
+            >
 
               <div className="text-center pb-2 mb-2" style={{ borderBottom: '2px dashed #737373' }}>
                 <img
@@ -1773,7 +1960,11 @@ const KasirPOS = () => {
               <div style={{ fontSize: '0.8rem', lineHeight: '1.4', marginBottom: '8px' }}>
                 <div><strong>No Order:</strong> #{completedOrder.orderId}</div>
                 <div><strong>Pelanggan:</strong> {completedOrder.customerName}</div>
-                <div><strong>Meja:</strong> {completedOrder.tableNumber ? completedOrder.tableNumber : 'Belum ditentukan'} ({completedOrder.diningMethod === 'dine-in' ? 'Dine In' : 'Take Away'})</div>
+                {completedOrder.diningMethod === 'takeaway' ? (
+                  <div><strong>Layanan:</strong> Takeaway</div>
+                ) : (
+                  <div><strong>Meja:</strong> {completedOrder.tableNumber} (Dine In)</div>
+                )}
                 <div><strong>Metode:</strong> {completedOrder.paymentMethod === 'cash' ? 'TUNAI' : 'QRIS / MESIN EDC'} ({completedOrder.paymentStatus.toUpperCase()})</div>
               </div>
 
@@ -1810,31 +2001,37 @@ const KasirPOS = () => {
                 )}
                 <div className="d-flex justify-content-between fw-bold pt-1" style={{ fontSize: '0.9rem', borderTop: completedOrder.discountAmount > 0 ? '1px dashed #d4d4d4' : 'none' }}>
                   <span>TOTAL:</span>
-                  <span>Rp {completedOrder.totalAmount.toLocaleString('id-ID')}</span>
+                  <span style={{ overflowWrap: 'anywhere' }}>Rp {completedOrder.totalAmount.toLocaleString('id-ID')}</span>
                 </div>
                 {completedOrder.paymentMethod === 'cash' && (
                   <>
                     <div className="d-flex justify-content-between text-muted" style={{ fontSize: '0.8rem' }}>
                       <span>Tunai Diterima:</span>
-                      <span>Rp {completedOrder.cashReceived.toLocaleString('id-ID')}</span>
+                      <span style={{ overflowWrap: 'anywhere' }}>Rp {completedOrder.cashReceived.toLocaleString('id-ID')}</span>
                     </div>
                     <div className="d-flex justify-content-between text-muted" style={{ fontSize: '0.8rem' }}>
                       <span>Kembalian:</span>
-                      <span>Rp {completedOrder.cashChange.toLocaleString('id-ID')}</span>
+                      <span style={{ overflowWrap: 'anywhere' }}>Rp {completedOrder.cashChange.toLocaleString('id-ID')}</span>
                     </div>
                   </>
                 )}
               </div>
 
-              <div className="text-center text-muted small mb-3" style={{ fontSize: '0.72rem' }}>
+              <div className="text-center text-muted small mb-2" style={{ fontSize: '0.72rem' }}>
                 Terima kasih atas kunjungan Anda!
+              </div>
+              <div className="text-center mb-3" style={{ fontSize: '0.68rem', color: '#737373' }}>
+                Ketuk di mana saja untuk menutup nota
               </div>
 
 
               <div className="d-flex gap-2">
                 <button
                   type="button"
-                  onClick={handlePrintReceipt}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePrintReceipt();
+                  }}
                   className="btn flex-fill d-flex align-items-center justify-content-center gap-1"
                   style={{ backgroundColor: '#0a0a0a', color: '#ffffff', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}
                 >
@@ -1842,7 +2039,10 @@ const KasirPOS = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCompletedOrder(null)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCompletedOrder(null);
+                  }}
                   className="btn flex-fill"
                   style={{ backgroundColor: '#e5e5e5', color: '#0a0a0a', border: '1px solid #d4d4d4', borderRadius: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}
                 >
@@ -1852,6 +2052,20 @@ const KasirPOS = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {cart.length > 0 && (
+        <button
+          type="button"
+          className="pos-mobile-cart-bar"
+          onClick={() => cartPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          <span className="d-inline-flex align-items-center gap-2">
+            <ShoppingCart size={17} />
+            <span>Input Pesanan ({cart.reduce((s, i) => s + i.quantity, 0)} item)</span>
+          </span>
+          <span>{formatRupiah(cartTotal)}</span>
+        </button>
       )}
 
     </div>

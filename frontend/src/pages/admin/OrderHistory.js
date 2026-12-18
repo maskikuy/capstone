@@ -5,6 +5,9 @@ import { printReceipt } from '../../utils/printHelper';
 import { Search, Printer, Receipt, SquarePen, Trash2, Eye, X } from 'lucide-react';
 
 const OrderHistory = () => {
+  const roleRaw = String(localStorage.getItem('role') || '').trim().toLowerCase();
+  const isReadOnly = roleRaw !== 'admin';
+
   const [orders, setOrders] = useState([]);
   const [filteredOrders, setFilteredOrders] = useState([]);
   const [filterStatus, setFilterStatus] = useState('all');
@@ -81,6 +84,7 @@ const OrderHistory = () => {
   };
 
   const updatePaymentStatus = async (orderId, currentStatus) => {
+    if (isReadOnly) return;
     const newStatus = currentStatus === 'paid' ? 'pending' : 'paid';
 
     const isConfirmed = await confirmAction(
@@ -100,6 +104,7 @@ const OrderHistory = () => {
   };
 
   const handleDelete = async (orderId) => {
+    if (isReadOnly) return;
     const isConfirmed = await confirmAction(
       'Hapus Pesanan?',
       'Apakah Anda yakin ingin menghapus pesanan ini? Tindakan ini tidak dapat dibatalkan.'
@@ -116,6 +121,7 @@ const OrderHistory = () => {
   };
 
   const handleEditClick = (order) => {
+    if (isReadOnly) return;
     setEditFormData({
       id: order.id,
       customer_name: order.customer_name,
@@ -265,7 +271,7 @@ const OrderHistory = () => {
               <tr style={{ borderBottom: '1px solid #262626' }}>
                 <th style={thStyle({ width: '70px', textAlign: 'center' })}>ID</th>
                 <th style={thStyle({ width: '140px' })}>Waktu</th>
-                <th style={thStyle({ width: '75px', textAlign: 'center' })}>Meja</th>
+                <th style={thStyle({ width: '105px', textAlign: 'center' })}>Meja / Tipe</th>
                 <th style={thStyle({})}>Pelanggan</th>
                 <th style={thStyle({ width: '130px' })}>Total</th>
                 <th style={thStyle({ width: '160px' })}>Pembayaran</th>
@@ -306,13 +312,16 @@ const OrderHistory = () => {
                             backgroundColor: '#1f1f1f',
                             color: '#ffffff',
                             fontWeight: '700',
-                            fontSize: '12.5px',
+                            fontSize: '12px',
                             padding: '4px 9px',
                             borderRadius: '6px',
-                            border: '1px solid #333333'
+                            border: '1px solid #333333',
+                            whiteSpace: 'nowrap'
                           }}
                         >
-                          {order.table_number}
+                          {String(order.location || '').toLowerCase() === 'takeaway'
+                            ? 'Takeaway'
+                            : (order.table_number ? `Meja ${order.table_number}` : '-')}
                         </span>
                       </td>
 
@@ -347,26 +356,45 @@ const OrderHistory = () => {
 
                       <td style={tdStyle({})}>
                         <div className="d-flex flex-column align-items-start gap-1">
-                          <button
-                            type="button"
-                            onClick={() => updatePaymentStatus(order.id, order.payment_status)}
-                            title="Klik untuk ubah status pembayaran"
-                            style={{
-                              backgroundColor: isPaid ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
-                              border: `1px solid ${isPaid ? 'rgba(255, 255, 255, 0.35)' : '#333333'}`,
-                              color: isPaid ? '#ffffff' : '#a3a3a3',
-                              fontSize: '11px',
-                              fontWeight: '600',
-                              borderRadius: '9999px',
-                              padding: '3px 10px',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px'
-                            }}
-                          >
-                            <span>{isPaid ? '✓ LUNAS' : '○ PENDING'}</span>
-                          </button>
+                          {isReadOnly ? (
+                            <span
+                              style={{
+                                backgroundColor: isPaid ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
+                                border: `1px solid ${isPaid ? 'rgba(255, 255, 255, 0.35)' : '#333333'}`,
+                                color: isPaid ? '#ffffff' : '#a3a3a3',
+                                fontSize: '11px',
+                                fontWeight: '600',
+                                borderRadius: '9999px',
+                                padding: '3px 10px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px'
+                              }}
+                            >
+                              <span>{isPaid ? '✓ LUNAS' : '○ PENDING'}</span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => updatePaymentStatus(order.id, order.payment_status)}
+                              title="Klik untuk ubah status pembayaran"
+                              style={{
+                                backgroundColor: isPaid ? 'rgba(255, 255, 255, 0.14)' : '#1a1a1a',
+                                border: `1px solid ${isPaid ? 'rgba(255, 255, 255, 0.35)' : '#333333'}`,
+                                color: isPaid ? '#ffffff' : '#a3a3a3',
+                                fontSize: '11px',
+                                fontWeight: '600',
+                                borderRadius: '9999px',
+                                padding: '3px 10px',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px'
+                              }}
+                            >
+                              <span>{isPaid ? '✓ LUNAS' : '○ PENDING'}</span>
+                            </button>
+                          )}
                           <span style={{ fontSize: '11px', color: '#737373', textTransform: 'uppercase' }}>
                             via {order.payment_method}
                           </span>
@@ -417,51 +445,55 @@ const OrderHistory = () => {
                             <Eye size={16} />
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleEditClick(order)}
-                            title="Edit Data Pesanan"
-                            aria-label={`Edit pesanan ${order.id}`}
-                            style={{
-                              width: '38px',
-                              height: '38px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              backgroundColor: 'transparent',
-                              border: '1px solid #404040',
-                              color: '#e5e5e5',
-                              borderRadius: '7px',
-                              padding: 0,
-                              cursor: 'pointer',
-                              transition: 'all .18s ease'
-                            }}
-                          >
-                            <SquarePen size={16} />
-                          </button>
+                          {!isReadOnly && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleEditClick(order)}
+                                title="Edit Data Pesanan"
+                                aria-label={`Edit pesanan ${order.id}`}
+                                style={{
+                                  width: '38px',
+                                  height: '38px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: 'transparent',
+                                  border: '1px solid #404040',
+                                  color: '#e5e5e5',
+                                  borderRadius: '7px',
+                                  padding: 0,
+                                  cursor: 'pointer',
+                                  transition: 'all .18s ease'
+                                }}
+                              >
+                                <SquarePen size={16} />
+                              </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(order.id)}
-                            title="Hapus Pesanan"
-                            aria-label={`Hapus pesanan ${order.id}`}
-                            style={{
-                              width: '38px',
-                              height: '38px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              backgroundColor: '#242424',
-                              border: '1px solid #404040',
-                              color: '#d4d4d4',
-                              borderRadius: '7px',
-                              padding: 0,
-                              cursor: 'pointer',
-                              transition: 'all .18s ease'
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(order.id)}
+                                title="Hapus Pesanan"
+                                aria-label={`Hapus pesanan ${order.id}`}
+                                style={{
+                                  width: '38px',
+                                  height: '38px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: '#242424',
+                                  border: '1px solid #404040',
+                                  color: '#d4d4d4',
+                                  borderRadius: '7px',
+                                  padding: 0,
+                                  cursor: 'pointer',
+                                  transition: 'all .18s ease'
+                                }}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -482,6 +514,7 @@ const OrderHistory = () => {
 
       {showModal && selectedOrder && (
         <div
+          onClick={(e) => { if (e.target === e.currentTarget) handleCloseModal(); }}
           style={{
             position: 'fixed',
             inset: 0,
@@ -494,6 +527,7 @@ const OrderHistory = () => {
           }}
         >
           <div
+            onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: '#141414',
               border: '1px solid #333333',
@@ -520,7 +554,9 @@ const OrderHistory = () => {
                   Detail Pesanan #{selectedOrder.id}
                 </h5>
                 <span style={{ fontSize: '12px', color: '#a3a3a3' }}>
-                  Meja {selectedOrder.table_number} · {selectedOrder.customer_name}
+                  {String(selectedOrder.location || '').toLowerCase() === 'takeaway'
+                    ? 'Takeaway'
+                    : `Meja ${selectedOrder.table_number || '-'}`} · {selectedOrder.customer_name}
                 </span>
               </div>
               <button
@@ -707,7 +743,7 @@ const OrderHistory = () => {
       )}
 
 
-      {showEditModal && (
+      {!isReadOnly && showEditModal && (
         <div
           style={{
             position: 'fixed',

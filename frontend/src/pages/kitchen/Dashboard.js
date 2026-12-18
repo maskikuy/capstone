@@ -179,7 +179,9 @@ const KitchenDashboard = () => {
                         borderRadius: '6px'
                       }}
                     >
-                      MEJA {order.table_number}
+                      {String(order.location || '').toLowerCase() === 'takeaway'
+                        ? 'TAKEAWAY'
+                        : `MEJA ${order.table_number || '-'}`}
                     </span>
                     <span style={{ fontSize: '12px', color: '#a3a3a3' }}>
                       #{order.id}

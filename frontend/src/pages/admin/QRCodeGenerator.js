@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import QRCode from 'react-qr-code';
 import api from '../../utils/api';
 import { notifySuccess, notifyError } from '../../utils/notify';
-import { Printer, X } from 'lucide-react';
+import { Printer, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const QR_TEMPLATE = `${process.env.PUBLIC_URL || ''}/images/table-qr-template.png`;
 
@@ -20,6 +20,8 @@ const QRCodeGenerator = () => {
   const [printEndNum, setPrintEndNum] = useState('10');
   const [printTables, setPrintTables] = useState([]);
   const [isPrintPending, setIsPrintPending] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
 
   useEffect(() => {
     const fetchConfig = async () => {
@@ -130,16 +132,41 @@ const QRCodeGenerator = () => {
     setShowPrintModal(true);
   };
 
-  const start = parseInt(startNum) || 1;
-  const end = parseInt(endNum) || start;
+  const start = parseInt(startNum, 10) || 1;
+  const end = parseInt(endNum, 10) || start;
 
-  const tables = [];
+  const totalTables = start >= 1 && end >= start ? (end - start + 1) : 0;
+  const totalPages = Math.max(1, Math.ceil(totalTables / pageSize));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
 
-  if (start <= end && start >= 1) {
-    for (let i = start; i <= end; i++) {
-      tables.push(i);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [startNum, endNum, pageSize]);
+
+  const paginatedTables = useMemo(() => {
+    if (totalTables === 0) return [];
+    const pageStart = start + (safePage - 1) * pageSize;
+    const pageEnd = Math.min(end, pageStart + pageSize - 1);
+    const list = [];
+    for (let i = pageStart; i <= pageEnd; i++) {
+      list.push(i);
     }
-  }
+    return list;
+  }, [start, end, totalTables, safePage, pageSize]);
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages = [1];
+    const windowStart = Math.max(2, safePage - 1);
+    const windowEnd = Math.min(totalPages - 1, safePage + 1);
+    if (windowStart > 2) pages.push('ellipsis-start');
+    for (let p = windowStart; p <= windowEnd; p++) pages.push(p);
+    if (windowEnd < totalPages - 1) pages.push('ellipsis-end');
+    pages.push(totalPages);
+    return pages;
+  }, [totalPages, safePage]);
 
   const printStart = Number(printStartNum);
   const printEnd = Number(printEndNum);
@@ -151,17 +178,15 @@ const QRCodeGenerator = () => {
     printStart >= 1 &&
     printEnd >= printStart;
 
-  const selectedPrintTables = validPrintRange
-    ? Array.from(
-        { length: printEnd - printStart + 1 },
-        (_, index) => printStart + index
-      )
-    : [];
+  const selectedPrintCount = validPrintRange ? (printEnd - printStart + 1) : 0;
 
-  const printSheets = [];
-  for (let i = 0; i < printTables.length; i += 2) {
-    printSheets.push(printTables.slice(i, i + 2));
-  }
+  const printSheets = useMemo(() => {
+    const sheets = [];
+    for (let i = 0; i < printTables.length; i += 2) {
+      sheets.push(printTables.slice(i, i + 2));
+    }
+    return sheets;
+  }, [printTables]);
 
   const handleConfirmPrint = () => {
     if (!validPrintRange) {
@@ -174,7 +199,11 @@ const QRCodeGenerator = () => {
       return;
     }
 
-    setPrintTables(selectedPrintTables);
+    const tablesToPrint = Array.from(
+      { length: printEnd - printStart + 1 },
+      (_, index) => printStart + index
+    );
+    setPrintTables(tablesToPrint);
     setShowPrintModal(false);
     setIsPrintPending(true);
   };
@@ -367,13 +396,85 @@ const QRCodeGenerator = () => {
       </div>
 
 
+      {totalTables > 0 && (
+        <div className="qr-pagination-toolbar d-print-none">
+          <div className="qr-pagination-info">
+            Menampilkan <strong>Meja {paginatedTables[0]} – {paginatedTables[paginatedTables.length - 1]}</strong> dari{' '}
+            <strong>{totalTables} meja</strong> (Halaman {safePage} dari {totalPages})
+          </div>
+          <div className="qr-pagination-per-page">
+            <label htmlFor="qr-page-size">Per halaman:</label>
+            <select
+              id="qr-page-size"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+            >
+              <option value={12}>12 QR</option>
+              <option value={24}>24 QR</option>
+              <option value={48}>48 QR</option>
+            </select>
+          </div>
+        </div>
+      )}
+
       <div
         ref={printRef}
         id="printable-area"
         className="qr-grid"
       >
-        {tables.map(renderPoster)}
+        {paginatedTables.map(renderPoster)}
       </div>
+
+      {totalPages > 1 && (
+        <nav className="qr-pagination-bar d-print-none" aria-label="Navigasi halaman QR Code">
+          <button
+            type="button"
+            className="qr-page-btn"
+            onClick={() => {
+              setCurrentPage((p) => Math.max(1, p - 1));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            disabled={safePage <= 1}
+          >
+            <ChevronLeft size={15} />
+            Sebelumnya
+          </button>
+
+          <div className="qr-page-numbers">
+            {pageNumbers.map((item) => {
+              if (typeof item !== 'number') {
+                return <span key={item} className="qr-page-ellipsis">…</span>;
+              }
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  className={`qr-page-num ${item === safePage ? 'active' : ''}`}
+                  onClick={() => {
+                    setCurrentPage(item);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  {item}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="qr-page-btn"
+            onClick={() => {
+              setCurrentPage((p) => Math.min(totalPages, p + 1));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            disabled={safePage >= totalPages}
+          >
+            Berikutnya
+            <ChevronRight size={15} />
+          </button>
+        </nav>
+      )}
 
 
       <div id="qr-selected-print-area" className="qr-print-only">
@@ -463,11 +564,11 @@ const QRCodeGenerator = () => {
               <div className="qr-print-modal-summary">
                 <div>
                   <span>Total QR dipilih</span>
-                  <strong>{selectedPrintTables.length} Meja</strong>
+                  <strong>{selectedPrintCount} Meja</strong>
                 </div>
                 <div>
                   <span>Estimasi lembar A4</span>
-                  <strong>{Math.ceil(selectedPrintTables.length / 2)} Halaman</strong>
+                  <strong>{Math.ceil(selectedPrintCount / 2)} Halaman</strong>
                 </div>
               </div>
 
@@ -673,6 +774,110 @@ const QRCodeGenerator = () => {
           justify-content: stretch;
           align-items: start;
           gap: 20px;
+        }
+
+        .qr-pagination-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 12px;
+          max-width: 1600px;
+          margin: 0 auto 18px;
+          padding: 12px 16px;
+          border: 1px solid #262626;
+          border-radius: 10px;
+          background: #141414;
+          font-size: 13px;
+          color: #a3a3a3;
+        }
+
+        .qr-pagination-info strong {
+          color: #ffffff;
+        }
+
+        .qr-pagination-per-page {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .qr-pagination-per-page select {
+          height: 34px;
+          padding: 0 10px;
+          border-radius: 7px;
+          border: 1px solid #333333;
+          background: #0f0f0f;
+          color: #ffffff;
+          font-size: 12.5px;
+          font-weight: 600;
+          outline: none;
+          cursor: pointer;
+        }
+
+        .qr-pagination-bar {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          max-width: 1600px;
+          margin: 26px auto 0;
+        }
+
+        .qr-page-numbers {
+          display: inline-flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        .qr-page-btn,
+        .qr-page-num {
+          min-height: 36px;
+          padding: 0 13px;
+          border-radius: 8px;
+          border: 1px solid #333333;
+          background: #141414;
+          color: #e5e5e5;
+          font-size: 13px;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 5px;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+
+        .qr-page-num {
+          min-width: 36px;
+          padding: 0 10px;
+        }
+
+        .qr-page-btn:hover:not(:disabled),
+        .qr-page-num:hover:not(.active) {
+          border-color: #ffffff;
+          color: #ffffff;
+          background: #1f1f1f;
+        }
+
+        .qr-page-num.active {
+          background: #ffffff;
+          border-color: #ffffff;
+          color: #0a0a0a;
+          font-weight: 800;
+        }
+
+        .qr-page-btn:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
+
+        .qr-page-ellipsis {
+          padding: 0 6px;
+          color: #737373;
+          font-weight: 700;
         }
 
         .qr-poster {

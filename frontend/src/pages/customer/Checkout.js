@@ -326,7 +326,7 @@ const Checkout = () => {
             }}
           >
             <h2 className="mb-0 fw-bold" style={{ color: '#ffffff', fontSize: '1.05rem', fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              Ringkasan Pesanan (Meja {tableNumber})
+              Ringkasan Pesanan ({diningMethod === 'takeaway' ? 'Takeaway' : `Meja ${tableNumber || '-'}`})
             </h2>
             <span style={{ fontSize: '0.8rem', color: '#a3a3a3' }}>
               {cart.length} item

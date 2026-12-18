@@ -374,11 +374,14 @@ const OrderStatus = () => {
       {showReceiptModal && fullOrder && (
         <div
           className="modal show d-block"
+          role="presentation"
+          onClick={() => setShowReceiptModal(false)}
           style={{
             backgroundColor: 'rgba(0,0,0,0.85)',
             zIndex: 1055,
             overflowY: 'auto',
-            backdropFilter: 'blur(6px)'
+            backdropFilter: 'blur(6px)',
+            cursor: 'pointer'
           }}
         >
           <div className="modal-dialog modal-dialog-centered">
@@ -399,7 +402,10 @@ const OrderStatus = () => {
                 <button
                   type="button"
                   className="btn-billion-gold shadow"
-                  onClick={handleDownloadReceipt}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDownloadReceipt();
+                  }}
                   style={{ maxWidth: '350px' }}
                 >
                   Simpan ke Galeri (PNG)
